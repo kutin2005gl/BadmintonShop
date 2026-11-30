@@ -1,114 +1,213 @@
-# BadmintonShop – Hệ thống bán đồ thể thao cầu lông
+# BadmintonShop
 
-## Phần SV4 (desktop)
+A retail management system for a badminton equipment store: an **ASP.NET Core MVC** website for customers and a **Windows Forms** application for staff, both built on one shared **.NET 8** core library and a **SQL Server** database.
 
-Sau khi có CSDL nền, áp dụng **`database/04_SV4_Migration.sql`** (bổ sung, chạy lại được); sau đó `database/06_SV4_POS_Request.sql`; tùy chọn `database/05_SV4_Demo.sql` chỉ trên CSDL test/demo riêng 12 tháng. Không chạy lại script 01/file tổng trên CSDL cần giữ.
+> Team project of 4 members for a university Software Engineering course.
+> The user interface is in Vietnamese.
 
-- [Hướng dẫn chạy và sử dụng SV4](docs/bao-cao/huong-dan-su-dung-sv4.md)
-- [Đặc tả](docs/bao-cao/dac-ta-sv4.md), [quy ước tích hợp](docs/bao-cao/tich-hop-sv4.md), [sơ đồ lớp](docs/diagrams/06-lop-core-sv4.md)
-- [Kế hoạch/test case](docs/bao-cao/kiem-thu-sv4.md), [kết quả thực tế](docs/bao-cao/ket-qua-kiem-thu-sv4.md), [tổng kết](docs/bao-cao/tong-ket-sv4.md)
+## Screenshots
 
-POS đã tích hợp khuyến mãi dùng chung SV3 (sản phẩm, hóa đơn, voucher), kiểm lại trong transaction. Cần migration `04_SV4_Migration.sql` và `06_SV4_POS_Request.sql`; không tự chạy trên CSDL cửa hàng. Xem [tích hợp SV3–SV4 và demo](docs/bao-cao/tich-hop-sv3-sv4.md). Ảnh cần cấu hình `BadmintonShop__MediaRoot` dùng chung cho web/desktop; CSDL chỉ lưu `products/<uuid>.jpg`.
+### Customer website
 
-Đồ án môn Công nghệ phần mềm – ĐH Sài Gòn, HK1 2026–2027 (nhóm 4 người).
+![Home page](docs/images/web-home.png)
 
-- **BadmintonShop.Core** – Class Library dùng chung: Models, DataAccess (ADO.NET), Services (SV1)
-- **BadmintonShop.Web** – ASP.NET Core MVC cho khách hàng (SV2, SV3)
-- **BadmintonShop.Desktop** – WinForms cho nhân viên / quản lý (SV1, SV4)
-- **database/** – `BadmintonShop.sql` (file bàn giao, chạy 1 lần trên máy trống) = nối `01_CreateDatabase.sql` → `02_Triggers.sql` → `03_SampleData.sql` → migration `04` → `06` → `07` → `08`
-- **docs/** – ERD, phân công; **[hướng dẫn cài đặt](docs/bao-cao/huong-dan-cai-dat.md)** (bản mới nhất), các chương báo cáo trong `docs/bao-cao/`
+| Product catalog | Product detail |
+|---|---|
+| ![Product catalog](docs/images/web-products.png) | ![Product detail](docs/images/web-product-detail.png) |
 
-## Chạy nhanh
+### Staff desktop application
 
-1. SSMS: mở và chạy `database/BadmintonShop.sql` (hoặc chạy lần lượt 01 → 02 → 03 → 04 → 06 → 07 → 08 trên CSDL mới).
-   Ai sửa 01/02/03/04/06/07/08 thì ghép lại file tổng (Git Bash): `cd database && { cat 01_CreateDatabase.sql; sed '1s/^\xEF\xBB\xBF//' 02_Triggers.sql; sed '1s/^\xEF\xBB\xBF//' 03_SampleData.sql; printf '\n'; cat 04_SV4_Migration.sql; cat 06_SV4_POS_Request.sql; cat 07_SV2_DanhGiaSanPham.sql; sed '1s/^\xEF\xBB\xBF//' 08_SV1_KhachHangHaNoi.sql; } > BadmintonShop.sql`
-   (hoặc nhắn SV1 ghép).
-2. Sửa `Server=` trong `BadmintonShop.Web/appsettings.json` và `BadmintonShop.Desktop/App.config` cho khớp máy mình (`localhost` hoặc `.\SQLEXPRESS`). **Không commit** phần sửa này nếu có mật khẩu.
-3. Mở `BadmintonShop.sln` → Build → chạy Web hoặc Desktop.
+![Order management](docs/images/desktop-orders.png)
 
-Tài khoản test: `admin / Admin@123`, `quanly / Quanly@123`, `nhanvien / Nhanvien@123` (desktop).
+| Point of sale | Reports |
+|---|---|
+| ![Point of sale](docs/images/desktop-pos.png) | ![Revenue and expense report](docs/images/desktop-reports.png) |
 
-## Quy tắc Git
+## Features
 
-- `main`: bản ổn định để nộp/demo. `develop`: nhánh tích hợp. Mỗi người làm trên `feature/svX-ten-chuc-nang` tách từ `develop`.
-- Mọi thay đổi vào `develop` qua **Pull Request**; SV1 duyệt (SV4 duyệt thay khi SV1 bận).
-- Commit nhỏ, rõ: `feat(sv3): ap ma giam gia theo voucher`, `fix(sv1): ...`, `docs(sv2): ...`.
-- **Không viết SQL trong Controller/Form** – chỉ viết trong Repository của Core.
-- Sau tuần 1: chỉ được **thêm** bảng/cột, không đổi tên hay xóa cột đã có. Lược đồ chốt: [`docs/ERD.md`](docs/ERD.md).
+### Web application (customers)
 
-## Quy tắc viết Repository (Core/DataAccess)
+- Product catalog with search and filtering by category, brand and price
+- Product detail pages with ratings and reviews
+- Shopping cart and checkout with cash on delivery or **simulated** online payment
+- Product, order-total and voucher discounts
+- Registration, sign-in, profile management and password change
+- Order history and order cancellation
+- Guest order lookup with a **simulated** SMS one-time password
+- Optional order confirmation email (requires SMTP configuration)
 
-- **Mỗi người tự tạo `XxxRepository.cs` cho bảng mình phụ trách**, copy khuôn `NhaCungCapRepository.cs`:
-  hằng `Cot`, SQL có tham số `@ten` (không cộng chuỗi), 1 hàm `Map(DataRow)` riêng.
-- Đã có sẵn (SV1): `NhaCungCap`, `NhanVien`, `TaiKhoan`, `PhieuNhap` (+ chi tiết, lưu bằng transaction),
-  và phần **đọc** dùng chung `SanPhamRepository.LayTatCa/LayTheoMa`, `DanhMucRepository.LayTatCa/LayTheoMa`.
-  SV2/SV4 **thêm hàm ghi** (Them/Sua/Xoa) vào chính 2 file này, không tạo file trùng.
-- Ghi nhiều bảng cùng lúc (HoaDon + ChiTietHoaDon) → dùng `DbHelper.ExecuteTransaction`, xem mẫu `PhieuNhapRepository.Them`.
-- Tồn kho và `TongTien` do **trigger** cập nhật – code không tự cộng/trừ. Không đủ tồn → trigger ném lỗi, bắt `SqlException` rồi hiện
-  `LoiCsdl.ThongBao(ex)` (Core/Services) → ra câu tiếng Việt dễ hiểu ("Sản phẩm không đủ tồn kho...", trùng dữ liệu, mất kết nối...).
-- Mỗi hàm có **1 dòng comment ghi người làm + chức năng**, ví dụ: `// TV2: lay san pham theo thuong hieu`.
-- Cần DataGridView có cột tên (JOIN)? Viết thêm hàm `LayDanhSachHienThi()` trả `DataTable`, giữ Model đúng 1–1 với bảng.
+### Desktop application (staff)
 
-## Đăng nhập & phân quyền Desktop (SV1)
+- Dashboard, product and category management
+- Product import from Excel with preview and validation
+- Point of sale with voucher support
+- Order processing with advanced filtering and PDF invoices
+- Promotion, customer and review management
+- Suppliers and goods receipts
+- Revenue, expense and sales reports with Excel and PDF export
+- Employee and account management
+- Database backup and restore
 
-- Chạy app → `FrmDangNhap` → `FrmMain`. Đăng xuất quay lại `FrmDangNhap`. (`nhanvien2` là tài khoản bị khóa để demo.)
-- Người đang đăng nhập: `PhienDangNhap.MaNV`, `.HoTen`, `.VaiTro` (vd. phiếu nhập/hóa đơn lấy `MaNV` từ đây).
-- Kiểm quyền: `PhienDangNhap.CoQuyen(ChucNang.Xxx)` – bảng quyền nằm trong `Core/Services/PhanQuyen.cs`, không so chuỗi vai trò tay.
-- `FrmMain` đã có đủ menu (ẩn/hiện theo vai trò). Làm xong form của mình: trong `FrmMain.Designer.cs` đổi
-  `mnuXxx.Click += mnuChuaCo_Click;` thành handler mở form, vd `MoForm<FrmSanPham>(ChucNang.SanPhamDanhMucKhuyenMai);`
-  (MoForm tự chặn nếu không đủ quyền). SV4 chỉnh giao diện `FrmMain` thoải mái, giữ hàm `ApDungPhanQuyen()`.
-- Quy tắc Form (để VS Designer mở được): constructor chỉ gọi `InitializeComponent()`, **nạp dữ liệu trong `OnLoad`**, mẫu:
-  ```csharp
-  protected override void OnLoad(EventArgs e)
-  {
-      base.OnLoad(e);
-      if (DesignMode || !QuyenForm.KiemTraKhiMo(this, ChucNang.SanPhamDanhMucKhuyenMai)) return;
-      NapLuoi();
-  }
-  ```
+### Roles (desktop)
 
-## Đăng nhập Web khách hàng (SV1 làm cơ chế – SV2 làm giao diện)
+| Role | Access |
+|---|---|
+| Administrator | All features |
+| Manager | All features except employee accounts and backup/restore |
+| Sales staff | Orders, point of sale and customers |
+| Warehouse keeper | Suppliers and goods receipts |
 
-Cookie Authentication đã bật trong `Program.cs`. Chưa đăng nhập mà vào trang `[Authorize]` → tự chuyển về `/TaiKhoan/DangNhap?ReturnUrl=...`.
-Khách bị khóa (`TrangThai = 0`) không đăng nhập được, đang đăng nhập mà bị khóa thì bị đăng xuất ở request kế tiếp.
+## Tech Stack
 
-- **Core:** `KhachHangRepository` – `EmailDaTonTai`, `DangKy(kh, matKhauTho)` (tự băm MK), `DangNhap(email, mk, out kh)` → `KetQuaDangNhap.ThanhCong / SaiThongTin / BiKhoa`, `DatMatKhau`. SV2 thêm hàm hồ sơ vào chính file này.
-- **Web:** `Infrastructure/XacThucKhachHang.cs` – `HttpContext.DangNhapKhachHangAsync(kh, ghiNho)`, `HttpContext.DangXuatKhachHangAsync()`, `User.LayMaKH()`, `User.LayHoTen()`, `User.LayEmail()`.
+| Area | Technology |
+|---|---|
+| Language and runtime | C#, .NET 8 |
+| Web | ASP.NET Core MVC, Razor, Tailwind CSS |
+| Desktop | Windows Forms |
+| Data access | ADO.NET (`Microsoft.Data.SqlClient`), repository classes, no ORM |
+| Database | SQL Server (triggers, stored procedure, constraints) |
+| Security | BCrypt.Net-Next, ASP.NET Core cookie authentication |
+| Documents | ClosedXML (Excel), PDFsharp / MigraDoc (PDF) |
 
-**SV2** – `TaiKhoanController` (tên controller/action phải đúng `TaiKhoan/DangNhap`, `TaiKhoan/DangXuat`):
-```csharp
-[HttpPost, ValidateAntiForgeryToken]
-public async Task<IActionResult> DangNhap(string email, string matKhau, bool ghiNho, string? returnUrl)
-{
-    switch (new KhachHangRepository().DangNhap(email, matKhau, out var kh))
-    {
-        case KetQuaDangNhap.BiKhoa:    ModelState.AddModelError("", "Tài khoản đã bị khóa."); return View();
-        case KetQuaDangNhap.SaiThongTin: ModelState.AddModelError("", "Sai email hoặc mật khẩu."); return View();
-    }
-    await HttpContext.DangNhapKhachHangAsync(kh!, ghiNho);
-    return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction("Index", "Home");
-}
+## Architecture
+
+```mermaid
+flowchart LR
+    Customer([Customer]) --> Web["BadmintonShop.Web<br/>ASP.NET Core MVC"]
+    Staff([Staff]) --> Desktop["BadmintonShop.Desktop<br/>Windows Forms"]
+    Web --> Core["BadmintonShop.Core<br/>Models · Repositories · Services"]
+    Desktop --> Core
+    Core --> DB[("SQL Server")]
 ```
-Đăng ký: kiểm `EmailDaTonTai` + `MatKhauHelper.LaMatKhauManh` trước, rồi `DangKy(...)` và (tuỳ) đăng nhập luôn.
 
-**SV2/SV3** – trang cần đăng nhập (giỏ hàng, đặt hàng, hồ sơ, lịch sử đơn): thêm `[Authorize]` lên controller/action, lấy khách bằng `var maKH = User.LayMaKH()!.Value;`.
-Trong View/Layout: `@if (User.Identity!.IsAuthenticated) { <span>Xin chào @User.LayHoTen()</span> }`.
+- **Shared core library:** both applications use the same data access code and business services.
+- **Layering:** repository classes in `Core` handle database access for controllers and forms.
+- **Transactions:** operations that write to several tables, such as orders and goods receipts, are committed or rolled back as a whole.
+- **Inventory integrity:** database triggers update stock and receipt totals, reject overselling and restock cancelled orders.
+- **Caching:** frequently reused data, such as the product catalog and reports, is kept in memory for a limited time.
 
-## Chuỗi kết nối trên máy mình
+## Security
 
-Không muốn sửa file config? Đặt biến môi trường **User** `ConnectionStrings__BadmintonShop`
-(vd `Server=(localdb)\MSSQLLocalDB;Database=BadmintonShop;Trusted_Connection=True;TrustServerCertificate=True;`),
-mở lại Visual Studio – cả Web và Desktop đều ưu tiên biến này.
-Chạy script bằng `sqlcmd` nhớ thêm `-I` (bật QUOTED_IDENTIFIER), vd `sqlcmd -S . -E -I -f 65001 -i database\BadmintonShop.sql`.
+Implemented measures:
 
-## Bàn giao SV4 26/10/2026
+- Passwords are hashed with BCrypt (work factor 11).
+- User input is passed to SQL queries as parameters.
+- Web `POST` actions validate anti-forgery tokens (CSRF protection).
+- Authentication cookies are `HttpOnly`; locked customer accounts are signed out on their next request.
+- Return URLs are checked with `Url.IsLocalUrl` to prevent open redirects.
+- Desktop features are restricted by role, both in the menu and when a screen is opened.
+- Product image paths are validated against path traversal.
+- HTTPS redirection is enabled, with HSTS outside the development environment.
 
-[Kết quả kiểm thử và giới hạn mới nhất](docs/final-integration/README.md), [kịch bản demo 5–7 phút](docs/bao-cao/huong-dan-su-dung-sv4.md), [checklist SV2 kiểm chéo](docs/bao-cao/checklist-sv2-desktop.md). `--schema-readonly` chỉ kiểm metadata CSDL cấu hình, không tự migration. CSDL máy kiểm tra còn thiếu 04/06 nên không nhận POS cửa hàng đã hoạt động trước khi được SV1 cập nhật.
+Known limitations (this is a course project and is not production-ready):
 
-## Đối chiếu yêu cầu môn học — 05/11/2026
+- Online payment and SMS delivery are simulated.
+- One-time passwords are displayed on screen for demonstration. In guest order lookup this is not restricted to the development environment, so it must be replaced with real delivery before any deployment.
+- There is no application-wide rate limiting.
 
-Xem [báo cáo rà soát](docs/bao-cao/ra-soat-yeu-cau-2026-11-05.md). Các kết quả kiểm thử cũ chỉ chứng minh phạm vi đã kiểm, chưa chứng minh đủ 7 nhóm yêu cầu của giảng viên. Những phần bắt buộc còn thiếu cần được bổ sung trước khi coi là hoàn tất đồ án.
+## Getting Started
 
-### Tiến độ yêu cầu môn học — đợt 2 (05/11/2026)
+### Prerequisites
 
-Đã bổ sung DB demo riêng, bộ nhớ/làm mới và tín hiệu giữa tiến trình, main–sub Desktop, tìm nâng cao, nhập Excel có xem trước/rollback, PDF nhiều năm chia phần. Phạm vi nghiệm thu, giả định và log kiểm tra nằm trong [báo cáo đợt 2](docs/bao-cao/quy-tac-va-tien-do-dot-2.md) và [checklist](docs/bao-cao/checklist-tien-do-4-thanh-vien.md). Không chạy lại script xóa/tạo DB hiện có để thử chức năng; dùng chế độ tạo DB thử có tên mới được hướng dẫn trong báo cáo.
+- Windows 10 or 11 (required by the desktop application)
+- .NET 8 SDK or later, with the .NET 8 runtimes
+- SQL Server (Express is enough) and `sqlcmd` or SQL Server Management Studio
+
+Node.js is not required: the compiled stylesheet is included.
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/kutin2005gl/BadmintonShop.git
+cd BadmintonShop
+```
+
+### 2. Create the database
+
+> **Warning:** the script **drops and recreates** any existing database named `BadmintonShop`.
+
+```powershell
+sqlcmd -S .\SQLEXPRESS -E -C -I -b -f 65001 -i database\BadmintonShop.sql
+```
+
+You can also open `database/BadmintonShop.sql` in SQL Server Management Studio and execute it. The script creates the schema, triggers and sample data.
+
+### 3. Configure the connection string
+
+The default connection string targets `.\SQLEXPRESS` with Windows authentication. To use another server without editing tracked files, set an environment variable:
+
+```powershell
+$env:ConnectionStrings__BadmintonShop = "Server=localhost;Database=BadmintonShop;Trusted_Connection=True;TrustServerCertificate=True;"
+```
+
+This applies to the current terminal session and is read by both applications.
+
+### 4. Run
+
+Web application, then open <http://localhost:5255>:
+
+```powershell
+dotnet run --project BadmintonShop.Web --launch-profile http
+```
+
+Desktop application:
+
+```powershell
+dotnet run --project BadmintonShop.Desktop
+```
+
+Alternatively, open `BadmintonShop.sln` in Visual Studio 2022.
+
+### Demo accounts
+
+Sample data for **local use only**. Change or remove these accounts before any deployment.
+
+| Application | Role | Username | Password |
+|---|---|---|---|
+| Desktop | Administrator | `admin` | `Admin@123` |
+| Desktop | Manager | `quanly` | `Quanly@123` |
+| Desktop | Sales staff | `nhanvien` | `Nhanvien@123` |
+| Desktop | Warehouse keeper | `kho` | `Quanly@123` |
+| Web | Customer | `kh01@gmail.com` | `Khach@123` |
+
+## Project Structure
+
+```text
+BadmintonShop/
+├── BadmintonShop.Core/       # Models, repositories, business services
+├── BadmintonShop.Web/        # ASP.NET Core MVC website
+├── BadmintonShop.Desktop/    # Windows Forms application
+├── database/                 # Schema, triggers, sample data, migrations
+├── media/                    # Product images
+├── tests/                    # Console-based test runner
+├── tools/                    # Utility tools
+├── docs/                     # Documentation and diagrams (Vietnamese)
+└── BadmintonShop.sln
+```
+
+## Testing
+
+Tests are a console application, so run them with `dotnet run`:
+
+```powershell
+dotnet run --project tests/BadmintonShop.SV4.Checks
+```
+
+The default run covers checks that need no database, such as report calculations, caching, filtering and file export.
+
+Integration tests create new, separately named databases on the given server and do not delete them afterwards:
+
+```powershell
+dotnet run --project tests/BadmintonShop.SV4.Checks -- --integration --server ".\SQLEXPRESS"
+```
+
+## Documentation
+
+The following documents are written in Vietnamese.
+
+- [Architecture](docs/bao-cao/chuong-kien-truc.md)
+- [Entity relationship diagram](docs/ERD.md)
+- [Database description](docs/bao-cao/mo-ta-csdl.md)
+- [System diagrams](docs/diagrams/README.md)
+- [Installation guide](docs/bao-cao/huong-dan-cai-dat.md)
+- [Team conventions](docs/CONTRIBUTING.md)
