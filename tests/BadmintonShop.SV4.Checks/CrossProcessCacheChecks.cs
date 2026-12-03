@@ -49,7 +49,7 @@ internal static partial class Program
                 Eq(before,DbHelper.PhienBanDuLieu);True(token!=DbHelper.DauHieuDuLieu);
                 using var counter=new SqlCounter();
                 var search=Controls(form).OfType<TextBox>().Single();search.Text="Sửa từ tiến trình khác";
-                Controls(form).OfType<Button>().Single(b=>b.Text=="Lọc").PerformClick();WaitUi(form);
+                LocSanPham(form);WaitUi(form);
                 var grid=Controls(form).OfType<DataGridView>().Single();Eq(1,grid.Rows.Count);Eq(sp1,Convert.ToInt32(grid.Rows[0].Cells["MaSP"].Value));Eq(1,counter.Count);
                 True(catalog.Lay().Products.Any(p=>p.MaSP==sp1 && p.TenSP=="Sửa từ tiến trình khác"));Eq(3,counter.Count);
                 view.PerformClick();WaitUi(reportForm);Eq(5,counter.Count);

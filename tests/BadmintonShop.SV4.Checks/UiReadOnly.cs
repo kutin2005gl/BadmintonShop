@@ -47,18 +47,14 @@ internal static partial class Program
             Control Link(string name)=>NavLink(main,name);
             ClickNav(Link("Bán tại quầy"));Pump(main);
             var pos=Controls(main).OfType<FrmPOS>().Single();
-            var grids=Controls(pos).OfType<DataGridView>().ToList();
-            var product=grids.Single(g=>g.DataSource is not BindingList<DongPOS>);
-            if(product.Rows.Count==0) { Ghi("POS cart check skipped: no products in store.");return; }
-            var available=product.Rows.Cast<DataGridViewRow>().FirstOrDefault(r=>Convert.ToInt32(r.Cells["SoLuongTon"].Value)>0);
-            if(available==null) { Ghi("POS cart check skipped: no stock.");return; }
-            product.CurrentCell=available.Cells["TenSP"];
-            Controls(pos).OfType<Button>().Single(b=>b.Text=="Thêm vào giỏ").PerformClick();
-            Pump(main);
-            var cart=(BindingList<DongPOS>)grids.Single(g=>g.DataSource is BindingList<DongPOS>).DataSource!;
+            // Màn POS mới: sản phẩm là thẻ (ThePOS, Tag = MaSP), bấm thẻ = thêm 1 vào giỏ; giỏ vẫn là lưới BindingList<DongPOS>
+            var card=Controls(pos).Where(c=>c.GetType().Name=="ThePOS" && c.Visible).FirstOrDefault(c=>(c.GetType().GetProperty("SanPham")!.GetValue(c) as BadmintonShop.Core.Models.SanPham)!.SoLuongTon>0);
+            if(card==null) { Ghi("POS cart check skipped: no products with stock.");return; }
+            ClickNav(card);Pump(main);
+            var cart=(BindingList<DongPOS>)Controls(pos).OfType<DataGridView>().Single(g=>g.DataSource is BindingList<DongPOS>).DataSource!;
             Eq(1,cart.Count);ClickNav(Link("Sản phẩm"));ClickNav(Link("Bán tại quầy"));Eq(1,cart.Count);
             Eq(1,Controls(main).OfType<FrmPOS>().Count());
-            Controls(pos).OfType<Button>().Single(b=>b.Text=="Bỏ dòng giỏ").PerformClick();Pump(main);Eq(0,cart.Count);
+            typeof(FrmPOS).GetMethod("Bo",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(pos,null);Pump(main);Eq(0,cart.Count);
         });
         Test("GUI category draft survives navigation",()=>
         {
@@ -82,7 +78,7 @@ internal static partial class Program
             using var manager=new FrmMain();manager.WindowState=FormWindowState.Normal;manager.Show();Pump(manager);
             var buttons=NavTexts(manager);
             foreach(var name in new[]{"Sản phẩm","Danh mục","Đơn hàng","Bán tại quầy","Thống kê","Phiếu nhập"})True(buttons.Any(t=>t.EndsWith(name)));
-            True(!buttons.Any(t=>t.EndsWith("Nhân viên, tài khoản") || t.EndsWith("Sao lưu, phục hồi")));
+            True(!buttons.Any(t=>t.EndsWith("Nhân viên & tài khoản") || t.EndsWith("Sao lưu & phục hồi")));
             manager.Close();PhienDangNhap.BatDau(1,1,"ui-readonly","Kiểm tra giao diện",VaiTro.Admin);
         });
         // Font/layout scaling is a simulation; actual per-monitor DPI still requires a Windows setting check.
@@ -103,7 +99,7 @@ internal static partial class Program
             using var employee=new FrmMain();employee.WindowState=FormWindowState.Normal;employee.Show();Pump(employee);
             var buttons=NavTexts(employee);
             True(buttons.Any(t=>t.EndsWith("Bán tại quầy")));True(buttons.Any(t=>t.EndsWith("Đơn hàng")));
-            True(!buttons.Any(t=>t.EndsWith("Sản phẩm") || t.EndsWith("Thống kê") || t.EndsWith("Nhân viên, tài khoản")));
+            True(!buttons.Any(t=>t.EndsWith("Sản phẩm") || t.EndsWith("Thống kê") || t.EndsWith("Nhân viên & tài khoản")));
             employee.Close();PhienDangNhap.DangXuat();
         });
     }

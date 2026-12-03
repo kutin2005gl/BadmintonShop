@@ -1,4 +1,4 @@
-using System.Data;
+﻿using System.Data;
 using System.ComponentModel;
 using BadmintonShop.Core.DataAccess;
 using BadmintonShop.Core.Models;
@@ -162,19 +162,20 @@ internal static partial class Program
             ResetOffers();int p=Product();Offer("SANPHAM",10,p);Offer("VOUCHER",20,code:"POSGUI");
             PhienDangNhap.BatDau(1,nv,"integration","Integration test",VaiTro.Admin);
             using var form=new FrmPOS();form.Show();Pump(form);
-            var grids=Controls(form).OfType<DataGridView>().ToList();var products=grids.Single(g=>g.DataSource is not BindingList<DongPOS>);
-            products.CurrentCell=products.Rows.Cast<DataGridViewRow>().Single(r=>Convert.ToInt32(r.Cells["MaSP"].Value)==p).Cells["TenSP"];
-            Controls(form).OfType<Button>().Single(b=>b.Text=="Thêm vào giỏ").PerformClick();Pump(form);
+            // Màn POS mới: thẻ sản phẩm (ThePOS, Tag = MaSP); bấm thẻ = thêm 1 vào giỏ
+            var card=Controls(form).Single(c=>c.GetType().Name=="ThePOS" && Equals(c.Tag,p));
+            typeof(Control).GetMethod("OnClick",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance)!.Invoke(card,[EventArgs.Empty]);Pump(form);
             var input=Controls(form).OfType<TextBox>().Single(t=>t.AccessibleName=="Mã voucher");input.Text="posgui";
             Controls(form).OfType<Button>().Single(b=>b.Text=="Áp dụng").PerformClick();Pump(form);
-            True(Controls(form).OfType<Label>().Any(l=>l.Text.Contains("Tổng thanh toán: 72")));
+            Label Value(string name)=>Controls(form).OfType<Label>().Single(l=>l.AccessibleName==name);
+            True(Value("Tổng thanh toán").Text.StartsWith("72"));
             True(Controls(form).OfType<Label>().Any(l=>l.Text.Contains("Đã áp dụng POSGUI")));
-            var summary=Controls(form).OfType<Label>().Single(l=>l.Text.StartsWith("Tiền hàng trước giảm:"));
-            var required=summary.GetPreferredSize(new Size(summary.Width,0));
-            True(summary.Height>=required.Height); // All three discount lines must remain visible.
+            // Cả ba dòng tạm tính / giảm sản phẩm / giảm hóa đơn phải hiện và có giá trị
+            foreach(var name in new[]{"Tạm tính","Giảm theo sản phẩm","Voucher / ưu đãi hóa đơn"})True(Value(name).Visible && Value(name).Text.EndsWith("đ"));
+            True(Value("Giảm theo sản phẩm").Text.StartsWith("−") && Value("Voucher / ưu đãi hóa đơn").Text.StartsWith("−"));
             using(var bmp=new Bitmap(form.Width,form.Height)) { form.DrawToBitmap(bmp,new Rectangle(Point.Empty,bmp.Size));bmp.Save(Path.Combine(output,"POS-promotions.png")); }
             Controls(form).OfType<Button>().Single(b=>b.Text=="Bỏ mã").PerformClick();Pump(form);Eq("",input.Text);
-            Controls(form).OfType<Button>().Single(b=>b.Text=="Bỏ dòng giỏ").PerformClick();Pump(form);form.Close();PhienDangNhap.DangXuat();
+            typeof(FrmPOS).GetMethod("Bo",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!.Invoke(form,null);Pump(form);form.Close();PhienDangNhap.DangXuat();
         });
         Test("P19 repeat Web/POS last-stock interleavings eight times without SQL deadlocks",()=>
         {

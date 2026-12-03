@@ -9,8 +9,9 @@ internal interface IUnsavedWork { bool HasUnsavedWork { get; } }
 internal static class ShopTheme
 {
     // TV1: giao diện của app; các thuộc tính màu (Green, Background...) đọc từ đây nên form không phải sửa.
-    public static ThemeDef Current => ThemeCatalog.Giay;
+    public static ThemeDef Current => ThemeCatalog.Sach;
     public static Color Green => Current.Accent;
+    public static Color Accent => Current.Accent;
     public static Color Background => Current.Bg;
     public static Color Ink => Current.Ink;
     public static Color Muted => Current.Muted;
@@ -22,8 +23,8 @@ internal static class ShopTheme
     public static Color Warn => Current.Warn;
     public static Color WarnBg => Current.WarnBg;
     public static Color AccentSoft => Current.AccentSoft;
-    public static readonly Brush InkBrush = new SolidBrush(ThemeCatalog.Giay.Ink);
-    public static readonly Brush MutedBrush = new SolidBrush(ThemeCatalog.Giay.Muted);
+    public static readonly Brush InkBrush = new SolidBrush(ThemeCatalog.Sach.Ink);
+    public static readonly Brush MutedBrush = new SolidBrush(ThemeCatalog.Sach.Muted);
     public static readonly CultureInfo Vietnamese = CultureInfo.GetCultureInfo("vi-VN");
     private sealed class LoadState { public bool Busy; public bool Closed; public Label? Status; }
     private static readonly ConditionalWeakTable<Form, LoadState> States = new();
@@ -38,6 +39,9 @@ internal static class ShopTheme
         return f;
     }
     public static Font TitleFace(float size) => Face(Current.TitleFont, size, FontStyle.Bold);
+    // Phông biểu tượng: Segoe Fluent Icons (Windows 11, nét mảnh như bản thiết kế), thiếu thì MDL2 cùng mã ký tự
+    public static readonly string IconFamily = FontFamily.Families.Any(f => f.Name == "Segoe Fluent Icons") ? "Segoe Fluent Icons" : "Segoe MDL2 Assets";
+    public static Font IconFace(float size) => Face(IconFamily, size);
 
     // ---- Nhận vai trò màu của một control rồi gán lại theo giao diện ----
     private enum Role { None, Bg, Surface, SurfaceAlt, Line, Accent, AccentSoft, Ink, Muted, Danger, Warn, OnAccent, DangerBg, WarnBg }
@@ -107,7 +111,7 @@ internal static class ShopTheme
         if (!flow.Controls.OfType<Button>().Any()) return;
         foreach (Control c in flow.Controls)
         {
-            if (c is Button b) { b.Margin = new Padding(4); b.Height = Math.Max(b.Height, CaoNut); continue; }
+            if (c is Button b) { if (b.AutoSize) { b.Margin = new Padding(4); b.Height = Math.Max(b.Height, CaoNut); } continue; }
             bool field = c is TextBox { Multiline: false } or NumericUpDown or DateTimePicker or ComboBox;
             if (!field && c is not Label { AutoSize: true }) continue;
                         int h = c.PreferredSize.Height;
@@ -124,6 +128,7 @@ internal static class ShopTheme
         {
             case Button b: StyleButton(b); return;
             case DataGridView g: StyleGrid(g); return;
+            case TextBoxBase t when t.Parent is OTimKiem: t.BackColor = Current.Surface; t.ForeColor = Current.Ink; return;
             case TextBoxBase t: t.BorderStyle = BorderStyle.FixedSingle; t.BackColor = Current.Field; t.ForeColor = Current.Ink; return;
             case ComboBox cb: StyleCombo(cb); return;
             case TabControl tab: StyleTabs(tab); break;
@@ -175,35 +180,93 @@ internal static class ShopTheme
         };
     }
 
-    // TV1: kiểu nút theo ý nghĩa (chính / nguy hiểm / phụ) lấy theo chữ trên nút
-    public static void StyleButton(Button b)
+    // ---- Nút bo góc theo bản thiết kế ----
+    public enum KieuNut { TuDong, Chinh, Phu, Nguy, Nhat, Chu }
+    private sealed class NutInfo { public KieuNut Kieu; public string? Icon; public Size? CoDinh; }
+    private static readonly ConditionalWeakTable<Button, NutInfo> nutInfo = new();
+
+    // TV1: đặt kiểu và biểu tượng (mã ký tự Segoe Fluent/MDL2) cho một nút; trả lại chính nút để viết gọn
+    public static T Nut<T>(T b, KieuNut kieu, string? icon = null, Size? coDinh = null) where T : Button
     {
+        var info = nutInfo.GetOrCreateValue(b); info.Kieu = kieu; info.Icon = icon; info.CoDinh = coDinh;
+        StyleButton(b); return b;
+    }
+
+    // Kiểu tự đoán theo chữ trên nút khi form chưa đặt kiểu riêng (giữ quy ước cũ của nhóm)
+    private static KieuNut KieuCua(Button b)
+    {
+        if (nutInfo.TryGetValue(b, out var info) && info.Kieu != KieuNut.TuDong) return info.Kieu;
         bool primary = b.Text.StartsWith("Thêm") || b.Text.StartsWith("Lưu") || b.Text.StartsWith("Thanh toán") || b.Text.StartsWith("Xem báo cáo") || b.Text == "Xác nhận";
         bool danger = b.Text.StartsWith("Xóa") || b.Text.StartsWith("Hủy") || b.Text.StartsWith("Ngừng");
-        var t = Current;
-        b.FlatStyle = FlatStyle.Flat; b.FlatAppearance.BorderSize = primary ? 0 : 1;
-        b.FlatAppearance.BorderColor = danger ? t.Danger : t.Line;
-        b.BackColor = primary ? t.Accent : danger ? t.DangerBg : t.Surface;
-        b.ForeColor = primary ? t.OnAccent : danger ? t.Danger : t.Accent; b.Cursor = Cursors.Hand;
-        b.Font = new Font("Segoe UI", 10); b.Padding = new Padding(10, 5, 10, 5);
-        b.AutoSize = true; b.AutoSizeMode = AutoSizeMode.GrowOnly;
-        b.MinimumSize = new Size(b.Parent is FlowLayoutPanel || b.Parent == null ? RongNutToiThieu : 0, CaoNut);
-        b.FlatAppearance.MouseOverBackColor = primary ? t.AccentHover : t.AccentSoft;
-        b.FlatAppearance.MouseDownBackColor = primary ? t.AccentDown : t.Line;
-        if (primary && vedNutChinh.Add(b)) b.Paint += VeChuNutChinhKhiTat;
+        return primary ? KieuNut.Chinh : danger ? KieuNut.Nguy : KieuNut.Phu;
     }
 
-    private static readonly HashSet<Button> vedNutChinh = new();
-
-    // Nút chính bị vô hiệu: WinForms tự vẽ chữ xám khó đọc trên nền đậm -> vẽ lại chữ trắng
-    private static void VeChuNutChinhKhiTat(object? sender, PaintEventArgs e)
+    // TV1: kiểu nút theo ý nghĩa (chính / nguy hiểm / phụ); nút tự vẽ bo góc nên mọi form cùng một kiểu
+    public static void StyleButton(Button b)
     {
-        if (sender is not Button b || b.Enabled) return;
         var t = Current;
-        using (var br = new SolidBrush(b.BackColor)) e.Graphics.FillRectangle(br, b.ClientRectangle);
-        TextRenderer.DrawText(e.Graphics, b.Text, b.Font, b.ClientRectangle, t.OnAccent,
-            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
+        b.FlatStyle = FlatStyle.Flat; b.FlatAppearance.BorderSize = 0;
+        b.FlatAppearance.MouseOverBackColor = b.FlatAppearance.MouseDownBackColor = Color.Transparent;
+        b.BackColor = t.Surface; b.ForeColor = KieuCua(b) == KieuNut.Chinh ? t.OnAccent : t.Ink; b.Cursor = Cursors.Hand;
+        b.Font = Face("Segoe UI Semibold", 10);
+        bool coIcon = nutInfo.TryGetValue(b, out var info) && info.Icon != null;
+        b.Padding = new Padding(coIcon ? 34 : 12, 5, 12, 5);
+        if (info?.CoDinh is Size co) { b.AutoSize = false; b.MinimumSize = Size.Empty; b.Padding = new Padding(2); b.Size = co; }
+        else
+        {
+            b.AutoSize = true; b.AutoSizeMode = AutoSizeMode.GrowOnly;
+            b.MinimumSize = new Size(info == null && (b.Parent is FlowLayoutPanel || b.Parent == null) ? Math.Max(b.MinimumSize.Width, RongNutToiThieu) : b.MinimumSize.Width, CaoNut);
+        }
+        if (!nutDaVe.TryGetValue(b, out _)) { nutDaVe.Add(b, new object()); b.Paint += VeNut; b.MouseEnter += (_, _) => b.Invalidate(); b.MouseLeave += (_, _) => b.Invalidate(); b.EnabledChanged += (_, _) => b.Invalidate(); }
     }
+
+    private static readonly ConditionalWeakTable<Button, object> nutDaVe = new();
+
+    // Màu nền của chỗ đặt nút (để góc bo hòa vào nền)
+    private static Color NenCha(Control c)
+    {
+        for (var p = c.Parent; p != null; p = p.Parent) if (p.BackColor.A == 255) return p.BackColor;
+        return Current.Bg;
+    }
+
+    // TV1: vẽ nút bo góc: nền, viền, biểu tượng và chữ; trạng thái rê chuột / nhấn / vô hiệu
+    private static void VeNut(object? sender, PaintEventArgs e)
+    {
+        if (sender is not Button b) return;
+        var t = Current; var g = e.Graphics; var kieu = KieuCua(b);
+        bool hot = b.Enabled && b.ClientRectangle.Contains(b.PointToClient(Cursor.Position));
+        bool down = hot && (Control.MouseButtons & MouseButtons.Left) != 0;
+        var nen = NenCha(b);
+        Color fill, line, ink;
+        switch (kieu)
+        {
+            case KieuNut.Chinh: fill = down ? t.AccentDown : hot ? t.AccentHover : t.Accent; line = fill; ink = t.OnAccent; break;
+            case KieuNut.Nguy: fill = hot ? t.DangerBg : t.Surface; line = Color.FromArgb(248, 180, 180); ink = t.Danger; break;
+            case KieuNut.Nhat: fill = hot ? Color.FromArgb(222, 232, 248) : t.AccentSoft; line = fill; ink = t.Accent; break;
+            case KieuNut.Chu: fill = hot ? t.AccentSoft : nen; line = fill; ink = t.Accent; break;
+            default: fill = down ? t.Line : hot ? t.SurfaceAlt : t.Surface; line = t.Line; ink = t.Ink; break;
+        }
+        if (!b.Enabled) { fill = Tron(fill, nen, 0.45f); line = Tron(line, nen, 0.45f); ink = Tron(ink, fill, 0.45f); }
+        g.Clear(nen);
+        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        var r = new Rectangle(0, 0, b.Width - 1, b.Height - 1);
+        int ban = b.LogicalToDeviceUnits(8);
+        using (var path = BoGoc(r, ban)) using (var br = new SolidBrush(fill)) g.FillPath(br, path);
+        using (var path = BoGoc(r, ban)) using (var pen = new Pen(line)) g.DrawPath(pen, path);
+        if (b.Focused) { using var path = BoGoc(Rectangle.Inflate(r, -2, -2), ban); using var pen = new Pen(Color.FromArgb(120, t.Accent), 2); g.DrawPath(pen, path); }
+        var flags = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis;
+        string? icon = nutInfo.TryGetValue(b, out var info) ? info.Icon : null;
+        var iconFont = IconFace(11.5f);
+        int iw = icon == null ? 0 : b.LogicalToDeviceUnits(16), gap = icon == null || b.Text.Length == 0 ? 0 : b.LogicalToDeviceUnits(10);
+        int tw = TextRenderer.MeasureText(g, b.Text, b.Font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine).Width;
+        int total = iw + gap + tw;
+        int x = b.TextAlign is ContentAlignment.MiddleLeft or ContentAlignment.TopLeft or ContentAlignment.BottomLeft ? b.LogicalToDeviceUnits(14) : Math.Max(4, (b.Width - total) / 2);
+        if (icon != null) TextRenderer.DrawText(g, icon, iconFont, new Rectangle(x, 0, iw, b.Height), ink, flags | TextFormatFlags.HorizontalCenter);
+        TextRenderer.DrawText(g, b.Text, b.Font, new Rectangle(x + iw + gap, 0, Math.Max(0, b.Width - x - iw - gap - 4), b.Height), ink, flags);
+    }
+
+    public static Color Tron(Color a, Color b, float veB) => Color.FromArgb((int)(a.R + (b.R - a.R) * veB), (int)(a.G + (b.G - a.G) * veB), (int)(a.B + (b.B - a.B) * veB));
+
     // TV1: kiểu bảng dữ liệu; chỉnh tại chỗ nên không mất định dạng cột của form
     public static void StyleGrid(DataGridView g)
     {
@@ -214,14 +277,64 @@ internal static class ShopTheme
         g.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
         var h = g.ColumnHeadersDefaultCellStyle;
         h.BackColor = t.HeadBg; h.ForeColor = t.HeadInk; h.SelectionBackColor = t.HeadBg; h.SelectionForeColor = t.HeadInk;
-        h.WrapMode = DataGridViewTriState.True; h.Font = Face("Segoe UI", 10, FontStyle.Bold); h.Padding = new Padding(6);
+        h.WrapMode = DataGridViewTriState.True; h.Font = Face("Segoe UI Semibold", 10); h.Padding = new Padding(10, 8, 6, 8);
         var d = g.DefaultCellStyle;
-        d.BackColor = t.Surface; d.ForeColor = t.Ink; d.SelectionBackColor = t.AccentSoft; d.SelectionForeColor = t.Accent;
-        d.Padding = new Padding(5); d.FormatProvider = Vietnamese; d.WrapMode = DataGridViewTriState.True;
-        g.AlternatingRowsDefaultCellStyle.BackColor = t.SurfaceAlt;
+        d.BackColor = t.Surface; d.ForeColor = t.Ink; d.SelectionBackColor = t.AccentSoft; d.SelectionForeColor = t.Ink;
+        d.Padding = new Padding(10, 5, 6, 5); d.FormatProvider = Vietnamese; d.WrapMode = DataGridViewTriState.True;
+        g.AlternatingRowsDefaultCellStyle.BackColor = t.Surface;
         g.RowTemplate.Height = t.RowHeight; g.RowTemplate.MinimumHeight = t.RowHeight - 2;
         g.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
         g.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
+        if (!luoiCoHuyHieu.TryGetValue(g, out _)) { luoiCoHuyHieu.Add(g, new object()); g.CellPainting += VeHuyHieuTrangThai; }
+    }
+
+    // ---- Huy hiệu trạng thái (viên tròn có chấm màu) cho mọi cột "Trạng thái" ----
+    private static readonly ConditionalWeakTable<DataGridView, object> luoiCoHuyHieu = new();
+    private static readonly Color Cam = Color.FromArgb(194, 65, 12), CamNen = Color.FromArgb(255, 241, 230),
+        Xanh = Color.FromArgb(29, 78, 216), XanhNen = Color.FromArgb(232, 240, 254),
+        Tim = Color.FromArgb(109, 40, 217), TimNen = Color.FromArgb(241, 236, 254),
+        La = Color.FromArgb(21, 128, 61), LaNen = Color.FromArgb(232, 247, 238),
+        Do = Color.FromArgb(200, 30, 30), DoNen = Color.FromArgb(254, 236, 236),
+        Xam = Color.FromArgb(71, 85, 105), XamNen = Color.FromArgb(241, 245, 249);
+
+    // Màu chữ và màu nền của một giá trị trạng thái; null = không phải trạng thái đã biết (vẽ như chữ thường)
+    public static (Color Chu, Color Nen)? MauTrangThai(string? s) => s?.Trim() switch
+    {
+        "Chờ xác nhận" or "Chờ duyệt" or "Sắp hết" or "Sắp diễn ra" or "Chưa bắt đầu" => (Cam, CamNen),
+        "Đã xác nhận" or "Đang xử lý" => (Xanh, XanhNen),
+        "Đang giao" => (Tim, TimNen),
+        "Hoàn thành" or "Đang bán" or "Đã duyệt" or "Đang áp dụng" or "Đang hoạt động" or "Hoạt động" or "Đã nhập" => (La, LaNen),
+        "Đã hủy" or "Hết hàng" or "Từ chối" or "Đã từ chối" or "Bị khóa" or "Đã khóa" => (Do, DoNen),
+        "Ngừng bán" or "Đã ẩn" or "Hết hạn" or "Đã kết thúc" or "Ngừng áp dụng" or "Nghỉ việc" or "Ngừng hoạt động" => (Xam, XamNen),
+        _ => null
+    };
+
+    // TV1: vẽ ô trạng thái thành huy hiệu; chỉ áp cho cột có tên/thuộc tính chứa "TrangThai" để không đụng cột khác
+    private static void VeHuyHieuTrangThai(object? sender, DataGridViewCellPaintingEventArgs e)
+    {
+        if (sender is not DataGridView g || e.RowIndex < 0 || e.ColumnIndex < 0 || e.Graphics == null) return;
+        var col = g.Columns[e.ColumnIndex];
+        if (!(col.Name.Contains("TrangThai", StringComparison.OrdinalIgnoreCase) || (col.DataPropertyName ?? "").Contains("TrangThai", StringComparison.OrdinalIgnoreCase))) return;
+        var text = Convert.ToString(e.FormattedValue);
+        if (MauTrangThai(text) is not var (chu, nen)) return;
+        e.PaintBackground(e.CellBounds, (e.State & DataGridViewElementStates.Selected) != 0);
+        var gr = e.Graphics; var font = Face("Segoe UI Semibold", 9.5f);
+        var sz = TextRenderer.MeasureText(gr, text, font, Size.Empty, TextFormatFlags.NoPadding);
+        int h = sz.Height + 8, w = sz.Width + 30, x = e.CellBounds.X + 8, y = e.CellBounds.Y + (e.CellBounds.Height - h) / 2;
+        w = Math.Min(w, e.CellBounds.Width - 12);
+        gr.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        using (var path = BoGoc(new Rectangle(x, y, w, h), h / 2)) using (var b = new SolidBrush(nen)) gr.FillPath(b, path);
+        using (var dot = new SolidBrush(chu)) gr.FillEllipse(dot, x + 10, y + h / 2 - 3, 6, 6);
+        TextRenderer.DrawText(gr, text, font, new Rectangle(x + 21, y, w - 25, h), chu, TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
+        e.Handled = true;
+    }
+
+    // TV1: hình chữ nhật bo góc dùng chung (thẻ, huy hiệu, nút)
+    public static System.Drawing.Drawing2D.GraphicsPath BoGoc(Rectangle r, int ban)
+    {
+        var p = new System.Drawing.Drawing2D.GraphicsPath(); int d = Math.Max(1, Math.Min(ban * 2, Math.Min(r.Width, r.Height)));
+        p.AddArc(r.X, r.Y, d, d, 180, 90); p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+        p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90); p.AddArc(r.X, r.Bottom - d, d, d, 90, 90); p.CloseFigure(); return p;
     }
     public static Label Title(string text, int size = 17) => new() { Text = text, AutoSize = true, Font = TitleFace(size), ForeColor = Current.Accent, Margin = new Padding(4, 8, 4, 8) };
 

@@ -1,37 +1,43 @@
 namespace BadmintonShop.Desktop;
 
-// TV1: ten cua hang tren dau thanh ben: BADMINTON mau muc, SHOP mau cam gian chu kem vach nhan
+// TV1: logo trên đầu thanh bên theo bản thiết kế: ô vuông navy chữ "B" có vạch cam, bên phải "Badminton" (navy) và "SHOP" (cam, giãn chữ)
 internal sealed class ChuThuongHieu : Control
 {
     private const TextFormatFlags Co = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine;
-    private static Font Dong => ShopTheme.TitleFace(15);
+    private static Font Ten => ShopTheme.Face("Segoe UI", 14.5f, FontStyle.Bold);
+    private static Font Phu => ShopTheme.Face("Segoe UI", 9.5f, FontStyle.Bold);
+    private static Font ChuB => ShopTheme.Face("Segoe UI", 17f, FontStyle.Bold);
 
-    // TV1: tao khoi ten cua hang, chieu cao tinh theo phong chu de khong bi cat khi phong to man hinh
+    // TV1: tạo khối logo, chiều cao theo DPI để không bị cắt khi phóng to màn hình
     public ChuThuongHieu()
     {
         SetStyle(ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.AllPaintingInWmPaint, true);
         Text = AccessibleName = "BADMINTON SHOP"; BackColor = ShopTheme.Current.NavBg;
-        Height = LogicalToDeviceUnits(22) + Dong.Height * 2;
+        Height = LogicalToDeviceUnits(84);
     }
 
-    // TV1: ve hai dong ten cua hang va vach cam ben canh chu SHOP
+    // TV1: vẽ ô logo và hai dòng tên cửa hàng
     protected override void OnPaint(PaintEventArgs e)
     {
         var t = ShopTheme.Current; var g = e.Graphics; g.Clear(t.NavBg);
-        int x = LogicalToDeviceUnits(22), y = LogicalToDeviceUnits(14), cao = Dong.Height;
-        TextRenderer.DrawText(g, "BADMINTON", Dong, new Point(x, y), t.Accent, Co);
-        // Ve tung chu de gian khoang cach vi WinForms khong co san thuoc tinh gian chu
-        int cx = x;
+        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        int s(int v) => LogicalToDeviceUnits(v);
+        int o = s(44), x = s(20), y = (Height - o) / 2;
+        var box = new Rectangle(x, y, o, o);
+        using (var path = ShopTheme.BoGoc(box, s(10))) using (var nen = new SolidBrush(t.Accent)) g.FillPath(nen, path);
+        TextRenderer.DrawText(g, "B", ChuB, new Rectangle(box.X, box.Y - s(3), o, o), t.OnAccent, Co | TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+        using (var cam = new SolidBrush(t.Highlight)) g.FillRectangle(cam, box.X + s(12), box.Bottom - s(9), o - s(24), s(3));
+
+        int tx = box.Right + s(12), cao = Ten.Height;
+        int ty = y + (o - cao - Phu.Height) / 2;
+        TextRenderer.DrawText(g, "Badminton", Ten, new Point(tx, ty), t.Accent, Co);
+        // Vẽ từng chữ để giãn khoảng cách vì WinForms không có thuộc tính giãn chữ
+        int cx = tx + s(1);
         foreach (var chu in "SHOP")
         {
-            var s = chu.ToString();
-            TextRenderer.DrawText(g, s, Dong, new Point(cx, y + cao), t.Highlight, Co);
-            cx += TextRenderer.MeasureText(g, s, Dong, Size.Empty, Co).Width + LogicalToDeviceUnits(4);
+            var c = chu.ToString();
+            TextRenderer.DrawText(g, c, Phu, new Point(cx, ty + cao), t.Highlight, Co);
+            cx += TextRenderer.MeasureText(g, c, Phu, Size.Empty, Co).Width + s(4);
         }
-        int phai = x + TextRenderer.MeasureText(g, "BADMINTON", Dong, Size.Empty, Co).Width;
-        int trai = cx + LogicalToDeviceUnits(6), day = LogicalToDeviceUnits(3);
-        if (phai <= trai) return;
-        using var but = new SolidBrush(t.Highlight);
-        g.FillRectangle(but, trai, y + cao + (cao - day) / 2, phai - trai, day);
     }
 }

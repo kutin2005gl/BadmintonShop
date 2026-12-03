@@ -20,7 +20,7 @@ internal static partial class Program
         };
         var timer=lifecycleTimer=new System.Windows.Forms.Timer { Interval=150 };
         int visits=0,logins=0;
-        string[] menu=["Sản phẩm","Danh mục","Đơn hàng","Bán tại quầy","Thống kê","Tổng quan","Nhà cung cấp","Phiếu nhập","Nhân viên, tài khoản"];
+        string[] menu=["Sản phẩm","Danh mục","Đơn hàng","Bán tại quầy","Thống kê","Tổng quan","Nhà cung cấp","Phiếu nhập","Nhân viên & tài khoản"];
         timer.Tick+=(_,_)=>
         {
             if(!Debugger.IsAttached || !File.Exists(Environment.GetEnvironmentVariable("BADMINTON_DEBUG_GATE")??""))return;

@@ -23,6 +23,8 @@ internal static partial class Program
         public void OnError(Exception error) { }
         public void Dispose() { foreach(var subscription in subscriptions)subscription.Dispose(); }
     }
+    // Lọc sản phẩm như bấm Enter ở ô tìm kiếm (màn mới không còn nút "Lọc": ô chọn lọc ngay, Enter kiểm tra lại bộ nhớ phiên)
+    private static void LocSanPham(FrmSanPham form)=>typeof(FrmSanPham).GetMethod("Loc",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!.Invoke(form,null);
     private static void WaitUi(Form form)
     {
         var timer=Stopwatch.StartNew();
@@ -47,14 +49,14 @@ internal static partial class Program
             Button Button(string text)=>Controls(form).OfType<Button>().Single(b=>b.Text==text);
             foreach(var keyword in new[]{"Vợt","Cầu","thử","SV4","1","2","3","không có","", "Vợt"})
             {
-                search.Text=keyword;Button("Lọc").PerformClick();WaitUi(form);
+                search.Text=keyword;LocSanPham(form);WaitUi(form);
                 foreach(DataGridViewRow row in grid.Rows) { grid.CurrentCell=row.Cells["TenSP"];Application.DoEvents(); }
                 WaitUi(form);
             }
             Eq(initial,counter.Count);Ghi($"SQL product initial={initial}; ten keywords + selection extra={counter.Count-initial}");
             Button("Tải lại").PerformClick();WaitUi(form);Eq(initial+1,counter.Count);
             var product=new SanPhamRepository().LayTheoMa(sp1)!;product.TenSP="Vợt đổi sau lưu";new SanPhamRepository().Luu(product);
-            int before=counter.Count;search.Text="Vợt đổi sau lưu";Button("Lọc").PerformClick();WaitUi(form);
+            int before=counter.Count;search.Text="Vợt đổi sau lưu";LocSanPham(form);WaitUi(form);
             Eq(before+1,counter.Count);Eq(1,grid.Rows.Count);Eq(product.TenSP,grid.Rows[0].Cells["TenSP"].Value.ToString());
             Ghi("SQL product refresh=1; filter after committed edit reload=1");form.Close();
         });
@@ -114,7 +116,7 @@ internal static partial class Program
                 {
                     var dates=Controls(form).OfType<DateTimePicker>().ToArray();
                     dates[0].Value=new DateTime(2025,1,1);dates[1].Value=new DateTime(2026,12,31);
-                    Controls(form).OfType<Button>().Single(b=>b.Text=="Tải / lọc").PerformClick();WaitUi(form);
+                    Controls(form).OfType<Button>().Single(b=>b.Text=="Làm mới").PerformClick();WaitUi(form);
                 }
                 True(main.Rows.Count>=2);
                 foreach(var row in main.Rows.Cast<DataGridViewRow>().Take(3))

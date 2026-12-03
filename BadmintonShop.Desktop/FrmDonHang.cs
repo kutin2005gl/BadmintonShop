@@ -4,215 +4,421 @@ using BadmintonShop.Core.Services;
 
 namespace BadmintonShop.Desktop;
 
-public class FrmDonHang : Form
+// TV1: màn Quản lý đơn hàng theo bản thiết kế Figma: tab trạng thái có số đếm, thanh lọc, bảng đơn phân trang,
+// panel chi tiết bên phải (tiến trình, sản phẩm, tổng tiền, khách hàng, nút thao tác). Nghiệp vụ giữ nguyên bản SV4.
+public class FrmDonHang : Form, ITrangCoTieuDe
 {
-    private DataGridView grid=null!;private DateTimePicker tu=null!,den=null!;
-    private ComboBox tt=null!,loai=null!;private TextBox tim=null!;private Label thongTin=null!;
-    private SplitContainer split=null!;private Panel detailRoot=null!,detailBody=null!;private Label emptyState=null!,maHd=null!,badge=null!,cardsTitle=null!;
-    private TableLayoutPanel info=null!;private FlowLayoutPanel cards=null!;private readonly Dictionary<string,Label> values=new();
+    private const int CoTrang = 12;
+    private static readonly string[] TabTrangThai = ["Tất cả", .. QuyTacBanHang.TrangThaiDon];
+    private static readonly string[] TenKenh = ["Mọi kênh", "Online", "Tại quầy"];
+
+    private DataGridView grid=null!;private DateTimePicker tu=null!,den=null!;private OTimKiem tim=null!;private ThanhTab tabs=null!;
+    private Button nutKhoang=null!,nutKenh=null!,nutLoc=null!;private Panel khungNgay=null!;private string? kenh;
+    private Label hienThi=null!,filterDescription=null!;private FlowLayoutPanel trang=null!,dongLoc=null!;private int trangHienTai;
+    private readonly System.Windows.Forms.Timer hoanTim=new() { Interval=250 };
+
+    private Panel detailBody=null!;private Label emptyState=null!,maHd=null!,meta=null!,thongTin=null!,spTieuDe=null!,spSoMon=null!,lyDo=null!;
+    private HuyHieu badge=null!;private BuocDon buoc=null!;private FlowLayoutPanel cards=null!;private Button xemTatCa=null!;
+    private KhoiTien tomTat=null!;private KhoiKhach khach=null!;private Button nutChinh=null!,nutIn=null!,nutHuy=null!;
+    private Panel khachKhoi=null!;private DataTable? chiTietHienTai;
+
+    private readonly Button nutXuat,nutTaoDon;
     private int detailVersion;private bool binding;
     private const ChucNang Quyen=ChucNang.DonHangPOS;
     private readonly BoNhoPhien<int,DataTable> details=new(BoNhoPhien<int,int>.ThoiHanMacDinh);
     private readonly BoNhoPhien<(DateTime,DateTime),DataTable> lists=new(BoNhoPhien<int,int>.ThoiHanMacDinh);
     private DataTable? source;
     private Func<DataRow,bool>? advanced;
-    private Label filterDescription=null!;
-    public FrmDonHang() { InitializeComponent(); }
+    private int soDonLoc;private DateTime? capNhat;
+
+    public string? PhuDe
+    {
+        get
+        {
+            if(source==null)return null;
+            bool macDinh=tu.Value.Date==DateTime.Today.AddMonths(-12) && den.Value.Date==DateTime.Today;
+            var ky=macDinh?"trong 12 tháng gần nhất":$"từ {tu.Value:dd/MM/yyyy} đến {den.Value:dd/MM/yyyy}";
+            return $"{source.Rows.Count} đơn {ky}"+(capNhat is DateTime t?$" · cập nhật lúc {t:HH:mm}":"");
+        }
+    }
+    public IReadOnlyList<Control> NutTieuDe => [nutXuat,nutTaoDon];
+    public event EventHandler? TieuDeDoi;
+
+    public FrmDonHang()
+    {
+        nutXuat=ShopTheme.Nut(new Button { Text="Xuất PDF" },ShopTheme.KieuNut.Phu,"");nutXuat.Click+=(_,_)=>Chay(Xuat);
+        nutTaoDon=ShopTheme.Nut(new Button { Text="Tạo đơn tại quầy" },ShopTheme.KieuNut.Chinh,"");
+        nutTaoDon.Click+=(_,_)=>Application.OpenForms.OfType<FrmMain>().FirstOrDefault()?.MoTrangPOS();
+        InitializeComponent();
+    }
+
+    private int S(int v)=>LogicalToDeviceUnits(v);
+
     private void InitializeComponent()
     {
-        Text="Quản lý đơn hàng";Size=new Size(1250,800);MinimumSize=new Size(1000,650);AutoScaleMode=AutoScaleMode.Font;
-        tu=new DateTimePicker { Width=130,Format=DateTimePickerFormat.Custom,CustomFormat="dd/MM/yyyy",Value=DateTime.Today.AddMonths(-12) };
-        den=new DateTimePicker { Width=130,Format=DateTimePickerFormat.Custom,CustomFormat="dd/MM/yyyy" };tt=Sv4Ui.Chon(["Mọi trạng thái",..QuyTacBanHang.TrangThaiDon]);
-        loai=Sv4Ui.Chon("Mọi loại bán","Online","Tại quầy");tim=new TextBox { Width=200,PlaceholderText="Mã đơn / tên / SĐT / email" };
-        filterDescription=Sv4Ui.Nhan("Chưa áp dụng bộ lọc nâng cao");
-        var bar=Sv4Ui.ThanhCongCu(140);bar.Controls.AddRange([Sv4Ui.Nhan("Từ"),tu,Sv4Ui.Nhan("đến"),den,tt,loai,tim,
-            Sv4Ui.Nut("Tải / lọc",()=>Chay(Nap)),Sv4Ui.Nut("Xác nhận",()=>Chuyen("Đã xác nhận")),Sv4Ui.Nut("Giao hàng",()=>Chuyen("Đang giao")),
-            Sv4Ui.Nut("Hoàn thành",()=>Chuyen("Hoàn thành")),Sv4Ui.Nut("Hủy + lý do",()=>Chuyen("Đã hủy")),Sv4Ui.Nut("Xuất PDF hóa đơn",()=>Chay(Xuat)),
-            Sv4Ui.Nut("Làm mới",()=>Chay(()=> { lists.Xoa();details.Xoa();Nap(); })),
-            Sv4Ui.Nut("Tìm nâng cao",()=>Chay(()=>
-            {
-                if(source==null)throw new InvalidOperationException("Hãy tải danh sách trước.");
-                using var dialog=new FrmLocNangCao(source);
-                if(dialog.ShowDialog(this)==DialogResult.OK) { advanced=dialog.KetQua;filterDescription.Text=dialog.MoTa;Nap(); }
-            })),Sv4Ui.Nut("Bỏ lọc nâng cao",()=>Chay(()=> { advanced=null;filterDescription.Text="Chưa áp dụng bộ lọc nâng cao";Nap(); })),filterDescription]);
-        grid=Sv4Ui.Luoi();
-        // TV1: lưới đơn hàng cuộn ngang khi thiếu chỗ, cột vừa nội dung để không cắt chữ.
-        grid.AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.AllCells;grid.ScrollBars=ScrollBars.Both;
-        grid.DataBindingComplete+=(_,_)=>grid.AutoResizeColumns(DataGridViewAutoSizeColumnsMode.AllCells);
-        split=new SplitContainer { Dock=DockStyle.Fill,Orientation=Orientation.Vertical,FixedPanel=FixedPanel.None,SplitterWidth=6,BackColor=ShopTheme.Line };
-        split.Panel1.Controls.Add(grid);split.Panel1.BackColor=ShopTheme.Surface;split.Panel2.BackColor=ShopTheme.Surface;
-        XayChiTiet(split.Panel2);
-        Controls.Add(split);Controls.Add(bar);ShopTheme.Apply(this);grid.CurrentCellChanged+=(_,_)=> { if(!binding)ChiTiet(); };
-        HienTrong("Chọn một đơn hàng ở danh sách bên trái để xem chi tiết.");
-    }
-    // TV1: đặt tỉ lệ mặc định 70% trái / 30% phải; người dùng vẫn kéo thanh chia được.
-    protected override void OnShown(EventArgs e)
-    {
-        base.OnShown(e);
-        // MinSize chỉ đặt sau khi SplitContainer có kích thước thật, nếu không WinForms ném lỗi.
-        try
-        {
-            int min1=Math.Min(420,split.Width/2),min2=Math.Min(330,split.Width/3);
-            split.Panel1MinSize=min1;split.Panel2MinSize=min2;
-            split.SplitterDistance=Math.Clamp((int)(split.Width*0.7),min1,Math.Max(min1,split.Width-min2-split.SplitterWidth));
-        }
-        catch(InvalidOperationException) { }
-    }
-    // TV1: dựng panel chi tiết bên phải: tiêu đề + badge, thông tin label/value, danh sách thẻ sản phẩm.
-    private void XayChiTiet(Control host)
-    {
-        var small=new Font("Segoe UI",9);
-        detailRoot=new Panel { Dock=DockStyle.Fill,AutoScroll=true,AutoScrollMinSize=new Size(0,560),Padding=new Padding(14,12,14,12),BackColor=ShopTheme.Surface };
-        emptyState=new Label { Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleCenter,ForeColor=ShopTheme.Muted,Padding=new Padding(20) };
-        detailBody=new Panel { Dock=DockStyle.Fill,Visible=false };
+        Text="Quản lý đơn hàng";Size=new Size(1250,800);MinimumSize=new Size(900,540);AutoScaleMode=AutoScaleMode.Font;
+        BackColor=ShopTheme.Background;Padding=new Padding(S(32),0,S(28),S(16));
 
-        maHd=new Label { AutoSize=true,Font=new Font("Segoe UI",15,FontStyle.Bold),ForeColor=ShopTheme.Green,Margin=new Padding(0,2,8,2) };
-        badge=new Label { AutoSize=true,Font=new Font("Segoe UI",9,FontStyle.Bold),Padding=new Padding(10,4,10,4),Anchor=AnchorStyles.Right,Margin=new Padding(0) };
-        var header=new TableLayoutPanel { Dock=DockStyle.Top,AutoSize=true,ColumnCount=2,Padding=new Padding(0,0,0,6) };
-        header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        header.Controls.Add(maHd,0,0);header.Controls.Add(badge,1,0);
+        var root=new TableLayoutPanel { Dock=DockStyle.Fill,ColumnCount=2,RowCount=1,BackColor=ShopTheme.Background,Margin=Padding.Empty };
+        root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));root.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,S(390)));
+        // panel chi tiết rộng ~30% vùng trang, trong khoảng 340–440px
+        root.Resize+=(_,_)=>root.ColumnStyles[1].Width=Math.Clamp(root.Width*3/10,S(340),S(440));
+        root.RowStyles.Add(new RowStyle(SizeType.Percent,100));
 
-        thongTin=new Label { Dock=DockStyle.Top,AutoSize=false,Height=0,Visible=false,ForeColor=ShopTheme.Muted,Font=small };
+        // ---- cột trái: tab, thanh lọc, bảng ----
+        var trai=new Panel { Dock=DockStyle.Fill,BackColor=ShopTheme.Background,Margin=new Padding(0,0,S(20),0) };
+        tabs=new ThanhTab(TabTrangThai) { Dock=DockStyle.Top };tabs.DaChon+=(_,_)=> { trangHienTai=0;ApDungLoc(); };
 
-        info=new TableLayoutPanel { Dock=DockStyle.Top,AutoSize=true,ColumnCount=2,Padding=new Padding(0,4,0,10) };
-        info.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,128));info.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
-        foreach(var (key,label) in new[]{("KhachHang","Khách hàng"),("SDT","Điện thoại"),("Email","Email"),("DiaChi","Địa chỉ"),
-            ("Giam","Giảm HĐ / voucher"),("Tong","Tổng thanh toán"),("LyDo","Lý do hủy")})
+        tim=new OTimKiem("Tìm mã đơn, tên khách, SĐT…") { Width=S(300) };
+        tim.Hop.TextChanged+=(_,_)=> { hoanTim.Stop();hoanTim.Start(); };
+        hoanTim.Tick+=(_,_)=> { hoanTim.Stop();trangHienTai=0;ApDungLoc(); };
+
+        tu=new DateTimePicker { Width=S(140),Format=DateTimePickerFormat.Custom,CustomFormat="dd/MM/yyyy",Value=DateTime.Today.AddMonths(-12) };
+        den=new DateTimePicker { Width=S(140),Format=DateTimePickerFormat.Custom,CustomFormat="dd/MM/yyyy" };
+        nutKhoang=ShopTheme.Nut(new Button(),ShopTheme.KieuNut.Phu,"");DatChuKhoang();
+        nutKhoang.Click+=(_,_)=>MoKhungNgay();
+        khungNgay=DungKhungNgay();
+        tu.ValueChanged+=(_,_)=>DatChuKhoang();den.ValueChanged+=(_,_)=>DatChuKhoang();
+
+        nutKenh=ShopTheme.Nut(new Button { Text="Mọi kênh" },ShopTheme.KieuNut.Phu,"");
+        var menuKenh=new ContextMenuStrip();
+        foreach(var k in TenKenh) menuKenh.Items.Add(k,null,(_,_)=> { kenh=k=="Mọi kênh"?null:k;nutKenh.Text=k;trangHienTai=0;ApDungLoc(); });
+        nutKenh.Click+=(_,_)=>menuKenh.Show(nutKenh,new Point(0,nutKenh.Height+2));
+
+        nutLoc=ShopTheme.Nut(new Button { Text="Lọc" },ShopTheme.KieuNut.Phu,"");
+        nutLoc.Click+=(_,_)=>Chay(()=>
         {
-            bool total=key=="Tong";
-            var name=new Label { Text=label,AutoSize=true,ForeColor=ShopTheme.Muted,Font=small,Margin=new Padding(0,5,6,5) };
-            var value=new Label { AutoSize=true,Margin=new Padding(0,total?3:5,0,total?3:5),
-                Font=total?new Font("Segoe UI",13,FontStyle.Bold):Font,ForeColor=total?ShopTheme.Green:ShopTheme.Ink };
-            int row=info.RowCount++;info.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            info.Controls.Add(name,0,row);info.Controls.Add(value,1,row);values[key]=value;
-        }
-        info.SizeChanged+=(_,_)=>
+            if(source==null)throw new InvalidOperationException("Hãy tải danh sách trước.");
+            using var dialog=new FrmLocNangCao(source);
+            if(dialog.ShowDialog(this)==DialogResult.OK) { advanced=dialog.KetQua;filterDescription.Text="Bộ lọc nâng cao: "+dialog.MoTa;dongLoc.Visible=true;trangHienTai=0;ApDungLoc(); }
+        });
+        var lamMoi=ShopTheme.Nut(new Button { Text="Làm mới" },ShopTheme.KieuNut.Phu,"");
+        lamMoi.Click+=(_,_)=>Chay(()=> { lists.Xoa();details.Xoa();Nap(); });
+
+        var thanhLoc=new FlowLayoutPanel { Dock=DockStyle.Top,AutoSize=true,WrapContents=true,BackColor=ShopTheme.Background,Padding=new Padding(0,S(18),0,S(14)) };
+        foreach(Control c in new Control[]{tim,nutKhoang,nutKenh,nutLoc,lamMoi}) { c.Margin=new Padding(0,0,S(10),S(6));thanhLoc.Controls.Add(c); }
+        // ô tìm kiếm giãn theo chỗ trống của hàng lọc (200–420px)
+        thanhLoc.Resize+=(_,_)=>
         {
-            int w=Math.Max(80,info.ClientSize.Width-info.Padding.Horizontal-128-4);
-            foreach(var v in values.Values)v.MaximumSize=new Size(w,0);
-            CapNhatCuon();
+            int khac=new Control[]{nutKhoang,nutKenh,nutLoc,lamMoi}.Sum(c=>c.Width+c.Margin.Horizontal)+tim.Margin.Horizontal;
+            tim.Width=Math.Clamp(thanhLoc.ClientSize.Width-khac-S(4),S(200),S(420));
         };
-        header.SizeChanged+=(_,_)=>CapNhatCuon();
 
-        cardsTitle=new Label { Dock=DockStyle.Top,Text="Sản phẩm trong đơn",AutoSize=false,Height=30,TextAlign=ContentAlignment.BottomLeft,
-            Font=new Font("Segoe UI",11,FontStyle.Bold),ForeColor=ShopTheme.Green };
-        cards=new FlowLayoutPanel { Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false,AutoScroll=true,BackColor=ShopTheme.Surface,Padding=new Padding(0,6,0,0) };
-        cards.SizeChanged+=(_,_)=>XepThe();
+        filterDescription=new Label { AutoSize=true,ForeColor=ShopTheme.Accent,Margin=new Padding(0,S(6),S(10),0),UseMnemonic=false,Text="Chưa áp dụng bộ lọc nâng cao" };
+        var boLoc=new LinkLabel { Text="Bỏ lọc",AutoSize=true,Margin=new Padding(0,S(6),0,0),LinkColor=ShopTheme.Danger,ActiveLinkColor=ShopTheme.Danger };
+        boLoc.LinkClicked+=(_,_)=> { advanced=null;filterDescription.Text="Chưa áp dụng bộ lọc nâng cao";dongLoc.Visible=false;trangHienTai=0;ApDungLoc(); };
+        dongLoc=new FlowLayoutPanel { Dock=DockStyle.Top,AutoSize=true,Visible=false,BackColor=ShopTheme.Background,Padding=new Padding(0,0,0,S(10)) };
+        dongLoc.Controls.Add(filterDescription);dongLoc.Controls.Add(boLoc);
 
-        // Thứ tự thêm: Fill trước, các Top sau (Top thêm sau nằm cao hơn).
-        detailBody.Controls.Add(cards);detailBody.Controls.Add(cardsTitle);detailBody.Controls.Add(info);detailBody.Controls.Add(thongTin);detailBody.Controls.Add(header);
-        detailRoot.Controls.Add(detailBody);detailRoot.Controls.Add(emptyState);
-        host.Controls.Add(detailRoot);
+        var theBang=new TheTrang { Dock=DockStyle.Fill,Padding=new Padding(1,S(8),1,1) };
+        grid=Sv4Ui.Luoi();
+        grid.AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill;grid.ScrollBars=ScrollBars.Vertical;
+        grid.ColumnHeadersDefaultCellStyle.BackColor=ShopTheme.Surface;grid.ColumnHeadersDefaultCellStyle.SelectionBackColor=ShopTheme.Surface;
+        grid.DataBindingComplete+=(_,_)=>DinhDangCot();
+        grid.CellPainting+=VeO;grid.Resize+=(_,_)=>CotTheoBeRong();
+        grid.MouseDown+=(_,_)=>khungNgay.Visible=false;
+        var chan=new Panel { Dock=DockStyle.Bottom,Height=S(60),BackColor=ShopTheme.Surface,Padding=new Padding(S(24),0,S(16),0) };
+        chan.Paint+=(_,e)=> { using var p=new Pen(ShopTheme.Line);e.Graphics.DrawLine(p,0,0,chan.Width,0); };
+        hienThi=new Label { Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft,ForeColor=ShopTheme.Muted,BackColor=ShopTheme.Surface,UseMnemonic=false };
+        trang=new FlowLayoutPanel { Dock=DockStyle.Right,AutoSize=true,WrapContents=false,BackColor=ShopTheme.Surface,Padding=new Padding(0,S(11),0,0) };
+        chan.Controls.Add(hienThi);chan.Controls.Add(trang);
+        theBang.Controls.Add(grid);theBang.Controls.Add(chan);
+
+        trai.Controls.Add(theBang);trai.Controls.Add(dongLoc);trai.Controls.Add(thanhLoc);trai.Controls.Add(tabs);
+
+        // ---- cột phải: chi tiết đơn ----
+        var phai=new TheTrang { Dock=DockStyle.Fill,Margin=Padding.Empty };
+        XayChiTiet(phai);
+
+        root.Controls.Add(trai,0,0);root.Controls.Add(phai,1,0);
+        Controls.Add(root);Controls.Add(khungNgay);khungNgay.BringToFront();
+        ShopTheme.Apply(this);
+        grid.CurrentCellChanged+=(_,_)=> { if(!binding)ChiTiet(); };
+        HienTrong("Chọn một đơn hàng ở danh sách bên trái để xem chi tiết.");
+        FormClosed+=(_,_)=>hoanTim.Dispose();
     }
-    // TV1: panel chi tiết tự cuộn khi cao không đủ: luôn chừa tối thiểu ~240px cho danh sách sản phẩm.
-    private void CapNhatCuon()
+
+    // ---- khoảng ngày: nút hiển thị "dd/MM/yyyy – dd/MM/yyyy", bấm mở khung chọn hai ngày ----
+    private void DatChuKhoang()=>nutKhoang.Text=$"{tu.Value:dd/MM/yyyy} – {den.Value:dd/MM/yyyy}";
+    private Panel DungKhungNgay()
     {
-        if(info==null || cards==null)return;
-        int need=detailBody.Controls.Cast<Control>().Where(c=>c!=cards).Sum(c=>c.Height)+240+detailRoot.Padding.Vertical;
-        detailRoot.AutoScrollMinSize=new Size(0,need);
+        var p=new TheTrang { Visible=false,Padding=new Padding(S(16)),Size=new Size(S(330),S(176)) };
+        var bang=new TableLayoutPanel { Dock=DockStyle.Fill,ColumnCount=2,RowCount=3,BackColor=ShopTheme.Surface };
+        bang.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));bang.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
+        bang.Controls.Add(new Label { Text="Từ ngày",AutoSize=true,Anchor=AnchorStyles.Left,ForeColor=ShopTheme.Muted },0,0);bang.Controls.Add(tu,1,0);
+        bang.Controls.Add(new Label { Text="Đến ngày",AutoSize=true,Anchor=AnchorStyles.Left,ForeColor=ShopTheme.Muted },0,1);bang.Controls.Add(den,1,1);
+        var apDung=ShopTheme.Nut(new Button { Text="Áp dụng",Anchor=AnchorStyles.Right },ShopTheme.KieuNut.Chinh);
+        apDung.Click+=(_,_)=> { khungNgay.Visible=false;Chay(Nap); };
+        bang.Controls.Add(apDung,1,2);
+        p.Controls.Add(bang);return p;
     }
+    private void MoKhungNgay()
+    {
+        if(khungNgay.Visible) { khungNgay.Visible=false;return; }
+        var at=PointToClient(nutKhoang.PointToScreen(new Point(0,nutKhoang.Height+S(6))));
+        khungNgay.Location=at;khungNgay.Visible=true;khungNgay.BringToFront();tu.Focus();
+    }
+
+    // ---- panel chi tiết ----
+    private void XayChiTiet(TheTrang host)
+    {
+        var t=ShopTheme.Current;
+        var noiDung=new Panel { Dock=DockStyle.Fill,BackColor=t.Surface,Margin=Padding.Empty };
+        emptyState=new Label { Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleCenter,ForeColor=t.Muted,BackColor=t.Surface,Padding=new Padding(S(24)) };
+
+        var hanhDong=new Panel { Dock=DockStyle.Bottom,Height=S(150),BackColor=t.Surface,Padding=new Padding(S(24),S(16),S(24),S(20)) };
+        hanhDong.Paint+=(_,e)=> { using var p=new Pen(t.Line);e.Graphics.DrawLine(p,0,0,hanhDong.Width,0); };
+        nutChinh=ShopTheme.Nut(new Button { Text="Xác nhận đơn",Dock=DockStyle.Top },ShopTheme.KieuNut.Chinh,"",new Size(S(300),S(50)));
+        nutChinh.Click+=(_,_)=> { if(nutChinh.Tag is string moi)Chuyen(moi); };
+        nutIn=ShopTheme.Nut(new Button { Text="In hóa đơn",Dock=DockStyle.Fill,Margin=new Padding(0,0,S(6),0) },ShopTheme.KieuNut.Phu,"",new Size(S(150),S(46)));
+        nutIn.Click+=(_,_)=>Chay(Xuat);
+        nutHuy=ShopTheme.Nut(new Button { Text="Hủy đơn",Dock=DockStyle.Fill,Margin=new Padding(S(6),0,0,0) },ShopTheme.KieuNut.Nguy,"",new Size(S(150),S(46)));
+        nutHuy.Click+=(_,_)=>Chuyen("Đã hủy");
+        var hai=new TableLayoutPanel { Dock=DockStyle.Bottom,Height=S(46),ColumnCount=2,BackColor=t.Surface,Margin=Padding.Empty };
+        hai.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,50));hai.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,50));
+        hai.Controls.Add(nutIn,0,0);hai.Controls.Add(nutHuy,1,0);
+        hanhDong.Controls.Add(nutChinh);hanhDong.Controls.Add(hai);
+
+        detailBody=new Panel { Dock=DockStyle.Fill,AutoScroll=true,Visible=false,BackColor=t.Surface };
+
+        // khối đầu: mã đơn + huy hiệu, dòng thời gian/kênh, tiến trình
+        var dau=new Panel { Dock=DockStyle.Top,Height=S(150),BackColor=t.Surface,Padding=new Padding(S(24),S(20),S(24),S(6)) };
+        maHd=new Label { AutoSize=false,Dock=DockStyle.Fill,Font=ShopTheme.Face("Segoe UI",15f,FontStyle.Bold),ForeColor=t.Ink,BackColor=t.Surface,TextAlign=ContentAlignment.MiddleLeft,AutoEllipsis=true };
+        badge=new HuyHieu { Anchor=AnchorStyles.Right };
+        var hang=new TableLayoutPanel { Dock=DockStyle.Top,Height=S(36),ColumnCount=2,BackColor=t.Surface,Margin=Padding.Empty };
+        hang.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));hang.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        hang.Controls.Add(maHd,0,0);hang.Controls.Add(badge,1,0);
+        meta=new Label { Dock=DockStyle.Top,Height=S(30),ForeColor=t.Muted,BackColor=t.Surface,TextAlign=ContentAlignment.MiddleLeft,UseMnemonic=false,AutoEllipsis=true,Font=ShopTheme.Face("Segoe UI",10.5f) };
+        buoc=new BuocDon { Dock=DockStyle.Top };
+        dau.Controls.Add(buoc);dau.Controls.Add(meta);dau.Controls.Add(hang);
+
+        // khối sản phẩm
+        var sp=new Panel { Dock=DockStyle.Top,AutoSize=true,BackColor=t.Surface,Padding=new Padding(S(24),S(14),S(24),S(14)) };
+        sp.Paint+=(_,e)=> { using var p=new Pen(t.Line);e.Graphics.DrawLine(p,0,0,sp.Width,0); };
+        spTieuDe=new Label { Dock=DockStyle.Left,AutoSize=true,Font=ShopTheme.Face("Segoe UI Semibold",9f),ForeColor=t.Muted,BackColor=t.Surface,TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(0,S(6),0,0) };
+        spSoMon=new Label { Dock=DockStyle.Right,AutoSize=true,ForeColor=t.Muted,BackColor=t.Surface,TextAlign=ContentAlignment.MiddleRight,Padding=new Padding(0,S(6),0,0) };
+        var spDau=new Panel { Dock=DockStyle.Top,Height=S(32),BackColor=t.Surface };spDau.Controls.Add(spTieuDe);spDau.Controls.Add(spSoMon);
+        cards=new FlowLayoutPanel { Dock=DockStyle.Top,FlowDirection=FlowDirection.TopDown,WrapContents=false,AutoScroll=true,BackColor=t.Surface,Height=S(140) };
+        cards.SizeChanged+=(_,_)=>XepThe();
+        xemTatCa=ShopTheme.Nut(new Button { Text="Xem tất cả sản phẩm",Dock=DockStyle.Top },ShopTheme.KieuNut.Nhat,null,new Size(S(300),S(44)));
+        xemTatCa.Click+=(_,_)=>XemTatCa();
+        var cach1=new Panel { Dock=DockStyle.Top,Height=S(14),BackColor=t.Surface };
+        tomTat=new KhoiTien { Dock=DockStyle.Top };
+        thongTin=new Label { Dock=DockStyle.Top,AutoSize=false,Height=0,Visible=false,ForeColor=t.Muted,BackColor=t.Surface,Padding=new Padding(0,S(4),0,0) };
+        sp.Controls.Add(tomTat);sp.Controls.Add(cach1);sp.Controls.Add(thongTin);sp.Controls.Add(xemTatCa);sp.Controls.Add(cards);sp.Controls.Add(spDau);
+
+        // khối khách hàng + lý do hủy
+        khachKhoi=new Panel { Dock=DockStyle.Top,AutoSize=true,BackColor=t.Surface,Padding=new Padding(S(24),0,S(24),S(14)) };
+        khachKhoi.Paint+=(_,e)=> { using var p=new Pen(t.Line);e.Graphics.DrawLine(p,0,0,khachKhoi.Width,0); };
+        khach=new KhoiKhach { Dock=DockStyle.Top };
+        lyDo=new Label { Dock=DockStyle.Top,AutoSize=true,ForeColor=t.Danger,BackColor=t.Surface,UseMnemonic=false,Padding=new Padding(0,S(4),0,S(6)) };
+        khachKhoi.Controls.Add(lyDo);khachKhoi.Controls.Add(khach);
+        khachKhoi.SizeChanged+=(_,_)=>lyDo.MaximumSize=new Size(Math.Max(100,khachKhoi.ClientSize.Width-khachKhoi.Padding.Horizontal),0);
+
+        detailBody.Controls.Add(khachKhoi);detailBody.Controls.Add(sp);detailBody.Controls.Add(dau);
+        noiDung.Controls.Add(detailBody);noiDung.Controls.Add(emptyState);noiDung.Controls.Add(hanhDong);
+        host.Padding=new Padding(1,S(4),1,S(4));host.Controls.Add(noiDung);
+    }
+
     // TV1: trạng thái trống của panel chi tiết (chưa chọn đơn / không có đơn).
     private void HienTrong(string text)
     {
         emptyState.Text=text;emptyState.Visible=true;detailBody.Visible=false;XoaThe();
-    }
-    // TV1: badge trạng thái đơn, cùng bảng màu với cột Trạng thái của lưới.
-    private void DatBadge(string status)
-    {
-        badge.Text=status;
-        var (back,fore)=status.Contains("hủy")?(ShopTheme.DangerBg,ShopTheme.Danger):
-            status.Contains("Chờ")?(ShopTheme.WarnBg,ShopTheme.Warn):(ShopTheme.AccentSoft,ShopTheme.Green);
-        badge.BackColor=back;badge.ForeColor=fore;
+        nutChinh.Visible=false;nutIn.Enabled=nutHuy.Enabled=false;
     }
     private void XoaThe()
     {
         cards.SuspendLayout();
         foreach(Control c in cards.Controls.Cast<Control>().ToArray()) { cards.Controls.Remove(c);c.Dispose(); }
-        cards.ResumeLayout();
+        cards.ResumeLayout();chiTietHienTai=null;
     }
-    // TV1: mỗi dòng chi tiết thành một thẻ: tên, mã · SL × đơn giá, giảm %, thành tiền.
+    // TV1: mỗi dòng chi tiết thành một thẻ; danh sách cao tối đa 4 dòng rồi cuộn, kèm nút "Xem tất cả".
     private void DungThe(DataTable detail)
     {
-        cards.SuspendLayout();XoaThe();
-        foreach(DataRow row in detail.Rows)
-        {
-            decimal discount=row["GiamGia"] is DBNull?0:Convert.ToDecimal(row["GiamGia"]);
-            var table=new TableLayoutPanel { Dock=DockStyle.Top,AutoSize=true,ColumnCount=2 };
-            table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));table.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            var name=new Label { Text=Convert.ToString(row["TenSP"]),AutoSize=true,Font=new Font("Segoe UI",10,FontStyle.Bold),Margin=new Padding(0,0,0,2),Name="TenSP" };
-            var line=new Label { Text=$"Mã {row["MaSP"]}  ·  SL {row["SoLuong"]} × {Convert.ToDecimal(row["DonGia"]):#,##0} đ",AutoSize=true,ForeColor=ShopTheme.Muted,Font=new Font("Segoe UI",9),Margin=new Padding(0,0,0,4) };
-            var disc=new Label { Text=discount>0?$"Giảm {discount:0.##}%":"Không giảm",AutoSize=true,ForeColor=discount>0?ShopTheme.Warn:ShopTheme.Muted,Font=new Font("Segoe UI",9),Anchor=AnchorStyles.Left,Margin=new Padding(0,6,8,0) };
-            var money=new Label { Text=$"{Convert.ToDecimal(row["ThanhTien"]):#,##0} đ",AutoSize=true,Font=new Font("Segoe UI",11,FontStyle.Bold),ForeColor=ShopTheme.Green,Anchor=AnchorStyles.Right,Margin=new Padding(0) };
-            table.Controls.Add(name,0,0);table.SetColumnSpan(name,2);
-            table.Controls.Add(line,0,1);table.SetColumnSpan(line,2);
-            table.Controls.Add(disc,0,2);table.Controls.Add(money,1,2);
-            var card=new Panel { Name="TheSanPham",Tag=row,BorderStyle=BorderStyle.FixedSingle,BackColor=ShopTheme.SurfaceAlt,Padding=new Padding(10,8,10,8),Margin=new Padding(0,0,0,8) };
-            card.Controls.Add(table);cards.Controls.Add(card);
-        }
+        cards.SuspendLayout();XoaThe();chiTietHienTai=detail;
+        foreach(DataRow row in detail.Rows)cards.Controls.Add(new TheSP(row));
+        if(cards.Controls.Count>0)((TheSP)cards.Controls[^1]).CoVachDuoi=false;
+        int h=S(70);cards.Height=Math.Max(h,Math.Min(detail.Rows.Count,4)*h);
         cards.ResumeLayout();XepThe();
+        int soMon=detail.AsEnumerable().Sum(r=>Convert.ToInt32(r["SoLuong"]));
+        spTieuDe.Text=$"SẢN PHẨM ({detail.Rows.Count})";spSoMon.Text=$"{soMon} món";
+        xemTatCa.Text=$"Xem tất cả {detail.Rows.Count} sản phẩm  ›";xemTatCa.Visible=detail.Rows.Count>3;
+        if(grid.CurrentRow?.DataBoundItem is DataRowView v)
+            tomTat.Dat(soMon,detail.AsEnumerable().Sum(r=>Convert.ToDecimal(r["ThanhTien"])),Convert.ToDecimal(v.Row["TienGiamGia"] is DBNull?0m:v.Row["TienGiamGia"]),Convert.ToDecimal(v.Row["TongTien"]));
     }
-    // TV1: thẻ luôn rộng bằng vùng cuộn; chữ tên sản phẩm tự xuống dòng thay vì bị cắt.
     private void XepThe()
     {
         if(cards.Controls.Count==0)return;
         cards.SuspendLayout();
-        int w=Math.Max(120,cards.ClientSize.Width-cards.Padding.Horizontal);
-        foreach(Panel card in cards.Controls.OfType<Panel>())
-        {
-            var table=(TableLayoutPanel)card.Controls[0];int inner=w-card.Padding.Horizontal-2;
-            foreach(var l in table.Controls.OfType<Label>())l.MaximumSize=new Size(inner,0);
-            card.Width=w;table.PerformLayout();card.Height=table.PreferredSize.Height+card.Padding.Vertical+2;
-        }
+        bool cuon=cards.Controls.Count>4;
+        int w=Math.Max(120,cards.ClientSize.Width-(cuon?0:0));
+        foreach(Control c in cards.Controls)c.Width=w;
         cards.ResumeLayout();
     }
+    private void XemTatCa()
+    {
+        if(chiTietHienTai==null || grid.CurrentRow?.DataBoundItem is not DataRowView v)return;
+        var r=v.Row;int ma=Convert.ToInt32(r["MaHD"]);
+        using var popup=new FrmSanPhamTrongDon(ma,Convert.ToString(r["KhachHang"])??"",chiTietHienTai,
+            r["TienGiamGia"] is DBNull?0m:Convert.ToDecimal(r["TienGiamGia"]),Convert.ToDecimal(r["TongTien"]),()=>Chay(Xuat));
+        popup.ShowDialog(this);
+    }
+
     protected override void OnLoad(EventArgs e)
     { base.OnLoad(e);if(DesignMode || !QuyenForm.KiemTraKhiMo(this,Quyen))return;Chay(Nap); }
     private void Chay(Action a)=>Sv4Ui.Chay(this,Quyen,a);
+
+    // ---- tải dữ liệu (CSDL, có bộ nhớ đệm) và lọc phía máy (tab, kênh, tìm kiếm, lọc nâng cao) ----
     private async void Nap()
     {
-        var from=tu.Value.Date;var to=den.Value.Date;var status=Sv4Ui.Loc(tt);var type=Sv4Ui.Loc(loai);var search=tim.Text.Trim();
+        var from=tu.Value.Date;var to=den.Value.Date;
         var scope=$"{DbHelper.ConnectionString}|{PhienDangNhap.MaTK}|{PhienDangNhap.VaiTro}|{DbHelper.DauHieuDuLieu}";
         await ShopTheme.Load(this,()=>lists.Lay((from,to),scope,()=>new HoaDonRepository().LayDanhSachHienThi(from,to)),rows=>
         {
-            source=rows;var filtered=rows.Clone();
-            foreach(var row in rows.AsEnumerable().Where(r=>
-                (status==null || r.Field<string>("TrangThai")==status) && (type==null || r.Field<string>("LoaiBan")==type) &&
-                (search.Length==0 || new[]{"MaHD","KhachHang","SDT","Email"}.Any(c=>Convert.ToString(r[c])!.Contains(search,StringComparison.CurrentCultureIgnoreCase))) &&
-                (advanced==null || advanced(r))))filtered.ImportRow(row);
-            filtered.ExtendedProperties["HoTroLyDoHuy"]=rows.ExtendedProperties["HoTroLyDoHuy"];
-            binding=true;try { grid.DataSource=filtered; }finally { binding=false; }
-            // CO-04: lưới chỉ giữ mã đơn + tên/SĐT khách ghép từ KhachHang; email, địa chỉ hồ sơ xem ở dòng thông tin khi chọn đơn.
-            foreach(var cot in new[]{"Email","DiaChiKhachHang"})if(grid.Columns.Contains(cot))grid.Columns[cot]!.Visible=false;
+            source=rows;capNhat=DateTime.Now;ApDungLoc(chiTiet:false);
+            TieuDeDoi?.Invoke(this,EventArgs.Empty);
         },rows=>rows.Rows.Count==0);
         ChiTiet();
     }
+
+    private bool KhopNgoaiTab(DataRow r)
+    {
+        var search=tim.Hop.Text.Trim();
+        return (kenh==null || r.Field<string>("LoaiBan")==kenh) &&
+            (search.Length==0 || new[]{"MaHD","KhachHang","SDT","Email"}.Any(c=>Convert.ToString(r[c])!.Contains(search.TrimStart('#'),StringComparison.CurrentCultureIgnoreCase))) &&
+            (advanced==null || advanced(r));
+    }
+
+    private void ApDungLoc(bool chiTiet=true)
+    {
+        if(source==null)return;
+        var hop=source.AsEnumerable().Where(KhopNgoaiTab).ToList();
+        tabs.DatSo("Tất cả",hop.Count);
+        foreach(var st in QuyTacBanHang.TrangThaiDon)tabs.DatSo(st,hop.Count(r=>r.Field<string>("TrangThai")==st));
+        var status=tabs.Chon==0?null:tabs.TenChon;
+        var loc=hop.Where(r=>status==null || r.Field<string>("TrangThai")==status).ToList();
+        soDonLoc=loc.Count;
+        int soTrang=Math.Max(1,(loc.Count+CoTrang-1)/CoTrang);trangHienTai=Math.Clamp(trangHienTai,0,soTrang-1);
+        var filtered=source.Clone();
+        foreach(var row in loc.Skip(trangHienTai*CoTrang).Take(CoTrang))filtered.ImportRow(row);
+        filtered.ExtendedProperties["HoTroLyDoHuy"]=source.ExtendedProperties["HoTroLyDoHuy"];
+        binding=true;try { grid.DataSource=filtered; }finally { binding=false; }
+        int dau=loc.Count==0?0:trangHienTai*CoTrang+1,cuoi=Math.Min(loc.Count,(trangHienTai+1)*CoTrang);
+        hienThi.Text=loc.Count==0?"Không có đơn phù hợp":$"Hiển thị {dau}–{cuoi} trên {loc.Count} đơn";
+        DungPhanTrang(soTrang);
+        if(chiTiet)ChiTiet();
+    }
+
+    private void DungPhanTrang(int soTrang)
+    {
+        trang.SuspendLayout();
+        foreach(Control c in trang.Controls.Cast<Control>().ToArray()) { trang.Controls.Remove(c);c.Dispose(); }
+        var co=new Size(S(38),S(38));
+        Button Nut(string text,int toi,bool chon=false,bool bat=true)
+        {
+            var b=ShopTheme.Nut(new Button { Text=text,Margin=new Padding(S(4),0,0,0),Enabled=bat,AccessibleName=text.Length==1&&!char.IsDigit(text[0])?(toi<trangHienTai?"Trang trước":"Trang sau"):$"Trang {text}" },
+                chon?ShopTheme.KieuNut.Nhat:text.All(char.IsDigit)?ShopTheme.KieuNut.Chu:ShopTheme.KieuNut.Phu,null,co);
+            b.Click+=(_,_)=> { trangHienTai=toi;ApDungLoc(); };return b;
+        }
+        trang.Controls.Add(Nut("‹",trangHienTai-1,bat:trangHienTai>0));
+        // tối đa 5 số trang quanh trang hiện tại
+        int a=Math.Max(0,Math.Min(trangHienTai-2,soTrang-5)),b=Math.Min(soTrang,a+5);
+        for(int i=a;i<b;i++)trang.Controls.Add(Nut((i+1).ToString(),i,i==trangHienTai));
+        trang.Controls.Add(Nut("›",trangHienTai+1,bat:trangHienTai<soTrang-1));
+        trang.ResumeLayout();
+    }
+
+    // TV1: lưới chỉ hiện 6 cột như bản thiết kế; các cột còn lại vẫn có trong dữ liệu (chi tiết, bộ kiểm tra dùng)
+    private void DinhDangCot()
+    {
+        var hien=new Dictionary<string,(string Ten,int TrongSo)> { ["MaHD"]=("Mã đơn",80),["KhachHang"]=("Khách hàng",170),["NgayLap"]=("Ngày lập",100),
+            ["LoaiBan"]=("Kênh / TT",115),["TongTien"]=("Tổng tiền",120),["TrangThai"]=("Trạng thái",140) };
+        foreach(DataGridViewColumn c in grid.Columns)
+        {
+            if(!hien.TryGetValue(c.Name,out var h)) { c.Visible=false;continue; }
+            c.HeaderText=h.Ten;c.FillWeight=h.TrongSo;c.HeaderCell.Style.WrapMode=DataGridViewTriState.False;c.MinimumWidth=c.Name=="KhachHang"?S(120):S(h.TrongSo*9/10);c.SortMode=DataGridViewColumnSortMode.NotSortable;
+            c.HeaderCell.Style.Alignment=c.Name=="TongTien"?DataGridViewContentAlignment.MiddleRight:DataGridViewContentAlignment.MiddleLeft;
+        }
+        CotTheoBeRong();
+        grid.AutoSizeRowsMode=DataGridViewAutoSizeRowsMode.None;
+        foreach(DataGridViewRow r in grid.Rows)r.Height=S(68);
+        grid.RowTemplate.Height=S(68);
+    }
+
+    // Lưới hẹp (màn hình nhỏ): ẩn cột Kênh / TT, thông tin này vẫn hiện ở panel chi tiết
+    private void CotTheoBeRong()
+    {
+        if(grid.Columns.Contains("LoaiBan"))grid.Columns["LoaiBan"]!.Visible=grid.ClientSize.Width>=S(720);
+    }
+
+    // TV1: vẽ ô theo bản thiết kế: "#24" đậm navy, tên + SĐT, ngày + giờ, kênh + hình thức TT, tổng tiền + phần giảm
+    private void VeO(object? sender,DataGridViewCellPaintingEventArgs e)
+    {
+        if(e.RowIndex<0 || e.ColumnIndex<0 || e.Graphics==null)return;
+        var col=grid.Columns[e.ColumnIndex].Name;
+        if(col is not ("MaHD" or "KhachHang" or "NgayLap" or "LoaiBan" or "TongTien"))return;
+        if(grid.Rows[e.RowIndex].DataBoundItem is not DataRowView v)return;
+        var r=v.Row;var t=ShopTheme.Current;bool sel=(e.State&DataGridViewElementStates.Selected)!=0;
+        e.PaintBackground(e.CellBounds,sel);
+        var thuong=ShopTheme.Face("Segoe UI",10.5f);var dam=ShopTheme.Face("Segoe UI Semibold",10.5f);
+        switch(col)
+        {
+            case "MaHD":
+                if(sel) { using var b=new SolidBrush(t.Accent);e.Graphics.FillRectangle(b,e.CellBounds.X,e.CellBounds.Y,S(3),e.CellBounds.Height); }
+                VeChung.HaiDong(e,$"#{r["MaHD"]}",null,dam,t.Accent);break;
+            case "KhachHang":
+                VeChung.HaiDong(e,Convert.ToString(r["KhachHang"])??"",r["SDT"] is DBNull or null?"—":Convert.ToString(r["SDT"]),thuong,t.Ink);break;
+            case "NgayLap":
+                var d=r.Field<DateTime>("NgayLap");VeChung.HaiDong(e,d.ToString("dd/MM/yyyy"),d.ToString("HH:mm"),thuong,t.Ink);break;
+            case "LoaiBan":
+                var loaiBan=Convert.ToString(r["LoaiBan"])??"";
+                VeChung.HaiDong(e,loaiBan,Convert.ToString(r["HinhThucTT"]),thuong,t.Ink,icon:loaiBan=="Online"?"":"");break;
+            case "TongTien":
+                decimal giam=r["TienGiamGia"] is DBNull?0:Convert.ToDecimal(r["TienGiamGia"]);
+                VeChung.HaiDong(e,DinhDang.Tien(r["TongTien"]),giam>0?"−"+DinhDang.Tien(giam):null,dam,t.Ink,Color.FromArgb(21,128,61),phai:true);break;
+        }
+        e.Handled=true;
+    }
+
     private int Ma()=>Sv4Ui.MaDong(grid,"MaHD")??throw new ArgumentException("Hãy chọn một hóa đơn.");
+
+    // Bước kế tiếp của đơn online và chữ trên nút chính
+    private static (string Moi,string Chu)? BuocKe(string status)=>status switch
+    {
+        "Chờ xác nhận"=>("Đã xác nhận","Xác nhận đơn"),"Đã xác nhận"=>("Đang giao","Giao hàng"),"Đang giao"=>("Hoàn thành","Hoàn thành đơn"),_=>null
+    };
+
     private async void ChiTiet()
     {
         if(IsDisposed || Disposing)return;
         if(InvokeRequired) { ShopTheme.OnUi(this,ChiTiet);return; }
         var version=++detailVersion;
-        var transitions=new Dictionary<string,string> { ["Xác nhận"]="Đã xác nhận",["Giao hàng"]="Đang giao",["Hoàn thành"]="Hoàn thành",["Hủy + lý do"]="Đã hủy" };
-        bool supported=grid.DataSource is DataTable source && source.ExtendedProperties["HoTroLyDoHuy"] is true;
-        string status=Convert.ToString(grid.CurrentRow?.Cells["TrangThai"].Value)??"";
-        bool online=Convert.ToString(grid.CurrentRow?.Cells["LoaiBan"].Value)=="Online";
-        foreach(var button in Controls.OfType<FlowLayoutPanel>().SelectMany(p=>p.Controls.OfType<Button>()))
-            if(transitions.TryGetValue(button.Text,out var target))button.Enabled=supported && online && QuyTacBanHang.DuocChuyen(status,target);
+        bool supported=grid.DataSource is DataTable src && src.ExtendedProperties["HoTroLyDoHuy"] is true;
         const string noSupport="CSDL chưa hỗ trợ cập nhật trạng thái SV4; hiện chỉ xem / xuất đơn.";
         if(Sv4Ui.MaDong(grid,"MaHD") is not int ma) { HienTrong("Không có đơn hàng trong khoảng lọc."+(!supported?"\n"+noSupport:""));return; }
         var r=((DataRowView)grid.CurrentRow!.DataBoundItem).Row;
+        string status=Convert.ToString(r["TrangThai"])??"";bool online=Convert.ToString(r["LoaiBan"])=="Online";
         string Or(object? v){ var s=Convert.ToString(v);return string.IsNullOrWhiteSpace(s)?"—":s; }
         emptyState.Visible=false;detailBody.Visible=true;
-        maHd.Text=$"HĐ {ma}";DatBadge(Convert.ToString(r["TrangThai"])??"");
-        values["KhachHang"].Text=Or(r["KhachHang"]);values["SDT"].Text=Or(r["SDT"]);values["Email"].Text=Or(r["Email"]);values["DiaChi"].Text=Or(r["DiaChiKhachHang"]);
-        values["Giam"].Text=$"{r["TienGiamGia"]:N0} đ";values["Tong"].Text=$"{r["TongTien"]:N0} đ";values["LyDo"].Text=Or(r["LyDoHuy"]);
-        XoaThe();ThongBao("Đang tải chi tiết…");
+        maHd.Text=$"Đơn hàng #{ma}";badge.Text=status;
+        var ngay=r.Field<DateTime>("NgayLap");
+        meta.Text=$"{ngay:dd/MM/yyyy} · {ngay:HH:mm} · {r["LoaiBan"]} · {r["HinhThucTT"]}";
+        buoc.TrangThai=status;buoc.Visible=online;
+        var lienHe=string.Join(" · ",new[]{Convert.ToString(r["SDT"]),Convert.ToString(r["Email"])}.Where(x=>!string.IsNullOrWhiteSpace(x)));
+        khach.Dat(r["SDT"] is DBNull && Convert.ToString(r["KhachHang"])=="Khách vãng lai"?"Khách lẻ":Or(r["KhachHang"]),lienHe.Length==0?"Không có thông tin liên hệ":lienHe,Or(r["DiaChiKhachHang"]));
+        lyDo.Text=status=="Đã hủy"?"Lý do hủy: "+Or(r["LyDoHuy"]):"";lyDo.Visible=lyDo.Text.Length>0;
+        var ke=BuocKe(status);
+        nutChinh.Visible=supported && online && ke!=null && QuyTacBanHang.DuocChuyen(status,ke.Value.Moi);
+        if(ke is var (moi,chu)) { nutChinh.Text=chu;nutChinh.Tag=moi; }
+        nutIn.Enabled=true;nutHuy.Enabled=supported && online && QuyTacBanHang.DuocChuyen(status,"Đã hủy");
+        tomTat.Dat(0,0,r["TienGiamGia"] is DBNull?0m:Convert.ToDecimal(r["TienGiamGia"]),Convert.ToDecimal(r["TongTien"]));
+        XoaThe();spTieuDe.Text="SẢN PHẨM";spSoMon.Text="";xemTatCa.Visible=false;ThongBao("Đang tải chi tiết…");
         var scope=$"{DbHelper.ConnectionString}|{PhienDangNhap.MaTK}|{PhienDangNhap.VaiTro}|{DbHelper.DauHieuDuLieu}";
         try
         {
             var detail=await Task.Run(()=>details.Lay(ma,scope,()=>new HoaDonRepository().LayChiTietHienThi(ma)));
             if(IsDisposed || version!=detailVersion)return;
-            DungThe(detail);ThongBao(grid.DataSource is DataTable table && table.ExtendedProperties["HoTroLyDoHuy"] is false?noSupport:"");
+            DungThe(detail);ThongBao(supported?"":noSupport);
         }
         catch(Exception ex) { if(!IsDisposed && version==detailVersion)ThongBao(LoiCsdl.ThongBao(ex)); }
     }
@@ -220,7 +426,7 @@ public class FrmDonHang : Form
     private void ThongBao(string text)
     {
         thongTin.Text=text;thongTin.Visible=text.Length>0;
-        thongTin.Height=text.Length==0?0:TextRenderer.MeasureText(text,thongTin.Font,new Size(Math.Max(120,thongTin.Width),0),TextFormatFlags.WordBreak).Height+8;
+        thongTin.Height=text.Length==0?0:TextRenderer.MeasureText(text,thongTin.Font,new Size(Math.Max(120,thongTin.Width),0),TextFormatFlags.WordBreak).Height+S(10);
     }
     // SV4: truyền trạng thái đang thấy, không đọc lại rồi ghi đè yêu cầu từ máy khác.
     private void Chuyen(string moi)=>Chay(()=>
