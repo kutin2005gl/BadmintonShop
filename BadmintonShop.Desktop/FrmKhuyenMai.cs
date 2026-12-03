@@ -12,9 +12,9 @@ namespace BadmintonShop.Desktop;
 /// <summary>
 /// Quan ly chuong trinh khuyen mai (SV3): mot chuong trinh co the co CA BA nhom uu dai —
 /// tab San pham, tab Hoa don (nhieu bac), tab Voucher (co sinh ma hang loat) — dung chung ten, thoi han, trang thai.
-/// Bo cuc main-sub theo mau Don hang: danh sach ben trai; ben phai la thong tin chung va 3 tab chi tiet (sua truc tiep, Delete de xoa dong).
+/// Bo cuc theo ban thiet ke: tab loc + danh sach chuong trinh (co cong tac bat/tat) ben trai; ben phai la thong tin chung va 3 nhom uu dai (sua truc tiep, Delete de xoa dong).
 /// </summary>
-public class FrmKhuyenMai : Form, IUnsavedWork
+public class FrmKhuyenMai : Form, IUnsavedWork, ITrangCoTieuDe
 {
     private const ChucNang Quyen = ChucNang.SanPhamDanhMucKhuyenMai;
 
@@ -28,8 +28,13 @@ public class FrmKhuyenMai : Form, IUnsavedWork
     private TextBox ten = null!;
     private DateTimePicker tuNgay = null!, denNgay = null!;
     private CheckBox bat = null!;
-    private Label nhanMa = null!, nhanChiTiet = null!, badge = null!;
-    private Button btnSinh = null!;
+    private Label nhanMa = null!, nhanChiTiet = null!;
+    private HuyHieu badge = null!;
+    private Button btnSinh = null!, btnXoa = null!, btnBatTat = null!;
+    private readonly Button btnTao;
+    private ThanhTab loc = null!, nhomTab = null!;
+    private DataTable? danhSach;
+    private int locCu;
 
     private int ma;                                   // 0 = dang them moi
     private ChiTietKM ct = new();
@@ -39,19 +44,53 @@ public class FrmKhuyenMai : Form, IUnsavedWork
 
     public bool HasUnsavedWork => Chup() != original;
 
+    public string? PhuDe => danhSach == null ? null
+        : $"{danhSach.Rows.Count:N0} chương trình · {danhSach.AsEnumerable().Count(r => Convert.ToString(r["TrangThai"]) == "Đang áp dụng"):N0} đang áp dụng";
+    public IReadOnlyList<Control> NutTieuDe => [btnTao];
+    public event EventHandler? TieuDeDoi;
+
     // TV3: chi dung giao dien trong constructor (khong truy cap CSDL) de VS Designer / mo form khong loi
-    public FrmKhuyenMai() { InitializeComponent(); }
+    public FrmKhuyenMai()
+    {
+        btnTao = ShopTheme.Nut(new Button { Text = "Tạo chương trình" }, ShopTheme.KieuNut.Chinh, "\uE710");
+        btnTao.Click += (_, _) => { if (!HasUnsavedWork || Sv4Ui.XacNhan(this, "Bỏ thay đổi để tạo chương trình mới?")) Moi(); };
+        InitializeComponent();
+    }
+    private int S(int v) => LogicalToDeviceUnits(v);
 
     private void InitializeComponent()
     {
         Text = "Chương trình khuyến mãi";
         Size = new Size(1250, 800);
-        MinimumSize = new Size(1000, 650);
+        MinimumSize = new Size(900, 600);
         AutoScaleMode = AutoScaleMode.Font;
+        BackColor = ShopTheme.Background;
+        Padding = new Padding(S(32), 0, S(28), S(8));
 
-        luoi = Sv4Ui.Luoi();
+        // ---- danh sách chương trình ----
+        luoi = LuoiTrang.Tao();
+        luoi.ColumnHeadersVisible = false;
+        luoi.Columns.Add(new DataGridViewTextBoxColumn { Name = "Bat", ReadOnly = true });
+        luoi.DataBindingComplete += (_, _) => DatTieuDe();
+        luoi.CellPainting += VeChuongTrinh;
+        luoi.CellMouseEnter += (_, e) => luoi.Cursor = e.RowIndex >= 0 && e.ColumnIndex >= 0 && luoi.Columns[e.ColumnIndex].Name == "Bat" ? Cursors.Hand : Cursors.Default;
+        var theDS = new TheTrang { Dock = DockStyle.Fill, Padding = new Padding(1, S(6), 1, S(6)) };
+        theDS.Controls.Add(luoi);
 
-        tabs = new TabControl { Dock = DockStyle.Fill, Font = new Font("Segoe UI", 10), SizeMode = TabSizeMode.Fixed, ItemSize = new Size(150, 36) };
+        loc = new ThanhTab("Tất cả", "Đang áp dụng", "Sắp diễn ra", "Đã ngừng") { Dock = DockStyle.Fill, BackColor = ShopTheme.Background };
+        loc.DaChon += (_, _) => DoiBoLoc();
+        var taiLai = ShopTheme.Nut(new Button { Text = "Tải lại", Dock = DockStyle.Right }, ShopTheme.KieuNut.Chu, "\uE72C");
+        taiLai.Click += (_, _) => Chay(Nap);
+        var thanhLoc = new Panel { Dock = DockStyle.Top, Height = S(50), BackColor = ShopTheme.Background };
+        thanhLoc.Controls.Add(loc);
+        thanhLoc.Controls.Add(taiLai);
+        var trai = new Panel { Dock = DockStyle.Fill, BackColor = ShopTheme.Background };
+        trai.Controls.Add(theDS);
+        trai.Controls.Add(new Panel { Dock = DockStyle.Top, Height = S(12), BackColor = ShopTheme.Background });
+        trai.Controls.Add(thanhLoc);
+
+        // ---- ba nhóm ưu đãi (dải tab gốc được ẩn, chọn bằng thanh tab phía trên) ----
+        tabs = new TabControl { Dock = DockStyle.Fill, Font = new Font("Segoe UI", 10), SizeMode = TabSizeMode.Fixed };
         foreach (var nhom in CacNhom)
         {
             var g = Sv4Ui.Luoi();
@@ -75,24 +114,16 @@ public class FrmKhuyenMai : Form, IUnsavedWork
             tabs.TabPages.Add(trang);
         }
 
-        var bar = Sv4Ui.ThanhCongCu();
-        bar.Controls.AddRange(new Control[]
-        {
-            Sv4Ui.Nut("Mới", () => { if (!HasUnsavedWork || Sv4Ui.XacNhan(this, "Bỏ thay đổi để tạo chương trình mới?")) Moi(); }),
-            Sv4Ui.Nut("Lưu", () => Chay(Luu)),
-            Sv4Ui.Nut("Bật/Tắt", () => Chay(BatTat)),
-            Sv4Ui.Nut("Xóa", () => Chay(Xoa)),
-            Sv4Ui.Nut("Tải lại", () => Chay(Nap)),
-        });
+        var phai = new Panel { Dock = DockStyle.Right, Width = S(420), Padding = new Padding(S(16), 0, 0, 0), BackColor = ShopTheme.Background };
+        XayChiTiet(phai);
 
-        var split = KhungChiTiet.Chia(this, 0.55, 420, 520);
-        split.Panel1.Controls.Add(luoi);
-        XayChiTiet(split.Panel2);
-
-        // thu tu Add: Fill truoc, Top sau cung nam tren cung
-        Controls.Add(split);
-        Controls.Add(bar);
+        Controls.Add(trai);
+        Controls.Add(phai);
         ShopTheme.Apply(this);
+        tabs.Appearance = TabAppearance.FlatButtons;
+        tabs.ItemSize = new Size(0, 1);
+        // màn hẹp thì panel chi tiết thu lại để danh sách còn đủ chỗ
+        Resize += (_, _) => phai.Width = Math.Clamp(ClientSize.Width * 40 / 100, S(380), S(470));
 
         tabs.SelectedIndexChanged += (_, _) => CapNhatNhanTab();
         FormClosing += (_, e) =>
@@ -108,38 +139,73 @@ public class FrmKhuyenMai : Form, IUnsavedWork
             if (dangNap) return;
             if (luoi.CurrentRow is { Selected: true } row && row.Cells["MaCTKM"].Value is int id) Chay(() => NapChiTiet(id));
         };
+        // đăng ký sau SelectionChanged: bấm công tắc thì dòng đó đã được chọn và nạp chi tiết
+        luoi.CellClick += (_, e) =>
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0 || luoi.Columns[e.ColumnIndex].Name != "Bat") return;
+            if (luoi.Rows[e.RowIndex].Cells["MaCTKM"].Value is int id && id == ma) Chay(BatTat);
+        };
     }
 
-    // TV3: panel chi tiet ben phai: ma + badge trang thai, thong tin chung, mo ta nhom va 3 tab uu dai
+    // TV3: panel chi tiet ben phai: ten + trang thai, thong tin chung, 3 nhom uu dai va hang nut
     private void XayChiTiet(Control host)
     {
-        var root = new Panel { Dock = DockStyle.Fill, Padding = new Padding(14, 12, 14, 12), BackColor = ShopTheme.Surface };
-        var header = KhungChiTiet.TieuDe(out nhanMa, out badge);
+        var the = new TheTrang { Dock = DockStyle.Fill, Padding = new Padding(S(20), S(14), S(20), S(12)) };
+        nhanMa = new Label { Dock = DockStyle.Fill, AutoEllipsis = true, UseMnemonic = false, TextAlign = ContentAlignment.MiddleLeft,
+            Font = ShopTheme.Face("Segoe UI", 13f, FontStyle.Bold), ForeColor = ShopTheme.Ink, BackColor = ShopTheme.Surface };
+        badge = new HuyHieu { Anchor = AnchorStyles.Right, Margin = new Padding(S(8), 0, 0, 0), Visible = false };
+        var dau = new TableLayoutPanel { Dock = DockStyle.Top, Height = S(34), ColumnCount = 2, RowCount = 1, BackColor = ShopTheme.Surface };
+        dau.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); dau.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        dau.Controls.Add(nhanMa, 0, 0); dau.Controls.Add(badge, 1, 0);
 
         var chu = new Font("Segoe UI", 10);
-        ten = new TextBox { MaxLength = 150, Font = chu };
-        tuNgay = new DateTimePicker { Format = DateTimePickerFormat.Custom, CustomFormat = "dd/MM/yyyy", Width = 160, Font = chu };
-        denNgay = new DateTimePicker { Format = DateTimePickerFormat.Custom, CustomFormat = "dd/MM/yyyy", Width = 160, Font = chu };
-        bat = new CheckBox { Text = "Đang áp dụng", AutoSize = true, Checked = true, Font = chu };
-        var thongTin = KhungChiTiet.BangThongTin();
-        KhungChiTiet.Dong(thongTin, "Tên chương trình", ten);
-        KhungChiTiet.Dong(thongTin, "Từ ngày", tuNgay);
-        KhungChiTiet.Dong(thongTin, "Đến ngày", denNgay);
-        KhungChiTiet.Dong(thongTin, "Trạng thái", bat);
+        var oTen = new TextBox { MaxLength = 150, AccessibleName = "Tên chương trình" };
+        ten = oTen;
+        tuNgay = new DateTimePicker { Format = DateTimePickerFormat.Custom, CustomFormat = "dd/MM/yyyy", Font = chu, Dock = DockStyle.Fill, Margin = new Padding(0, 0, S(8), 0), AccessibleName = "Từ ngày" };
+        denNgay = new DateTimePicker { Format = DateTimePickerFormat.Custom, CustomFormat = "dd/MM/yyyy", Font = chu, Dock = DockStyle.Fill, Margin = new Padding(S(8), 0, 0, 0), AccessibleName = "Đến ngày" };
+        bat = new CheckBox { Text = "Đang áp dụng", AutoSize = true, Checked = true, Font = chu, Margin = new Padding(0, S(8), 0, 0), BackColor = ShopTheme.Surface };
 
-        nhanChiTiet = new Label { Dock = DockStyle.Top, AutoSize = true, ForeColor = ShopTheme.Muted, Font = new Font("Segoe UI", 10), Padding = new Padding(0, 4, 0, 4) };
-        btnSinh = Sv4Ui.Nut("Sinh voucher hàng loạt", () => Chay(SinhVoucher));
-        var hangSinh = KhungChiTiet.HangNut(btnSinh);
-        root.SizeChanged += (_, _) => nhanChiTiet.MaximumSize = new Size(Math.Max(120, root.ClientSize.Width - root.Padding.Horizontal), 0);
+        var form = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2, BackColor = ShopTheme.Surface };
+        form.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50)); form.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+        var nhanTen = LuoiTrang.NhanNhap("Tên chương trình");
+        var khungTen = new ONhap(oTen) { Anchor = AnchorStyles.Left | AnchorStyles.Right };
+        form.Controls.Add(nhanTen, 0, 0); form.SetColumnSpan(nhanTen, 2);
+        form.Controls.Add(khungTen, 0, 1); form.SetColumnSpan(khungTen, 2);
+        form.Controls.Add(LuoiTrang.NhanNhap("Từ ngày"), 0, 2); form.Controls.Add(LuoiTrang.NhanNhap("Đến ngày"), 1, 2);
+        form.Controls.Add(tuNgay, 0, 3); form.Controls.Add(denNgay, 1, 3);
+        form.Controls.Add(bat, 0, 4); form.SetColumnSpan(bat, 2);
+
+        nhomTab = new ThanhTab(CacNhom.Select(KhuyenMaiQuanLyRepository.TenNhom).ToArray()) { Dock = DockStyle.Top, Height = S(46), BackColor = ShopTheme.Surface };
+        nhomTab.DaChon += (_, _) => tabs.SelectedIndex = nhomTab.Chon;
+        tabs.SelectedIndexChanged += (_, _) => nhomTab.Chon = Math.Max(0, tabs.SelectedIndex);
+
+        nhanChiTiet = new Label { Dock = DockStyle.Top, AutoSize = true, ForeColor = ShopTheme.Muted, BackColor = ShopTheme.Surface, Font = ShopTheme.Face("Segoe UI", 9.5f), Padding = new Padding(0, S(8), 0, S(6)) };
+        btnSinh = ShopTheme.Nut(new Button { Text = "Sinh voucher hàng loạt" }, ShopTheme.KieuNut.Nhat, "\uE710");
+        btnSinh.Click += (_, _) => Chay(SinhVoucher);
+        var hangSinh = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, BackColor = ShopTheme.Surface };
+        hangSinh.Controls.Add(btnSinh);
+        the.SizeChanged += (_, _) => nhanChiTiet.MaximumSize = new Size(Math.Max(120, the.ClientSize.Width - the.Padding.Horizontal), 0);
+
+        btnXoa = ShopTheme.Nut(new Button { Text = "Xóa", Dock = DockStyle.Left }, ShopTheme.KieuNut.Nguy, "\uE74D");
+        btnXoa.Click += (_, _) => Chay(Xoa);
+        btnBatTat = ShopTheme.Nut(new Button { Text = "Tạm dừng", Margin = new Padding(0, 0, S(10), 0) }, ShopTheme.KieuNut.Phu);
+        btnBatTat.Click += (_, _) => Chay(BatTat);
+        var luu = ShopTheme.Nut(new Button { Text = "Lưu thay đổi", Margin = Padding.Empty }, ShopTheme.KieuNut.Chinh);
+        luu.Click += (_, _) => Chay(Luu);
+        var phaiNut = new FlowLayoutPanel { Dock = DockStyle.Right, AutoSize = true, WrapContents = false, BackColor = ShopTheme.Surface };
+        phaiNut.Controls.Add(btnBatTat); phaiNut.Controls.Add(luu);
+        var chan = new Panel { Dock = DockStyle.Bottom, Height = ShopTheme.CaoNut + S(22), Padding = new Padding(0, S(10), 0, 0), BackColor = ShopTheme.Surface };
+        chan.Controls.Add(btnXoa); chan.Controls.Add(phaiNut);
 
         // Thứ tự thêm: Fill trước, các Top sau (Top thêm sau nằm cao hơn).
-        root.Controls.Add(tabs);
-        root.Controls.Add(hangSinh);
-        root.Controls.Add(nhanChiTiet);
-        root.Controls.Add(KhungChiTiet.Muc("Chi tiết ưu đãi"));
-        root.Controls.Add(thongTin);
-        root.Controls.Add(header);
-        host.Controls.Add(root);
+        the.Controls.Add(tabs);
+        the.Controls.Add(hangSinh);
+        the.Controls.Add(nhanChiTiet);
+        the.Controls.Add(nhomTab);
+        the.Controls.Add(form);
+        the.Controls.Add(dau);
+        the.Controls.Add(chan);
+        host.Controls.Add(the);
     }
 
     // TV3: khi form hien len - kiem tra quyen roi nap du lieu
@@ -162,24 +228,77 @@ public class FrmKhuyenMai : Form, IUnsavedWork
         if (HasUnsavedWork && !Sv4Ui.XacNhan(this, "Tải lại và bỏ thay đổi chưa lưu?")) return;
         await ShopTheme.Load(this, () => _repo.LayDanhSach(), dt =>
         {
+            danhSach = dt;
             dangNap = true;
-            try { luoi.DataSource = dt; DatTieuDe(); }
+            try { GanDanhSach(); }
             finally { dangNap = false; }
             Moi();
+            TieuDeDoi?.Invoke(this, EventArgs.Empty);
         }, dt => dt.Rows.Count == 0);
+    }
+
+    // Nhóm lọc của một chương trình: 1 đang áp dụng, 2 sắp diễn ra, 3 đã ngừng (kể cả hết hạn)
+    private static int NhomLoc(DataRow r) => Convert.ToString(r["TrangThai"]) switch { "Đang áp dụng" => 1, "Sắp diễn ra" => 2, _ => 3 };
+
+    private void GanDanhSach()
+    {
+        if (danhSach == null) return;
+        var view = danhSach.Clone();
+        foreach (var r in danhSach.AsEnumerable().Where(r => loc.Chon == 0 || NhomLoc(r) == loc.Chon)) view.ImportRow(r);
+        for (int i = 0; i < 4; i++)
+            loc.DatSo(new[] { "Tất cả", "Đang áp dụng", "Sắp diễn ra", "Đã ngừng" }[i], danhSach.AsEnumerable().Count(r => i == 0 || NhomLoc(r) == i));
+        luoi.DataSource = view;
+        DatTieuDe();
+        luoi.ClearSelection();
+        locCu = loc.Chon;
+    }
+
+    private void DoiBoLoc()
+    {
+        if (loc.Chon == locCu) return;
+        if (HasUnsavedWork && !Sv4Ui.XacNhan(this, "Bỏ thay đổi để lọc danh sách?")) { loc.Chon = locCu; return; }
+        dangNap = true;
+        try { GanDanhSach(); }
+        finally { dangNap = false; }
+        Moi();
     }
 
     private void DatTieuDe()
     {
-        void Tieu(string cot, string tieuDe) { if (luoi.Columns.Contains(cot)) luoi.Columns[cot]!.HeaderText = tieuDe; }
-        Tieu("MaCTKM", "Mã");
-        Tieu("TenCTKM", "Tên chương trình");
-        Tieu("Loai", "Loại");
-        Tieu("TuNgay", "Từ ngày");
-        Tieu("DenNgay", "Đến ngày");
-        Tieu("SoMuc", "Số mục");
-        Tieu("TrangThai", "Trạng thái");
-        KhungChiTiet.DoRong(luoi, ("MaCTKM", 40, 55), ("TenCTKM", 190, 160), ("Loai", 100, 90), ("TuNgay", 100, 125), ("DenNgay", 100, 125), ("SoMuc", 60, 70), ("TrangThai", 110, 110));
+        LuoiTrang.DinhDang(luoi, 76, ("TenCTKM", "Chương trình", 100, 220, false), ("TrangThai", "Trạng thái", 0, 134, false), ("Bat", "", 0, 60, false));
+        // cột mã vẫn cần để đọc dòng đang chọn
+        if (luoi.Columns.Contains("MaCTKM")) luoi.Columns["MaCTKM"]!.Visible = false;
+    }
+
+    private static string NhanTrangThai(string s) => s switch { "Ngừng (hết hạn)" => "Hết hạn", _ => s };
+
+    private void VeChuongTrinh(object? sender, DataGridViewCellPaintingEventArgs e)
+    {
+        if (e.RowIndex < 0 || e.ColumnIndex < 0 || e.Graphics == null || luoi.Rows[e.RowIndex].DataBoundItem is not DataRowView v) return;
+        var cot = luoi.Columns[e.ColumnIndex].Name;
+        if (cot is not ("TenCTKM" or "TrangThai" or "Bat")) return;
+        var r = v.Row; var t = ShopTheme.Current; var cb = e.CellBounds;
+        var g = LuoiTrang.BatDau(luoi, e, cot == "TenCTKM");
+        var trangThai = Convert.ToString(r["TrangThai"]) ?? "";
+        if (cot == "TenCTKM")
+        {
+            var loai = Convert.ToString(r["Loai"]) ?? "";
+            var (icon, mau, nen) = loai.Contains('+') ? ("\uE8EC", t.Accent, t.AccentSoft)
+                : loai == "Hóa đơn" ? ("\uE9F9", Color.FromArgb(109, 40, 217), Color.FromArgb(241, 236, 254))
+                : loai == "Voucher" ? ("\uE8C7", t.Warn, t.WarnBg) : ("\uE8EC", Color.FromArgb(29, 78, 216), Color.FromArgb(232, 240, 254));
+            int o = S(44); var oIcon = new Rectangle(cb.X + S(18), cb.Y + (cb.Height - o) / 2, o, o);
+            using (var p = ShopTheme.BoGoc(oIcon, S(10))) using (var b = new SolidBrush(nen)) g.FillPath(b, p);
+            LuoiTrang.BieuTuong(g, icon, oIcon, mau, 13f);
+            var f1 = ShopTheme.Face("Segoe UI Semibold", 10.5f); var f2 = ShopTheme.Face("Segoe UI", 9.5f);
+            int x = oIcon.Right + S(14), w = cb.Right - x - S(6), y = cb.Y + (cb.Height - f1.Height - f2.Height - S(4)) / 2;
+            TextRenderer.DrawText(g, Convert.ToString(r["TenCTKM"]), f1, new Rectangle(x, y, w, f1.Height), t.Ink, LuoiTrang.Chu);
+            TextRenderer.DrawText(g, $"{(loai.Length == 0 ? "Chưa có ưu đãi" : loai)} · {r["TuNgay"]} – {r["DenNgay"]} · {r["SoMuc"]} mục", f2,
+                new Rectangle(x, y + f1.Height + S(4), w, f2.Height), t.Muted, LuoiTrang.Chu);
+        }
+        else if (cot == "TrangThai")
+            LuoiTrang.Vien(g, luoi, new Rectangle(cb.X + S(4), cb.Y, cb.Width - S(6), cb.Height), NhanTrangThai(trangThai));
+        else LuoiTrang.CongTac(g, luoi, cb, trangThai != "Ngừng áp dụng");
+        LuoiTrang.KetThuc(e);
     }
 
     // TV3: chon 1 dong trong danh sach -> hien thong tin + chi tiet (ca ba nhom) de sua
@@ -191,9 +310,9 @@ public class FrmKhuyenMai : Form, IUnsavedWork
         try
         {
             ma = k.MaCTKM;
-            nhanMa.Text = $"Chương trình khuyến mãi {ma}";
+            nhanMa.Text = k.TenCTKM;
             var trangThai = Convert.ToString(luoi.CurrentRow?.Cells["TrangThai"].Value) ?? "";
-            KhungChiTiet.DatBadge(badge, trangThai, trangThai.Contains("Sắp"), trangThai.Contains("Ngừng"));
+            DatTrangThaiPanel(NhanTrangThai(trangThai), k.TrangThai);
             ten.Text = k.TenCTKM;
             tuNgay.Value = k.NgayBatDau.Date;
             denNgay.Value = k.NgayKetThuc.Date;
@@ -211,7 +330,7 @@ public class FrmKhuyenMai : Form, IUnsavedWork
         {
             ma = 0;
             nhanMa.Text = "Chương trình mới";
-            KhungChiTiet.DatBadge(badge, "");
+            DatTrangThaiPanel("", true);
             ten.Clear();
             tuNgay.Value = DateTime.Today;
             denNgay.Value = DateTime.Today.AddDays(30);
@@ -223,6 +342,15 @@ public class FrmKhuyenMai : Form, IUnsavedWork
         finally { dangNap = false; }
         original = Chup();
         ten.Focus();
+    }
+
+    private void DatTrangThaiPanel(string trangThai, bool dangBat)
+    {
+        badge.Text = trangThai;
+        badge.Visible = trangThai.Length > 0;
+        btnXoa.Enabled = btnBatTat.Enabled = ma != 0;
+        btnBatTat.Text = dangBat ? "Tạm dừng" : "Bật lại";
+        btnBatTat.Invalidate();
     }
 
     private static readonly Dictionary<string, string> MoTaNhom = new()
@@ -244,7 +372,7 @@ public class FrmKhuyenMai : Form, IUnsavedWork
         foreach (var nhom in CacNhom)
         {
             var n = ct.Bang(nhom).Rows.Cast<DataRow>().Count(r => r.RowState != DataRowState.Deleted);
-            tabs.TabPages[nhom]!.Text = KhuyenMaiQuanLyRepository.TenNhom(nhom) + (n > 0 ? $" ({n})" : "");
+            nhomTab.DatSo(KhuyenMaiQuanLyRepository.TenNhom(nhom), n > 0 ? n : null);
         }
     }
 

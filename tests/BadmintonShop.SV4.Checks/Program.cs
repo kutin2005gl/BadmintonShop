@@ -294,18 +294,17 @@ internal static partial class Program
                 if(form is FrmDanhMuc)
                 {
                     var controls=Controls(form).ToList();var grid=controls.OfType<DataGridView>().Single();grid.Rows[0].Selected=true;Application.DoEvents();
-                    controls.OfType<Button>().Single(x=>x.Text=="Mới").PerformClick();Pump(form);
+                    controls.OfType<Button>().Single(x=>x.Text=="Hủy").PerformClick();Pump(form);
                     True(controls.OfType<TextBox>().All(x=>x.Text.Length==0));True(controls.OfType<Label>().Any(x=>x.Text=="Danh mục mới"));
                 }
                 if(form is FrmPOS)
                 {
-                    var products=Controls(form).OfType<DataGridView>().Single(g=>g.DataSource is not System.ComponentModel.BindingList<DongPOS>);
-                    var available=products.Rows.Cast<DataGridViewRow>().First(r=>Convert.ToInt32(r.Cells["SoLuongTon"].Value)>0);
-                    products.CurrentCell=available.Cells["TenSP"];
-                    var controls=Controls(form).ToList();controls.OfType<Button>().Single(x=>x.Text=="Thêm vào giỏ").PerformClick();Pump(form);
-                    var cart=controls.OfType<DataGridView>().Single(x=>x.DataSource is System.ComponentModel.BindingList<DongPOS>);
+                    // Màn POS mới: bấm thẻ sản phẩm còn hàng (ThePOS) để thêm vào giỏ, bỏ dòng qua hàm Bo của form
+                    var card=Controls(form).First(c=>c.GetType().Name=="ThePOS" && ((BadmintonShop.Core.Models.SanPham)c.GetType().GetProperty("SanPham")!.GetValue(c)!).SoLuongTon>0);
+                    typeof(Control).GetMethod("OnClick",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance)!.Invoke(card,[EventArgs.Empty]);Pump(form);
+                    var cart=Controls(form).OfType<DataGridView>().Single(x=>x.DataSource is System.ComponentModel.BindingList<DongPOS>);
                     var list=(System.ComponentModel.BindingList<DongPOS>)cart.DataSource!;Eq(1,list.Count);
-                    controls.OfType<Button>().Single(x=>x.Text=="Bỏ dòng giỏ").PerformClick();Pump(form);Eq(0,list.Count);
+                    typeof(FrmPOS).GetMethod("Bo",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!.Invoke(form,null);Pump(form);Eq(0,list.Count);
                 }
                 using var bmp=new Bitmap(form.Width,form.Height);form.DrawToBitmap(bmp,new Rectangle(Point.Empty,bmp.Size));bmp.Save(Path.Combine(output,form.GetType().Name+".png"));form.Close();
             }

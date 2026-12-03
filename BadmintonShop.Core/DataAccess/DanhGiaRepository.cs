@@ -143,4 +143,8 @@ public class DanhGiaRepository
             TrangThai = r.Field<string>("TrangThai")!
         };
     }
+
+    // TV1: số đánh giá đang chờ duyệt (số đếm trên thanh bên Desktop)
+    public int DemChoDuyet() =>
+        Convert.ToInt32(DbHelper.ExecuteScalar("SELECT COUNT(*) FROM dbo.DanhGiaSanPham WHERE TrangThai = N'Chờ duyệt'"));
 }

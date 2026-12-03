@@ -150,4 +150,8 @@ public class HoaDonRepository
             return ma;
         },IsolationLevel.Serializable);
     }
+
+    // TV1: số đơn đang chờ xác nhận (số đếm trên thanh bên Desktop)
+    public int DemChoXacNhan() =>
+        Convert.ToInt32(DbHelper.ExecuteScalar("SELECT COUNT(*) FROM dbo.HoaDon WHERE TrangThai = N'Chờ xác nhận'"));
 }

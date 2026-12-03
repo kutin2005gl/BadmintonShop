@@ -28,7 +28,7 @@ internal static partial class Program
                 var catalog=new BadmintonShop.Web.Services.DanhMucCongKhai();catalog.Lay();
                 using var form=new FrmSanPham();form.Show();WaitUi(form);
                 using var reportForm=new FrmThongKe();reportForm.Show();WaitUi(reportForm);
-                Controls(reportForm).OfType<RadioButton>().Single(b=>b.Text=="Từ tháng").Checked=true;
+                Controls(reportForm).OfType<RadioButton>().Single(b=>b.Text=="Tùy chọn").Checked=true;
                 var dates=Controls(reportForm).OfType<DateTimePicker>().ToArray();dates[0].Value=new DateTime(2026,1,1);dates[1].Value=new DateTime(2026,12,31);
                 var view=Controls(reportForm).OfType<Button>().Single(b=>b.Text=="Xem báo cáo");view.PerformClick();WaitUi(reportForm);
                 var resultField=typeof(FrmThongKe).GetField("ketQua",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!;
@@ -49,7 +49,7 @@ internal static partial class Program
                 Eq(before,DbHelper.PhienBanDuLieu);True(token!=DbHelper.DauHieuDuLieu);
                 using var counter=new SqlCounter();
                 var search=Controls(form).OfType<TextBox>().Single();search.Text="Sửa từ tiến trình khác";
-                Controls(form).OfType<Button>().Single(b=>b.Text=="Lọc").PerformClick();WaitUi(form);
+                LocSanPham(form);WaitUi(form);
                 var grid=Controls(form).OfType<DataGridView>().Single();Eq(1,grid.Rows.Count);Eq(sp1,Convert.ToInt32(grid.Rows[0].Cells["MaSP"].Value));Eq(1,counter.Count);
                 True(catalog.Lay().Products.Any(p=>p.MaSP==sp1 && p.TenSP=="Sửa từ tiến trình khác"));Eq(3,counter.Count);
                 view.PerformClick();WaitUi(reportForm);Eq(5,counter.Count);

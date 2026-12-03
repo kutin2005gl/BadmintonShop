@@ -23,7 +23,7 @@ internal static partial class Program
             using var form=new FrmDonHang();form.Show();WaitUi(form);
             var dates=Controls(form).OfType<DateTimePicker>().ToArray();dates[0].Value=new DateTime(2026,11,1);dates[1].Value=new DateTime(2026,11,1);
             Button Button(string text)=>Controls(form).OfType<Button>().Single(b=>b.Text==text);
-            Button("Tải / lọc").PerformClick();WaitUi(form);
+            Button("Làm mới").PerformClick();WaitUi(form);
             var grid=Controls(form).OfType<DataGridView>().Single(g=>g.Columns.Contains("MaHD"));Eq(4,grid.Rows.Count);
             // Warm each row's detail to count subsequent filtering and selection together.
             foreach(DataGridViewRow row in grid.Rows) { grid.CurrentCell=row.Cells["TongTien"];WaitUi(form); }
@@ -44,7 +44,7 @@ internal static partial class Program
                     }
                     catch(Exception ex) { error=ex;dialog.Close(); }
                 };
-                timer.Start();Button("Tìm nâng cao").PerformClick();WaitUi(form);if(error!=null)throw error;
+                timer.Start();Button("Lọc").PerformClick();WaitUi(form);if(error!=null)throw error;
             }
             string Ids()=>string.Join(",",grid.Rows.Cast<DataGridViewRow>().Select(r=>Convert.ToInt32(r.Cells["MaHD"].Value)).Order());
             Apply(0,">=","1000000",0,"<=","2000000","AND");Eq(string.Join(",",ids.Skip(1).Take(2)),Ids());
