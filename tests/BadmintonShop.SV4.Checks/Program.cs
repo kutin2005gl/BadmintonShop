@@ -294,7 +294,7 @@ internal static partial class Program
                 if(form is FrmDanhMuc)
                 {
                     var controls=Controls(form).ToList();var grid=controls.OfType<DataGridView>().Single();grid.Rows[0].Selected=true;Application.DoEvents();
-                    controls.OfType<Button>().Single(x=>x.Text=="Mới").PerformClick();Pump(form);
+                    controls.OfType<Button>().Single(x=>x.Text=="Hủy").PerformClick();Pump(form);
                     True(controls.OfType<TextBox>().All(x=>x.Text.Length==0));True(controls.OfType<Label>().Any(x=>x.Text=="Danh mục mới"));
                 }
                 if(form is FrmPOS)

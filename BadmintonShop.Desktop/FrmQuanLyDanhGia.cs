@@ -1,5 +1,5 @@
-﻿
-using System;
+﻿using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
@@ -8,227 +8,110 @@ using BadmintonShop.Core.Models;
 
 namespace BadmintonShop.Desktop
 {
-    public partial class FrmQuanLyDanhGia : Form
+    // SV2: duyệt đánh giá; giao diện theo bản thiết kế: tab trạng thái, lọc số sao, bảng có ô chọn và nút duyệt / từ chối từng dòng
+    public partial class FrmQuanLyDanhGia : Form, ITrangCoTieuDe
     {
+        private static readonly string[] CacTab = { "Chờ duyệt", "Đã duyệt", "Từ chối", "Tất cả" };
         private readonly DanhGiaRepository _repository = new();
 
-        private readonly DataGridView dgvDanhGia = new();
-        private readonly ComboBox cboTrangThai = new();
-        private readonly Button btnLamMoi = new();
-        private readonly Button btnDuyet = new();
-        private readonly Button btnTuChoi = new();
-        private readonly Label lblThongKe = new();
+        private DataGridView dgvDanhGia = null!;
+        private ThanhTab tabs = null!;
+        private ChonMuc locSao = null!;
+        private readonly Button btnDuyet;
+        private readonly Button btnTuChoi;
+
+        private List<DanhGia> tatCa = new();
+        private Dictionary<int, string> tenSP = new(), tenKH = new();
+        private readonly HashSet<int> daChon = new();   // MaDG đang tích chọn
+        private bool daNap;
+
+        public string? PhuDe => !daNap ? null : $"{tatCa.Count:N0} đánh giá · {tatCa.Count(x => x.TrangThai == "Chờ duyệt"):N0} đang chờ duyệt";
+        public IReadOnlyList<Control> NutTieuDe => new Control[] { btnTuChoi, btnDuyet };
+        public event EventHandler? TieuDeDoi;
+        private int S(int v) => LogicalToDeviceUnits(v);
 
         public FrmQuanLyDanhGia()
         {
             InitializeComponent();
+            btnDuyet = ShopTheme.Nut(new Button { Text = "Duyệt đã chọn" }, ShopTheme.KieuNut.Chinh, "");
+            btnDuyet.Click += (_, _) => CapNhatTrangThai("Đã duyệt");
+            btnTuChoi = ShopTheme.Nut(new Button { Text = "Từ chối" }, ShopTheme.KieuNut.Nguy, "");
+            btnTuChoi.Click += (_, _) => CapNhatTrangThai("Từ chối");
             TaoGiaoDien();
-            TaiDanhSach();
         }
 
         private void TaoGiaoDien()
         {
-            Text = "Quản lý đánh giá sản phẩm";
+            Text = "Đánh giá sản phẩm";
             MinimumSize = new Size(800, 500);
-            BackColor = ShopTheme.Surface;
+            BackColor = ShopTheme.Background;
+            Padding = new Padding(S(32), 0, S(28), S(16));
 
-            var panelChinh = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                ColumnCount = 1,
-                RowCount = 4,
-                Padding = new Padding(20),
-                BackColor = ShopTheme.Surface
-            };
-
-            panelChinh.RowStyles.Add(
-                new RowStyle(SizeType.Absolute, 0));   // tiêu đề đã có ở thanh trên của cửa sổ chính
-            panelChinh.RowStyles.Add(
-                new RowStyle(SizeType.Absolute, 60));
-            panelChinh.RowStyles.Add(
-                new RowStyle(SizeType.Percent, 100));
-            panelChinh.RowStyles.Add(
-                new RowStyle(SizeType.Absolute, 65));
-
-
-            var panelLoc = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                FlowDirection = FlowDirection.LeftToRight,
-                WrapContents = false,
-                AutoScroll = true
-            };
-
-            panelLoc.Controls.Add(new Label
-            {
-                Text = "Trạng thái:",
-                AutoSize = true,
-                Margin = new Padding(0, 12, 10, 0)
-            });
-
-            cboTrangThai.DropDownStyle =
-                ComboBoxStyle.DropDownList;
-
-            cboTrangThai.Width = 180;
-            cboTrangThai.Height = 35;
-
-            cboTrangThai.Items.AddRange(new object[]
-            {
-                "Tất cả",
-                "Chờ duyệt",
-                "Đã duyệt",
-                "Từ chối"
-            });
-
-            cboTrangThai.SelectedIndex = 0;
-            cboTrangThai.SelectedIndexChanged +=
-                (_, _) => TaiDanhSach();
-
-            panelLoc.Controls.Add(cboTrangThai);
-
-            btnLamMoi.Text = "Làm mới";
-            btnLamMoi.Width = 110;
-            btnLamMoi.Height = 35;
-            btnLamMoi.Margin = new Padding(15, 0, 0, 0);
+            tabs = new ThanhTab(CacTab) { Dock = DockStyle.Fill, BackColor = ShopTheme.Background };
+            tabs.DaChon += (_, _) => { daChon.Clear(); GanBang(); };
+            locSao = new ChonMuc("Mọi số sao", "5 sao", "4 sao", "3 sao", "2 sao", "1 sao") { Dock = DockStyle.Right };
+            locSao.DaChon += (_, _) => { daChon.Clear(); GanBang(); };
+            var btnLamMoi = ShopTheme.Nut(new Button { Text = "Làm mới", Dock = DockStyle.Right }, ShopTheme.KieuNut.Chu, "");
             btnLamMoi.Click += (_, _) => TaiDanhSach();
+            var thanhLoc = new Panel { Dock = DockStyle.Top, Height = S(50), BackColor = ShopTheme.Background };
+            thanhLoc.Controls.Add(tabs);
+            thanhLoc.Controls.Add(btnLamMoi);
+            thanhLoc.Controls.Add(locSao);
 
-            panelLoc.Controls.Add(btnLamMoi);
-
-            lblThongKe.AutoSize = true;
-            lblThongKe.Margin = new Padding(20, 12, 0, 0);
-
-            panelLoc.Controls.Add(lblThongKe);
-
-            panelChinh.Controls.Add(panelLoc, 0, 1);
-
-            dgvDanhGia.Dock = DockStyle.Fill;
-            dgvDanhGia.ReadOnly = true;
-            dgvDanhGia.AllowUserToAddRows = false;
-            dgvDanhGia.AllowUserToDeleteRows = false;
-            dgvDanhGia.MultiSelect = false;
-            dgvDanhGia.SelectionMode =
-                DataGridViewSelectionMode.FullRowSelect;
-
-            dgvDanhGia.AutoSizeColumnsMode =
-                DataGridViewAutoSizeColumnsMode.Fill;
-
-            dgvDanhGia.BackgroundColor = ShopTheme.Surface;
-            dgvDanhGia.RowHeadersVisible = false;
+            dgvDanhGia = LuoiTrang.Tao();
             dgvDanhGia.AutoGenerateColumns = false;
-
-            dgvDanhGia.Columns.Add(new DataGridViewTextBoxColumn
+            foreach (var (ten, thuocTinh) in new[] { ("Chon", ""), ("NoiDung", "NoiDung"), ("SoSao", "SoSao"), ("NgayDanhGia", "NgayDanhGia"), ("TrangThai", "TrangThai"), ("Duyet", ""), ("Bo", "") })
+                dgvDanhGia.Columns.Add(new DataGridViewTextBoxColumn { Name = ten, DataPropertyName = thuocTinh, ReadOnly = true });
+            dgvDanhGia.Columns["NgayDanhGia"]!.DefaultCellStyle.Format = "dd/MM/yyyy";
+            dgvDanhGia.DataBindingComplete += (_, _) => DinhDangCot();
+            dgvDanhGia.CellPainting += VeO;
+            dgvDanhGia.CellClick += (_, e) => BamO(e.RowIndex, e.ColumnIndex);
+            dgvDanhGia.CellMouseEnter += (_, e) => dgvDanhGia.Cursor = e.RowIndex >= 0 && e.ColumnIndex >= 0 && dgvDanhGia.Columns[e.ColumnIndex].Name is "Chon" or "Duyet" or "Bo" ? Cursors.Hand : Cursors.Default;
+            dgvDanhGia.CellToolTipTextNeeded += (_, e) =>
             {
-                DataPropertyName = "MaDG",
-                HeaderText = "Mã ĐG",
-                FillWeight = 45
-            });
-
-            dgvDanhGia.Columns.Add(new DataGridViewTextBoxColumn
+                if (e.RowIndex < 0 || e.ColumnIndex < 0 || dgvDanhGia.Rows[e.RowIndex].DataBoundItem is not DanhGia d) return;
+                e.ToolTipText = dgvDanhGia.Columns[e.ColumnIndex].Name switch { "NoiDung" => d.NoiDung ?? "", "Duyet" => "Duyệt", "Bo" => "Từ chối", _ => e.ToolTipText };
+            };
+            dgvDanhGia.KeyDown += (_, e) =>
             {
-                DataPropertyName = "MaSP",
-                HeaderText = "Mã SP",
-                FillWeight = 45
-            });
+                if (e.KeyCode != Keys.Space || dgvDanhGia.CurrentRow?.DataBoundItem is not DanhGia d) return;
+                DoiChon(d); e.Handled = true;
+            };
+            var theBang = new TheTrang { Dock = DockStyle.Fill, Padding = new Padding(1, S(6), 1, S(6)) };
+            theBang.Controls.Add(dgvDanhGia);
 
-            dgvDanhGia.Columns.Add(new DataGridViewTextBoxColumn
+            var meo = new Label
             {
-                DataPropertyName = "MaKH",
-                HeaderText = "Mã KH",
-                FillWeight = 45
-            });
-
-            dgvDanhGia.Columns.Add(new DataGridViewTextBoxColumn
-            {
-                DataPropertyName = "SoSao",
-                HeaderText = "Số sao",
-                FillWeight = 50
-            });
-
-            dgvDanhGia.Columns.Add(new DataGridViewTextBoxColumn
-            {
-                DataPropertyName = "NoiDung",
-                HeaderText = "Nội dung",
-                FillWeight = 200
-            });
-
-            dgvDanhGia.Columns.Add(new DataGridViewTextBoxColumn
-            {
-                DataPropertyName = "NgayDanhGia",
-                HeaderText = "Ngày đánh giá",
-                FillWeight = 110,
-                DefaultCellStyle =
-                    new DataGridViewCellStyle
-                    {
-                        Format = "dd/MM/yyyy HH:mm"
-                    }
-            });
-
-            dgvDanhGia.Columns.Add(new DataGridViewTextBoxColumn
-            {
-                DataPropertyName = "TrangThai",
-                HeaderText = "Trạng thái",
-                FillWeight = 85
-            });
-
-            panelChinh.Controls.Add(dgvDanhGia, 0, 2);
-
-            var panelNut = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                FlowDirection = FlowDirection.RightToLeft,
-                WrapContents = false
+                Dock = DockStyle.Bottom, Height = S(44), TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(S(14), 0, 0, 0), AutoEllipsis = true,
+                BackColor = ShopTheme.DangerBg, ForeColor = ShopTheme.Danger, Text = "Mẹo: đánh giá chứa đường link hoặc số Zalo thường là spam — nên từ chối."
             };
 
-            btnDuyet.Text = "Duyệt đánh giá";
-            btnDuyet.Width = 160;
-            btnDuyet.Height = 40;
-            btnDuyet.BackColor = Color.SeaGreen;
-            btnDuyet.ForeColor = Color.White;
-            btnDuyet.FlatStyle = FlatStyle.Flat;
+            Controls.Add(theBang);
+            Controls.Add(new Panel { Dock = DockStyle.Bottom, Height = S(12) });
+            Controls.Add(meo);
+            Controls.Add(new Panel { Dock = DockStyle.Top, Height = S(12) });
+            Controls.Add(thanhLoc);
+            ShopTheme.Apply(this);
+        }
 
-            btnDuyet.Click += (_, _) =>
-                CapNhatTrangThai("Đã duyệt");
-
-            btnTuChoi.Text = "Từ chối đánh giá";
-            btnTuChoi.Width = 160;
-            btnTuChoi.Height = 40;
-            btnTuChoi.BackColor = Color.Firebrick;
-            btnTuChoi.ForeColor = Color.White;
-            btnTuChoi.FlatStyle = FlatStyle.Flat;
-
-            btnTuChoi.Click += (_, _) =>
-                CapNhatTrangThai("Từ chối");
-
-            panelNut.Controls.Add(btnDuyet);
-            panelNut.Controls.Add(btnTuChoi);
-
-            panelChinh.Controls.Add(panelNut, 0, 3);
-
-            Controls.Add(panelChinh);
+        protected override void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+            if (!DesignMode) TaiDanhSach();
         }
 
         private void TaiDanhSach()
         {
             try
             {
-                var danhSach = _repository.LayTatCa();
-
-                string trangThai =
-                    cboTrangThai.SelectedItem?.ToString()
-                    ?? "Tất cả";
-
-                if (trangThai != "Tất cả")
-                {
-                    danhSach = danhSach
-                        .Where(x => x.TrangThai == trangThai)
-                        .ToList();
-                }
-
-                dgvDanhGia.DataSource = null;
-                dgvDanhGia.DataSource = danhSach;
-
-                lblThongKe.Text =
-                    $"Tổng: {danhSach.Count} đánh giá";
+                tatCa = _repository.LayTatCa();
+                // tên sản phẩm / khách hàng chỉ để hiển thị
+                tenSP = new SanPhamRepository().LayDanhSachHienThi().Rows.Cast<System.Data.DataRow>().ToDictionary(r => (int)r["MaSP"], r => (string)r["TenSP"]);
+                tenKH = new KhachHangRepository().LayDanhSach().Rows.Cast<System.Data.DataRow>().ToDictionary(r => (int)r["MaKH"], r => (string)r["HoTen"]);
+                daNap = true;
+                daChon.Clear();
+                GanBang();
+                TieuDeDoi?.Invoke(this, EventArgs.Empty);
             }
             catch (Exception ex)
             {
@@ -242,10 +125,104 @@ namespace BadmintonShop.Desktop
             }
         }
 
+        private void GanBang()
+        {
+            for (int i = 0; i < CacTab.Length; i++)
+                tabs.DatSo(CacTab[i], i == 3 ? tatCa.Count : tatCa.Count(x => x.TrangThai == CacTab[i]));
+            int sao = locSao.Chon == 0 ? 0 : 6 - locSao.Chon;
+            dgvDanhGia.DataSource = tatCa
+                .Where(x => (tabs.Chon == 3 || x.TrangThai == CacTab[tabs.Chon]) && (sao == 0 || x.SoSao == sao))
+                .ToList();
+            DinhDangCot();
+            CapNhatNut();
+        }
+
+        private void CapNhatNut()
+        {
+            btnDuyet.Text = daChon.Count > 0 ? $"Duyệt đã chọn ({daChon.Count})" : "Duyệt đã chọn";
+            btnDuyet.Invalidate();
+        }
+
+        private void DinhDangCot()
+        {
+            LuoiTrang.DinhDang(dgvDanhGia, 66, ("Chon", "", 0, 52, false), ("NoiDung", "Nội dung đánh giá", 100, 260, false),
+                ("SoSao", "Số sao", 0, 128, false), ("NgayDanhGia", "Ngày", 0, 122, false), ("TrangThai", "Trạng thái", 0, 138, false),
+                ("Duyet", "", 0, 44, false), ("Bo", "", 0, 52, false));
+            // định dạng chung của lưới hiện cả giờ nên đặt lại ở đây
+            if (dgvDanhGia.Columns.Contains("NgayDanhGia")) dgvDanhGia.Columns["NgayDanhGia"]!.DefaultCellStyle.Format = "dd/MM/yyyy";
+        }
+
+        private void VeO(object? sender, DataGridViewCellPaintingEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0 || e.Graphics == null || dgvDanhGia.Rows[e.RowIndex].DataBoundItem is not DanhGia d) return;
+            var cot = dgvDanhGia.Columns[e.ColumnIndex].Name;
+            if (cot is not ("Chon" or "NoiDung" or "SoSao" or "Duyet" or "Bo")) return;
+            var t = ShopTheme.Current; var cb = e.CellBounds; bool cho = d.TrangThai == "Chờ duyệt";
+            var g = LuoiTrang.BatDau(dgvDanhGia, e, cot == "Chon");
+            switch (cot)
+            {
+                case "Chon":
+                    if (cho)
+                    {
+                        int o = S(18); var r = new Rectangle(cb.X + S(18), cb.Y + (cb.Height - o) / 2, o, o);
+                        bool chon = daChon.Contains(d.MaDG);
+                        using (var path = ShopTheme.BoGoc(r, S(4)))
+                        {
+                            using (var b = new SolidBrush(chon ? t.Accent : t.Surface)) g.FillPath(b, path);
+                            using var p = new Pen(chon ? t.Accent : Color.FromArgb(185, 192, 204)); g.DrawPath(p, path);
+                        }
+                        if (chon) LuoiTrang.BieuTuong(g, "", r, Color.White, 9f);
+                    }
+                    break;
+                case "NoiDung":
+                {
+                    var f1 = ShopTheme.Face("Segoe UI", 10.5f); var f2 = ShopTheme.Face("Segoe UI", 9.5f);
+                    int x = cb.X + S(8), w = cb.Width - S(14), y = cb.Y + (cb.Height - f1.Height - f2.Height - S(2)) / 2;
+                    var noiDung = string.IsNullOrWhiteSpace(d.NoiDung) ? "(Không có nội dung)" : d.NoiDung.ReplaceLineEndings(" ");
+                    TextRenderer.DrawText(g, noiDung, f1, new Rectangle(x, y, w, f1.Height), t.Ink, LuoiTrang.Chu);
+                    TextRenderer.DrawText(g, $"{tenSP.GetValueOrDefault(d.MaSP, "Mã SP " + d.MaSP)} · {tenKH.GetValueOrDefault(d.MaKH, "Mã KH " + d.MaKH)}", f2,
+                        new Rectangle(x, y + f1.Height + S(2), w, f2.Height), t.Muted, LuoiTrang.Chu);
+                    break;
+                }
+                case "SoSao":
+                {
+                    int o = S(20);
+                    for (int i = 0; i < 5; i++)
+                        LuoiTrang.BieuTuong(g, i < d.SoSao ? "" : "", new Rectangle(cb.X + S(8) + i * o, cb.Y, o, cb.Height),
+                            i < d.SoSao ? Color.FromArgb(247, 144, 9) : Color.FromArgb(200, 206, 216), 11f);
+                    break;
+                }
+                default:
+                    if (cho) LuoiTrang.BieuTuong(g, cot == "Duyet" ? "" : "", cb, t.Muted);
+                    break;
+            }
+            LuoiTrang.KetThuc(e);
+        }
+
+        private void DoiChon(DanhGia d)
+        {
+            if (d.TrangThai != "Chờ duyệt") return;
+            if (!daChon.Remove(d.MaDG)) daChon.Add(d.MaDG);
+            dgvDanhGia.Invalidate();
+            CapNhatNut();
+        }
+
+        private void BamO(int row, int col)
+        {
+            if (row < 0 || col < 0 || dgvDanhGia.Rows[row].DataBoundItem is not DanhGia d) return;
+            var cot = dgvDanhGia.Columns[col].Name;
+            if (cot == "Chon") DoiChon(d);
+            else if (cot is "Duyet" or "Bo" && d.TrangThai == "Chờ duyệt")
+                XuLy(new List<DanhGia> { d }, cot == "Duyet" ? "Đã duyệt" : "Từ chối");
+        }
+
+        // Nút ở tiêu đề: xử lý các dòng đã tích; chưa tích dòng nào thì xử lý dòng đang chọn
         private void CapNhatTrangThai(string trangThaiMoi)
         {
-            if (dgvDanhGia.CurrentRow?.DataBoundItem
-                is not DanhGia danhGia)
+            var ds = tatCa.Where(x => daChon.Contains(x.MaDG)).ToList();
+            if (ds.Count == 0 && dgvDanhGia.CurrentRow?.DataBoundItem is DanhGia dangChon) ds.Add(dangChon);
+
+            if (ds.Count == 0)
             {
                 MessageBox.Show(
                     "Vui lòng chọn một đánh giá.",
@@ -255,8 +232,12 @@ namespace BadmintonShop.Desktop
                 );
                 return;
             }
+            XuLy(ds, trangThaiMoi);
+        }
 
-            if (danhGia.TrangThai != "Chờ duyệt")
+        private void XuLy(List<DanhGia> ds, string trangThaiMoi)
+        {
+            if (ds.Any(x => x.TrangThai != "Chờ duyệt"))
             {
                 MessageBox.Show(
                     "Chỉ có thể xử lý đánh giá đang chờ duyệt.",
@@ -270,10 +251,10 @@ namespace BadmintonShop.Desktop
             string hanhDong = trangThaiMoi == "Đã duyệt"
                 ? "duyệt"
                 : "từ chối";
+            string doiTuong = ds.Count == 1 ? $"đánh giá #{ds[0].MaDG}" : $"{ds.Count} đánh giá đã chọn";
 
             var xacNhan = MessageBox.Show(
-                $"Bạn có chắc muốn {hanhDong} đánh giá " +
-                $"#{danhGia.MaDG}?",
+                $"Bạn có chắc muốn {hanhDong} {doiTuong}?",
                 "Xác nhận",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question
@@ -284,10 +265,8 @@ namespace BadmintonShop.Desktop
 
             try
             {
-                _repository.CapNhatTrangThai(
-                    danhGia.MaDG,
-                    trangThaiMoi
-                );
+                foreach (var d in ds)
+                    _repository.CapNhatTrangThai(d.MaDG, trangThaiMoi);
 
                 MessageBox.Show(
                     "Cập nhật trạng thái thành công!",
@@ -295,8 +274,6 @@ namespace BadmintonShop.Desktop
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information
                 );
-
-                TaiDanhSach();
             }
             catch (Exception ex)
             {
@@ -308,6 +285,8 @@ namespace BadmintonShop.Desktop
                     MessageBoxIcon.Error
                 );
             }
+            // tải lại cả khi lỗi giữa chừng để thấy dòng nào đã đổi
+            TaiDanhSach();
         }
     }
 }

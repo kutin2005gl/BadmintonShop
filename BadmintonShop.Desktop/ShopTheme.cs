@@ -128,7 +128,7 @@ internal static class ShopTheme
         {
             case Button b: StyleButton(b); return;
             case DataGridView g: StyleGrid(g); return;
-            case TextBoxBase t when t.Parent is OTimKiem: t.BackColor = Current.Surface; t.ForeColor = Current.Ink; return;
+            case TextBoxBase t when t.Parent is OTimKiem or ONhap: t.BackColor = Current.Surface; t.ForeColor = Current.Ink; return;
             case TextBoxBase t: t.BorderStyle = BorderStyle.FixedSingle; t.BackColor = Current.Field; t.ForeColor = Current.Ink; return;
             case ComboBox cb: StyleCombo(cb); return;
             case TabControl tab: StyleTabs(tab); break;
@@ -303,7 +303,7 @@ internal static class ShopTheme
         "Chờ xác nhận" or "Chờ duyệt" or "Sắp hết" or "Sắp diễn ra" or "Chưa bắt đầu" => (Cam, CamNen),
         "Đã xác nhận" or "Đang xử lý" => (Xanh, XanhNen),
         "Đang giao" => (Tim, TimNen),
-        "Hoàn thành" or "Đang bán" or "Đã duyệt" or "Đang áp dụng" or "Đang hoạt động" or "Hoạt động" or "Đã nhập" => (La, LaNen),
+        "Hoàn thành" or "Đang bán" or "Đã duyệt" or "Đang áp dụng" or "Đang hoạt động" or "Hoạt động" or "Đã nhập" or "Đã nhập kho" => (La, LaNen),
         "Đã hủy" or "Hết hàng" or "Từ chối" or "Đã từ chối" or "Bị khóa" or "Đã khóa" => (Do, DoNen),
         "Ngừng bán" or "Đã ẩn" or "Hết hạn" or "Đã kết thúc" or "Ngừng áp dụng" or "Nghỉ việc" or "Ngừng hoạt động" => (Xam, XamNen),
         _ => null
