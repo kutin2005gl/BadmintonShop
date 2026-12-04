@@ -55,10 +55,12 @@ internal static partial class Program
         {
             ResetOffers();int p=Product();Offer("HOADON",10,threshold:0);int tier=Offer("HOADON",20,threshold:150);var q=Quote(p,2);Eq(tier,q.MaCTKM!.Value);Eq(160m,q.TongThanhToan);SameSaved(pos.ThanhToanPOS(nv,q,200,Guid.NewGuid()),q);
         });
-        Test("P04 voucher beats invoice / equal tie selects voucher / normalized code",()=>
+        Test("P04 larger voucher beats invoice / equal tie selects invoice (voucher not charged) / normalized code",()=>
         {
-            ResetOffers();int p=Product();Offer("HOADON",20);int vc=Offer("VOUCHER",20,code:"P04");var q=Quote(p,2," p04 ");Eq(vc,q.MaCTKM!.Value);Eq("P04",q.MaVoucher);Eq(160m,q.TongThanhToan);
+            ResetOffers();int p=Product();int hd=Offer("HOADON",20);int vc=Offer("VOUCHER",25,code:"P04");var q=Quote(p,2," p04 ");Eq(vc,q.MaCTKM!.Value);Eq("P04",q.MaVoucher);Eq(150m,q.TongThanhToan);
             SameSaved(pos.ThanhToanPOS(nv,q,200,Guid.NewGuid()),q);Eq(1,Used("P04"));
+            Offer("VOUCHER",20,code:"P04T");var tie=Quote(p,2,"P04T");Eq(hd,tie.MaCTKM!.Value);True(tie.MaVoucher==null);Eq(160m,tie.TongThanhToan);
+            SameSaved(pos.ThanhToanPOS(nv,tie,200,Guid.NewGuid()),tie);Eq(0,Used("P04T"));
         });
         Test("P05 invoice beats voucher / no stacking / changed losing voucher rejected on retry",()=>
         {
@@ -130,7 +132,7 @@ internal static partial class Program
             XuatTaiLieu.HoaDonPdf(Path.Combine(output,"promotion-web-invoice.pdf"),pos.LayTheoMa(id)!,pos.LayChiTietHienThi(id));
             File.WriteAllText(Path.Combine(output,"historical-invoice-expected.json"),System.Text.Json.JsonSerializer.Serialize(new { Gross=q.TienHangTruocGiam,ProductDiscount=q.TienGiamSanPham,InvoiceDiscount=q.TienGiamHoaDon,Net=q.TongThanhToan }));
         });
-        Test("P15 customer cancel vs staff confirm / mandatory reason / stock restored once / voucher policy unchanged",()=>
+        Test("P15 customer cancel vs staff confirm / mandatory reason / stock and voucher use restored once",()=>
         {
             ResetOffers();int p=Product();Offer("VOUCHER",10,code:"CANCELVC");int id=web.TaoDon(customer,"Test","COD",Quote(p,1,"CANCELVC"));Eq(19,Stock(p));Reject(()=>pos.ChuyenTrangThai(id,"Chờ xác nhận","Đã hủy"," "));
             using var start=new Barrier(2);
@@ -138,7 +140,7 @@ internal static partial class Program
             var staff=Task.Run(()=> { start.SignalAndWait();try { pos.ChuyenTrangThai(id,"Chờ xác nhận","Đã xác nhận");return true; }catch(SqlException) { return false; } });
             Task.WaitAll(client,staff);Eq(1,(client.Result?1:0)+(staff.Result?1:0));var state=pos.LayTheoMa(id)!.TrangThai;
             if(state=="Đã xác nhận") { Eq(19,Stock(p));True(!web.HuyDon(id,customer));pos.ChuyenTrangThai(id,state,"Đã hủy","Staff cancel");Eq("Staff cancel",web.LayDonCuaKhach(id,customer)!.LyDoHuy); }
-            Eq(20,Stock(p));True(!web.HuyDon(id,customer));Reject(()=>pos.ChuyenTrangThai(id,"Chờ xác nhận","Đã hủy","Retry"));Eq(20,Stock(p));Eq(1,Used("CANCELVC"));
+            Eq(20,Stock(p));True(!web.HuyDon(id,customer));Reject(()=>pos.ChuyenTrangThai(id,"Chờ xác nhận","Đã hủy","Retry"));Eq(20,Stock(p));Eq(0,Used("CANCELVC"));
         });
         Test("P16 Web and POS race for final product",()=>
         {

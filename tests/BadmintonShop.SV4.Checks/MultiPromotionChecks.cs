@@ -73,8 +73,8 @@ internal static partial class Program
             Eq(2_000_000m, big.TienHangTruocGiam - big.TienGiamSanPham);
             var small = Quote(p, 1, v3);                      // voucher nho hon -> chon giam nguong
             Eq(100_000m, small.TienGiamHoaDon); True(small.MaVoucher == null); True(small.VoucherHopLeNhungThua); True(small.LoiVoucher == null); Eq(v3, small.VoucherYeuCau);
-            var tie = Quote(p, 1, v5);                        // bang nhau -> uu tien voucher
-            Eq(100_000m, tie.TienGiamHoaDon); Eq(v5, tie.MaVoucher); True(!tie.VoucherHopLeNhungThua);
+            var tie = Quote(p, 1, v5);                        // bang nhau -> chon giam nguong, voucher khong bi tru luot (LOG-01)
+            Eq(100_000m, tie.TienGiamHoaDon); True(tie.MaVoucher == null); True(tie.VoucherHopLeNhungThua);
             var none = Quote(p, 1); Eq(100_000m, none.TienGiamHoaDon); True(none.MaVoucher == null); True(!none.VoucherHopLeNhungThua);
 
             var low = Quote(under, 1, v3);                    // 1,5 trieu: chua dat nguong -> chi dung duoc voucher

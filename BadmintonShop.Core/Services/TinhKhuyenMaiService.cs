@@ -46,18 +46,23 @@ public class TinhKhuyenMaiService
         return vc == null ? null : (vc.MaCTKM, TienGiamTu(tongTienHang, vc.PhanTramGG));
     }
 
-    // Quy tac: giam theo SP luon ap dung truoc (tongTienHang da la tien SAU giam SP). O cap hoa don chi chon MOT trong hai:
+    // TV1: chon uu dai cap hoa don (bac nguong hoac voucher). Quy tac: giam theo SP luon ap dung truoc (tongTienHang da la tien SAU giam SP). O cap hoa don chi chon MOT trong hai:
     // voucher khach nhap hoac bac giam theo nguong tien; cai nao giam NHIEU hon (so tien thuc te sau lam tron) thang,
-    // bang nhau thi uu tien voucher. Hai loai khong cong don. Tra ve (null, 0) neu khong co uu dai nao ap duoc.
+    // bang nhau thi chon giam theo hoa don (voucher KHONG bi tru luot). Hai loai khong cong don. Tra ve (null, 0) neu khong co uu dai nao ap duoc.
     public KetQuaGiamHoaDon TinhGiamHoaDonChiTiet(decimal tongTienHang, DateTime ngay, string? maVoucher = null)
     {
         var bac = _repo.LayBacHoaDon(tongTienHang, ngay);
-        var theoHD = bac == null ? 0m : TienGiamTu(tongTienHang, bac.PhanTramGG);
-
         KMTheoVoucher? vc = string.IsNullOrWhiteSpace(maVoucher) ? null : _repo.LayVoucherHopLe(maVoucher, ngay);
+        return ChonGiamHoaDon(tongTienHang, bac, vc);
+    }
+
+    // TV1: chon 1 uu dai cap hoa don tu bac nguong va voucher da hop le (ham thuan, khong truy cap CSDL); voucher phai giam NHIEU HON han moi thang
+    public static KetQuaGiamHoaDon ChonGiamHoaDon(decimal tongTienHang, KMTheoHD? bac, KMTheoVoucher? vc)
+    {
+        var theoHD = bac == null ? 0m : TienGiamTu(tongTienHang, bac.PhanTramGG);
         var theoVC = vc == null ? 0m : TienGiamTu(tongTienHang, vc.PhanTramGG);
 
-        if (vc != null && theoVC >= theoHD)
+        if (vc != null && theoVC > theoHD)
             return new KetQuaGiamHoaDon(vc.MaCTKM, theoVC, vc.MaVoucher.Trim().ToUpperInvariant(), vc.PhanTramGG, true, bac != null);
         if (bac != null)
             return new KetQuaGiamHoaDon(bac.MaCTKM, theoHD, null, bac.PhanTramGG, false, vc != null, bac.TongTienToiThieu);
