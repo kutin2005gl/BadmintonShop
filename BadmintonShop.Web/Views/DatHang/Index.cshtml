@@ -196,11 +196,16 @@
 
             <div class="border-t border-gray-200 py-5">
                 <h3 class="dh-tieu-de text-base">@Icon("nhan", 22) Mã giảm giá</h3>
-                @if (g.VoucherYeuCau == null)
+                @* WEB-05: voucher loi thi van giu o nhap (dien san ma vua nhap) *@
+                @if (g.VoucherYeuCau == null || g.LoiVoucher != null)
                 {
+                    @if (g.LoiVoucher != null)
+                    {
+                        <p class="mb-2 text-sm text-red-600" role="alert">@g.LoiVoucher</p>
+                    }
                     <form asp-controller="GioHang" asp-action="ApDungVoucher" method="post" class="giu-thong-tin flex gap-3">
                         <input type="hidden" name="returnUrl" value="@trangNay" />
-                        <input type="text" name="maVoucher" class="dh-nhap min-w-0 flex-1" placeholder="Nhập mã giảm giá" maxlength="30" aria-label="Mã giảm giá" required />
+                        <input type="text" name="maVoucher" class="dh-nhap min-w-0 flex-1" placeholder="Nhập mã giảm giá" maxlength="30" aria-label="Mã giảm giá" value="@g.VoucherYeuCau" required />
                         <button type="submit" class="h-11 shrink-0 rounded-lg bg-black px-6 text-sm font-bold text-white transition-colors hover:bg-gray-800">Áp dụng</button>
                     </form>
                 }
@@ -213,11 +218,7 @@
                             <button type="submit" class="whitespace-nowrap text-sm font-bold underline hover:text-primary">Bỏ mã</button>
                         </form>
                     </div>
-                    @if (g.LoiVoucher != null)
-                    {
-                        <p class="mt-2 text-sm text-red-600" role="alert">@g.LoiVoucher</p>
-                    }
-                    else if (g.MaVoucher != null)
+                    @if (g.MaVoucher != null)
                     {
                         <p class="mt-2 text-sm text-green-700" role="status">Đã áp dụng mã giảm giá.</p>
                     }

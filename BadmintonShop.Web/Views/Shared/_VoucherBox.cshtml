@@ -15,7 +15,8 @@ else if (Model.VoucherHopLeNhungThua)
 {
     <div class="alert-warn">Mã <strong>@Model.VoucherYeuCau</strong> hợp lệ nhưng chưa được dùng: đơn đang áp dụng giảm theo ngưỡng đơn hàng có lợi bằng hoặc hơn. Mã không bị trừ lượt.</div>
 }
-@if (Model.VoucherYeuCau != null)
+@* WEB-05: voucher loi thi van giu o nhap (dien san ma vua nhap) de sua ngay *@
+@if (Model.VoucherYeuCau != null && Model.LoiVoucher == null)
 {
     <form asp-controller="GioHang" asp-action="BoVoucher" method="post" class="giu-thong-tin">
         @if (returnUrl != null) { <input type="hidden" name="returnUrl" value="@returnUrl" /> }
@@ -26,7 +27,7 @@ else
 {
     <form asp-controller="GioHang" asp-action="ApDungVoucher" method="post" class="flex gap-2 giu-thong-tin">
         @if (returnUrl != null) { <input type="hidden" name="returnUrl" value="@returnUrl" /> }
-        <input type="text" name="maVoucher" class="input-box flex-1" placeholder="Nhập mã của bạn" maxlength="30" aria-label="Mã giảm giá" required />
+        <input type="text" name="maVoucher" class="input-box flex-1" placeholder="Nhập mã của bạn" maxlength="30" value="@(Model.LoiVoucher != null ? Model.VoucherYeuCau : null)" aria-label="Mã giảm giá" required />
         <button type="submit" class="bg-black text-white px-6 font-bold uppercase text-sm hover:bg-gray-800 transition-colors">Áp dụng</button>
     </form>
 }
