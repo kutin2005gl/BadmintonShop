@@ -48,13 +48,13 @@ internal sealed class TheNguoiDung : Control
         using (var p = ShopTheme.BoGoc(r, s(12))) using (var pen = new Pen(t.Line)) g.DrawPath(pen, p);
         int o = s(40); var av = new Rectangle(r.X + s(12), r.Y + (r.Height - o) / 2, o, o);
         using (var b = new SolidBrush(t.Accent)) g.FillEllipse(b, av);
-        var flags = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis;
+        var flags = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.NoClipping | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis;
         TextRenderer.DrawText(g, viet, ShopTheme.Face("Segoe UI Semibold", 10.5f), av, t.OnAccent, flags | TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         var nut = NutThoat; int tx = av.Right + s(10), tw = Math.Max(0, nut.X - tx - s(4));
         var f1 = ShopTheme.Face("Segoe UI Semibold", 10.5f); var f2 = ShopTheme.Face("Segoe UI", 9.5f);
-        int cao = f1.Height + f2.Height, ty = r.Y + (r.Height - cao) / 2;
-        TextRenderer.DrawText(g, hoTen, f1, new Rectangle(tx, ty, tw, f1.Height), t.Ink, flags);
-        TextRenderer.DrawText(g, vaiTro, f2, new Rectangle(tx, ty + f1.Height, tw, f2.Height), t.Muted, flags);
+        int cao = f1.Height + f2.Height + 6, ty = r.Y + (r.Height - cao) / 2;
+        TextRenderer.DrawText(g, hoTen, f1, new Rectangle(tx, ty, tw, f1.Height + 3), t.Ink, flags);
+        TextRenderer.DrawText(g, vaiTro, f2, new Rectangle(tx, ty + f1.Height + 3, tw, f2.Height + 3), t.Muted, flags);
         if (hoverThoat) { using var p = ShopTheme.BoGoc(nut, s(8)); using var b = new SolidBrush(t.NavHover); g.FillPath(b, p); }
         var icon = ShopTheme.IconFace(12f);
         TextRenderer.DrawText(g, "", icon, nut, hoverThoat ? t.Danger : t.Muted, flags | TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
