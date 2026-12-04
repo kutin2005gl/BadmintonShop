@@ -19,6 +19,11 @@ internal sealed class HuyHieu : Control
         Font = ShopTheme.Face("Segoe UI Semibold", 9.5f); BackColor = ShopTheme.Surface;
     }
     protected override void OnTextChanged(EventArgs e) { base.OnTextChanged(e); Size = GetPreferredSize(Size.Empty); Invalidate(); }
+    // DSK-07: tính lại kích thước khi đã biết DPI thật (lúc gán Text control chưa có handle nên đo theo 96 DPI, chữ bị cụt ở 125%)
+    // TV1: đo lại huy hiệu khi control có handle hoặc đổi DPI
+    protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Size = GetPreferredSize(Size.Empty); }
+    // TV1: đo lại huy hiệu sau khi DPI đổi
+    protected override void OnDpiChangedAfterParent(EventArgs e) { base.OnDpiChangedAfterParent(e); Size = GetPreferredSize(Size.Empty); }
     public override Size GetPreferredSize(Size proposed)
     {
         var sz = TextRenderer.MeasureText(Text.Length == 0 ? " " : Text, Font, Size.Empty, TextFormatFlags.NoPadding);

@@ -41,9 +41,9 @@ public class FrmDanhSachPhieuNhap : Form, ITrangCoTieuDe
     {
         Text = "Phiếu nhập hàng"; Size = new Size(1250, 800); MinimumSize = new Size(900, 560); AutoScaleMode = AutoScaleMode.Font;
         BackColor = ShopTheme.Background; Padding = new Padding(S(32), 0, S(28), S(16));
-        dtpTuNgay = new DateTimePicker { Width = 128, Format = DateTimePickerFormat.Custom, CustomFormat = "dd/MM/yyyy", ShowCheckBox = true, AccessibleName = "Từ ngày", Margin = new Padding(0, 3, 0, 0) };
-        dtpDenNgay = new DateTimePicker { Width = 128, Format = DateTimePickerFormat.Custom, CustomFormat = "dd/MM/yyyy", ShowCheckBox = true, AccessibleName = "Đến ngày", Margin = new Padding(0, 3, 0, 0) };
-        cboNCC = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 240, AccessibleName = "Nhà cung cấp", Margin = new Padding(0, 3, 0, 0) };
+        dtpTuNgay = new DateTimePicker { Width = S(150), Format = DateTimePickerFormat.Custom, CustomFormat = "dd/MM/yyyy", ShowCheckBox = true, AccessibleName = "Từ ngày", Margin = new Padding(0, 3, 0, 0) };
+        dtpDenNgay = new DateTimePicker { Width = S(150), Format = DateTimePickerFormat.Custom, CustomFormat = "dd/MM/yyyy", ShowCheckBox = true, AccessibleName = "Đến ngày", Margin = new Padding(0, 3, 0, 0) };
+        cboNCC = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = S(240), AccessibleName = "Nhà cung cấp", Margin = new Padding(0, 3, 0, 0) };
 
         var oNgay = new KhungO("\uE787");
         oNgay.Controls.AddRange([dtpTuNgay, new Label { Text = "–", AutoSize = true, BackColor = ShopTheme.Surface, ForeColor = ShopTheme.Muted, Margin = new Padding(6, 6, 6, 0) }, dtpDenNgay]);
