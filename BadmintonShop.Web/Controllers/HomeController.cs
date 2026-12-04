@@ -42,4 +42,12 @@ public class HomeController : Controller
                         ?? HttpContext.TraceIdentifier
         });
     }
+
+    // TV1: trang thông báo thân thiện (có layout) cho 404 và các mã lỗi HTTP khác, được UseStatusCodePagesWithReExecute gọi lại
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    public IActionResult TrangLoi(int ma = 404)
+    {
+        ViewData["MaLoi"] = ma;
+        return View();
+    }
 }
