@@ -77,18 +77,82 @@ internal static partial class Program
             Eq(1,Used(vc));
         });
 
-        Test("L04 LOG-03 multi-row cancel: one UPDATE cancelling orders of two vouchers and a non-voucher order, never below zero",()=>
+        Test("L04 LOG-03 multi-row cancel: one UPDATE cancels orders of two vouchers + a non-voucher order; surviving orders keep their uses; second pass changes nothing",()=>
         {
             ResetOffers();int p=Product(100,60);string v1=Ma("MA"),v2=Ma("MB");Offer("VOUCHER",10,code:v1,uses:5);Offer("VOUCHER",10,code:v2,uses:5);
             int stock0=Stock(p);
-            int a1=pos.ThanhToanPOS(nv,Quote(p,1,v1),100,Guid.NewGuid()),a2=pos.ThanhToanPOS(nv,Quote(p,1,v1),100,Guid.NewGuid());   // 2 don dung v1 (POS khong theo khach)
-            int b1=pos.ThanhToanPOS(nv,Quote(p,1,v2),100,Guid.NewGuid());
-            ResetOffers();int none=pos.ThanhToanPOS(nv,Quote(p,1),100,Guid.NewGuid());                                                // don khong voucher
-            Eq(2,Used(v1));Eq(1,Used(v2));Eq(stock0-4,Stock(p));
-            DbHelper.ExecuteNonQuery($"UPDATE HoaDon SET TrangThai=N'Đã hủy',LyDoHuy=N'huy hang loat' WHERE MaHD IN ({a1},{a2},{b1},{none})");
-            Eq(0,Used(v1));Eq(0,Used(v2));Eq(stock0,Stock(p));
-            DbHelper.ExecuteNonQuery($"UPDATE HoaDon SET TrangThai=N'Đã hủy' WHERE MaHD IN ({a1},{a2},{b1},{none})");               // lan 2: khong hoan them
-            Eq(0,Used(v1));Eq(0,Used(v2));Eq(stock0,Stock(p));Eq(0,Count("SELECT COUNT(*) FROM KM_TheoVoucher WHERE DaDung<0"));
+            int a1=pos.ThanhToanPOS(nv,Quote(p,1,v1),100,Guid.NewGuid()),a2=pos.ThanhToanPOS(nv,Quote(p,1,v1),100,Guid.NewGuid()),a3=pos.ThanhToanPOS(nv,Quote(p,1,v1),100,Guid.NewGuid());   // 3 don dung v1; a3 KHONG bi huy
+            int b1=pos.ThanhToanPOS(nv,Quote(p,1,v2),100,Guid.NewGuid()),b2=pos.ThanhToanPOS(nv,Quote(p,1,v2),100,Guid.NewGuid());                                                          // 2 don dung v2; b2 KHONG bi huy
+            ResetOffers();int none=pos.ThanhToanPOS(nv,Quote(p,1),100,Guid.NewGuid());                                                                                                      // don khong voucher
+            Eq(3,Used(v1));Eq(2,Used(v2));Eq(stock0-6,Stock(p));
+            string ids=$"{a1},{a2},{b1},{none}";
+            DbHelper.ExecuteNonQuery($"UPDATE HoaDon SET TrangThai=N'Đã hủy',LyDoHuy=N'huy hang loat' WHERE MaHD IN ({ids})");
+            Eq(1,Used(v1));Eq(1,Used(v2));Eq(stock0-2,Stock(p));                                                // chi hoan dung so don bi huy, don con lai van giu luot
+            DbHelper.ExecuteNonQuery($"UPDATE HoaDon SET TrangThai=N'Đã hủy' WHERE MaHD IN ({ids})");           // lan 2 (cung nhom don): khong doi gi, khong hoan lan hai
+            Eq(1,Used(v1));Eq(1,Used(v2));Eq(stock0-2,Stock(p));Eq(0,Count("SELECT COUNT(*) FROM KM_TheoVoucher WHERE DaDung<0"));
+            Eq(a3,Count("SELECT MaHD FROM HoaDon_Voucher WHERE MaHD=@id",new SqlParameter("@id",a3)));Eq(b2,Count("SELECT MaHD FROM HoaDon_Voucher WHERE MaHD=@id",new SqlParameter("@id",b2)));
+        });
+
+        Test("L05 LOG-03 upgrade: old develop trigger (stock only) + migration 14 alone fixes an existing database; rerun is safe",()=>
+        {
+            ResetOffers();int p=Product(100,30);string vc=Ma("UP");Offer("VOUCHER",10,code:vc,uses:5);
+            string db=new SqlConnectionStringBuilder(DbHelper.ConnectionString).InitialCatalog;
+            void Migration14()=>Batches(File.ReadAllText(Path.Combine(root,"database","14_HoanLuotVoucher.sql")).Replace("USE BadmintonShop;",$"USE [{db}];",StringComparison.Ordinal));
+            try
+            {
+                DbHelper.ExecuteNonQuery(OldTrigger);                                                           // CSDL cu: trigger chi hoan kho
+                int stock0=Stock(p);
+                int old1=pos.ThanhToanPOS(nv,Quote(p,1,vc),100,Guid.NewGuid());Eq(1,Used(vc));
+                DbHelper.ExecuteNonQuery("UPDATE HoaDon SET TrangThai=N'Đã hủy',LyDoHuy=N'cu' WHERE MaHD=@id",new SqlParameter("@id",old1));
+                Eq(stock0,Stock(p));Eq(1,Used(vc));                                                              // chung minh loi cu: kho ve nhung luot voucher mat
+                Migration14();Migration14();                                                                      // chay migration 14 hai lan
+                int next=pos.ThanhToanPOS(nv,Quote(p,1,vc),100,Guid.NewGuid());Eq(2,Used(vc));
+                DbHelper.ExecuteNonQuery("UPDATE HoaDon SET TrangThai=N'Đã hủy',LyDoHuy=N'moi' WHERE MaHD=@id",new SqlParameter("@id",next));
+                Eq(1,Used(vc));Eq(stock0,Stock(p));                                                              // don huy sau migration da hoan luot
+                DbHelper.ExecuteNonQuery("UPDATE HoaDon SET TrangThai=N'Đã hủy' WHERE MaHD=@id",new SqlParameter("@id",next));Eq(1,Used(vc));
+            }
+            finally { Migration14(); }                                                                           // luon dua CSDL test ve trigger moi
+            True(Count("SELECT COUNT(*) FROM sys.sql_modules WHERE object_id=OBJECT_ID(N'dbo.trg_HoaDon_CapNhat') AND definition LIKE N'%KM_TheoVoucher%'")==1);
         });
     }
+    // Ban trigger trg_HoaDon_CapNhat CU (develop truoc LOG-03, chi hoan kho) - dung cho ca test nang cap migration 14.
+    private const string OldTrigger = """
+CREATE OR ALTER TRIGGER trg_HoaDon_CapNhat ON HoaDon
+AFTER UPDATE AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF UPDATE(TrangThai)
+    BEGIN
+        IF EXISTS (SELECT 1 FROM inserted i JOIN deleted d ON d.MaHD = i.MaHD
+                   WHERE d.TrangThai = N'Đã hủy' AND i.TrangThai <> N'Đã hủy')
+        BEGIN
+            RAISERROR (N'Khong the mo lai don hang da huy.', 16, 1);
+            ROLLBACK TRANSACTION;
+            RETURN;
+        END
+
+        -- Don vua chuyen sang "Đã hủy": cong lai ton kho
+        UPDATE sp SET sp.SoLuongTon = sp.SoLuongTon + x.SL
+        FROM SanPham sp
+        JOIN (SELECT ct.MaSP, SUM(ct.SoLuong) AS SL
+              FROM ChiTietHoaDon ct
+              JOIN inserted i ON i.MaHD = ct.MaHD
+              JOIN deleted  d ON d.MaHD = i.MaHD
+              WHERE i.TrangThai = N'Đã hủy' AND d.TrangThai <> N'Đã hủy'
+              GROUP BY ct.MaSP) x ON x.MaSP = sp.MaSP;
+    END
+
+    IF UPDATE(TienGiamGia)
+    BEGIN
+        UPDATE hd SET hd.TongTien =
+            CASE WHEN ISNULL(x.Tong, 0) - hd.TienGiamGia < 0 THEN 0
+                 ELSE ISNULL(x.Tong, 0) - hd.TienGiamGia END
+        FROM HoaDon hd
+        LEFT JOIN (SELECT MaHD, SUM(ThanhTien) AS Tong FROM ChiTietHoaDon GROUP BY MaHD) x
+               ON x.MaHD = hd.MaHD
+        WHERE hd.MaHD IN (SELECT MaHD FROM inserted);
+    END
+END;
+""";
 }
