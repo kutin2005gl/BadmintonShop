@@ -28,6 +28,11 @@ internal static partial class Program
                 Eq(ra,KiemTraDuLieu.ChuanHoaSdtDiDong(vao));
             Eq(KiemTraDuLieu.ChuanHoaSdtDiDong("+84912345678"),KhachHangRepository.ChuanHoaSDT("0912 345 678"));
         });
+        Test("U35 SE-04 tra cuu don cu: SDT khong chuan van tra theo day chu so, qua ngan thi null",()=>
+        {
+            Eq("0912345678",KhachHangRepository.ChuanHoaSdtTraCuu("+84 912 345 678"));Eq("0212345678",KhachHangRepository.ChuanHoaSdtTraCuu("(021) 234-5678"));
+            Eq("01234567890",KhachHangRepository.ChuanHoaSdtTraCuu("0123 456 7890"));True(KhachHangRepository.ChuanHoaSdtTraCuu("123")==null);True(KhachHangRepository.ChuanHoaSdtTraCuu("")==null);
+        });
         Test("U31 SE-04 attribute [SoDienThoaiVN]: de trong hop le, sai dinh dang bao tieng Viet",()=>
         {
             var a=new SoDienThoaiVNAttribute();
@@ -84,8 +89,8 @@ internal static partial class Program
         app.UseStatusCodePagesWithReExecute("/Home/TrangLoi","?ma={0}");
         app.UseRouting();app.UseSession();app.UseAuthentication();app.UseAuthorization();
         app.MapGet("/__test/login",async (HttpContext http)=>await http.DangNhapKhachHangAsync(new KhachHangRepository().LayTheoMa(a)!));
-        app.MapGet("/__test/cart",(HttpContext http)=> { http.Session.LuuGio([new DongGioLuu(product,2)]);http.Session.LuuVoucher(http.Request.Query["v"].FirstOrDefault());return "ready"; });
-        app.MapGet("/__test/state",(HttpContext http)=>$"{http.Session.DemSoLuong()}|{http.Session.LayVoucher()}");
+        app.MapGet("/__test/cart",(HttpContext http)=> { http.Session.LuuGio([new DongGioLuu(product,2)]);http.Session.LuuVoucher(http.Request.Query["v"].FirstOrDefault());http.Session.SetInt32("TraCuu.SoLanSai",3);return "ready"; });
+        app.MapGet("/__test/state",(HttpContext http)=>$"{http.Session.DemSoLuong()}|{http.Session.LayVoucher()}|{http.Session.GetInt32("TraCuu.SoLanSai")}");
         app.MapControllerRoute("default","{controller=Home}/{action=Index}/{id?}");
         await app.StartAsync();
         try
@@ -99,18 +104,19 @@ internal static partial class Program
                 Eq(HttpStatusCode.NotFound,r.StatusCode);True(html.Contains("Không tìm thấy")&&html.Contains("<footer")&&html.Contains("Về trang chủ"));
             }
             True(File.ReadAllText(Path.Combine(root,"BadmintonShop.Web/Program.cs")).Contains("UseStatusCodePagesWithReExecute(\"/Home/TrangLoi\""));
+            Eq(HttpStatusCode.NotFound,(await http.GetAsync("/Home/TrangLoi")).StatusCode);      // vao thang khong co ma -> 404 that
             // WEB-05: voucher sai thi o nhap van con, dien san ma vua nhap
             await http.GetAsync("/__test/cart?v=SAIMA123");
             var gio=await GetHtml(http,"/GioHang");
             gio=WebUtility.HtmlDecode(gio);True(Regex.IsMatch(gio,"name=\"maVoucher\"[^>]*value=\"SAIMA123\""));True(gio.Contains("alert-err"));
             // WEB-01 (mobile menu co Dang xuat) + LOG-07 (dang xuat xoa gio + voucher)
             await http.GetAsync("/__test/login");await http.GetAsync("/__test/cart?v=HTTP20");
-            Eq("2|HTTP20",await http.GetStringAsync("/__test/state"));
+            Eq("2|HTTP20|3",await http.GetStringAsync("/__test/state"));
             var trang=await GetHtml(http,"/SanPham");
             trang=WebUtility.HtmlDecode(trang);var mobile=trang[trang.IndexOf("id=\"menu-mobile\"",StringComparison.Ordinal)..];mobile=mobile[..mobile.IndexOf("</nav>",StringComparison.Ordinal)];
             True(mobile.Contains("/TaiKhoan/DangXuat")&&mobile.Contains("Đổi mật khẩu"));Eq(1,Regex.Matches(mobile,"Đơn hàng của tôi").Count);
             var dx=await http.PostAsync("/TaiKhoan/DangXuat",new FormUrlEncodedContent(new Dictionary<string,string>{["__RequestVerificationToken"]=Token(trang)}));
-            Eq(HttpStatusCode.Redirect,dx.StatusCode);Eq("0|",await http.GetStringAsync("/__test/state"));
+            Eq(HttpStatusCode.Redirect,dx.StatusCode);Eq("0||3",await http.GetStringAsync("/__test/state"));   // gio + voucher mat, bo dem khoa tra cuu OTP con
             // SE-04/LOG-05/LOG-11: ho so
             await http.GetAsync("/__test/login");
             async Task<string> LuuHoSo(string sdt,string diaChi="Dia chi")
@@ -122,7 +128,8 @@ internal static partial class Program
             string Sdt(int ma)=>Convert.ToString(DbHelper.ExecuteScalar("SELECT SDT FROM KhachHang WHERE MaKH=@m",new Microsoft.Data.SqlClient.SqlParameter("@m",ma)))??"";
             var h=await LuuHoSo("+84 399-000-333");Eq("0399000333",Sdt(a));
             h=await LuuHoSo("123");True(h.Contains("Số điện thoại không hợp lệ"));Eq("0399000333",Sdt(a));
-            h=await LuuHoSo("0399.000.222");True(h.Contains("đã được tài khoản khác"));Eq("0399000333",Sdt(a));Eq("0399000222",Sdt(b));
+            DbHelper.ExecuteNonQuery("UPDATE KhachHang SET SDT=N'(0399) 000-222' WHERE MaKH=@m",new Microsoft.Data.SqlClient.SqlParameter("@m",b));   // SDT cu luu co ngoac
+            h=await LuuHoSo("0399.000.222");True(h.Contains("đã được tài khoản khác"));Eq("0399000333",Sdt(a));Eq("(0399) 000-222",Sdt(b));
             h=await LuuHoSo("0399000333",new string('x',256));True(h.Contains("Địa chỉ tối đa 255")&&!h.Contains("The field"));
             h=await LuuHoSo("");Eq("",Sdt(a));
         }
