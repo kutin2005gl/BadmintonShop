@@ -32,7 +32,7 @@ Hóa đơn POS: MaKH=NULL, MaNV=phiên, LoaiBan=`Tại quầy`, HinhThucTT=`Ti�
 
 Giảm theo SP là phần trăm `ChiTietHoaDon.GiamGia`; `ThanhTien` là cột tính. Giảm cấp hóa đơn/voucher ghi `HoaDon.TienGiamGia`, `MaCTKM`; `TongTien` do trigger tính. Không tự tính lại rồi trừ lần hai.
 
-`TinhKhuyenMaiService` và `GioHangService` SV3 đã được dùng chung Web/POS. Sản phẩm giảm trước; cấp hóa đơn chọn một giữa bậc hóa đơn và voucher, bằng tiền ưu tiên voucher theo quy tắc SV3. `KhuyenMaiRepository` hỗ trợ connection/transaction có sẵn. Khi lưu, hai luồng khóa sản phẩm tăng dần, đọc lại giá/khuyến mãi/lượt dùng trong Serializable, so báo giá đã xác nhận rồi mới tăng lượt và ghi đơn. Tổng và tồn vẫn do trigger.
+`TinhKhuyenMaiService` và `GioHangService` SV3 đã được dùng chung Web/POS. Sản phẩm giảm trước; cấp hóa đơn chọn một giữa bậc hóa đơn và voucher, bằng tiền chọn giảm theo hóa đơn, voucher không bị trừ lượt. `KhuyenMaiRepository` hỗ trợ connection/transaction có sẵn. Khi lưu, hai luồng khóa sản phẩm tăng dần, đọc lại giá/khuyến mãi/lượt dùng trong Serializable, so báo giá đã xác nhận rồi mới tăng lượt và ghi đơn. Tổng và tồn vẫn do trigger.
 
 POS thêm migration riêng `06_SV4_POS_Request.sql` (sau 04), cột nullable `DauVanTayPOS VARCHAR(64)` lưu SHA-256 của yêu cầu xác nhận. Giữ token và báo giá khi chưa rõ kết quả; retry token thành công đọc lại hóa đơn cũ trước khi tính giá hiện tại, không trừ voucher/tồn lần nữa. Khóa `sp_getapplock` theo token tránh khoảng khóa trên index token gây deadlock với Web. Chưa tự chạy migration trên CSDL cửa hàng.
 

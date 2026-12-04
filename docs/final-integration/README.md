@@ -22,7 +22,7 @@ Không có AGENTS.md trong repo/các thư mục cha áp dụng. Đã đọc phâ
 
 ## Thiết kế thanh toán được giữ và kiểm lại
 
-Một GioHangService/TinhKhuyenMaiService: SP giảm trước; chọn bậc hóa đơn có ngưỡng cao nhất đạt được, so với voucher bằng số tiền giảm; chỉ chọn một ưu đãi cấp đơn, hòa ưu tiên voucher. Làm tròn dòng một lần theo DECIMAL(18,0), AwayFromZero; không nhân giá đơn vị đã làm tròn.
+Một GioHangService/TinhKhuyenMaiService: SP giảm trước; chọn bậc hóa đơn đã đạt có % giảm nhiều nhất (bằng % thì ngưỡng cao hơn), so với voucher bằng số tiền giảm; chỉ chọn một ưu đãi cấp đơn, hòa chọn giảm theo hóa đơn (voucher không bị trừ lượt). Làm tròn dòng một lần theo DECIMAL(18,0), AwayFromZero; không nhân giá đơn vị đã làm tròn.
 
 Serializable transaction đọc lại giá/trạng thái/tồn/khuyến mãi, khóa SP theo mã tăng dần, so báo giá xác nhận. Ghi GiamGia % vào chi tiết; MaCTKM/TienGiamGia cấp đơn vào header; trigger duy nhất trừ/hoàn tồn và tính tổng. Lượt voucher tăng có điều kiện trong cùng transaction, rollback toàn bộ khi header/dòng hai lỗi.
 

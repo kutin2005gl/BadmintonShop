@@ -348,7 +348,7 @@ public class FrmPOS : Form, IUnsavedWork
             gio.ResetBindings();
         }
         finally { binding=false; }
-        var text=result.LoiVoucher??(result.MaVoucher!=null?$"Đã áp dụng {result.MaVoucher}":result.VoucherYeuCau!=null?"Mã hợp lệ nhưng đang áp dụng giảm theo ngưỡng vì có lợi hơn; mã không bị trừ lượt.":"Đã tự áp giảm giá sản phẩm · ưu đãi tốt nhất");
+        var text=result.LoiVoucher??(result.MaVoucher!=null?$"Đã áp dụng {result.MaVoucher}":result.VoucherYeuCau!=null?"Mã hợp lệ nhưng chưa được dùng: đang áp dụng giảm theo ngưỡng đơn hàng có lợi bằng hoặc hơn; mã không bị trừ lượt.":"Đã tự áp giảm giá sản phẩm · ưu đãi tốt nhất");
         if(result.CanhBao.Count>0)text+="\n"+string.Join(" ",result.CanhBao);
         DatThongBaoVoucher(text,result.LoiVoucher!=null);HienTong();
     }

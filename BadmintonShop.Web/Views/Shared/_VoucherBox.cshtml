@@ -13,7 +13,7 @@ else if (Model.MaVoucher != null)
 }
 else if (Model.VoucherHopLeNhungThua)
 {
-    <div class="alert-warn">Mã <strong>@Model.VoucherYeuCau</strong> hợp lệ nhưng chưa được dùng: đơn đang áp dụng giảm theo ngưỡng vì có lợi hơn. Mã không bị trừ lượt.</div>
+    <div class="alert-warn">Mã <strong>@Model.VoucherYeuCau</strong> hợp lệ nhưng chưa được dùng: đơn đang áp dụng giảm theo ngưỡng đơn hàng có lợi bằng hoặc hơn. Mã không bị trừ lượt.</div>
 }
 @if (Model.VoucherYeuCau != null)
 {

@@ -1008,7 +1008,7 @@ Web và POS cùng gọi `GioHangService` → `TinhKhuyenMaiService` → `KhuyenM
 1. Giá gốc × số lượng, chọn % giảm sản phẩm lớn nhất đang hiệu lực.
 2. Tính và làm tròn **mỗi dòng** về đồng, AwayFromZero, khớp cột tính SQL. Không lấy đơn giá đã làm tròn nhân số lượng.
 3. Tổng các dòng sau giảm sản phẩm là căn cứ chọn bậc hóa đơn cao nhất đủ điều kiện (quy tắc SV3 hiện có).
-4. So tiền giảm hóa đơn với voucher hợp lệ, chỉ chọn một. Bằng tiền ưu tiên voucher như SV3; voucher thua không tăng lượt.
+4. So tiền giảm hóa đơn với voucher hợp lệ, chỉ chọn một. Bằng tiền thì chọn giảm theo hóa đơn; voucher không được chọn không bị trừ lượt.
 5. Tổng thanh toán = tổng dòng sau giảm sản phẩm − giảm cấp hóa đơn. Không trừ giảm sản phẩm lần nữa.
 
 POS có ô voucher, Áp dụng/Bỏ mã, thông báo mã sai/hết hạn/hết lượt và ưu đãi hóa đơn tốt hơn mã. Hiển thị tiền trước giảm, giảm sản phẩm, giảm hóa đơn/voucher, tổng phải thu, khách đưa và thừa/thiếu. Thay giỏ hoặc mã đã áp dụng sẽ tính lại; sửa nội dung mã mà chưa bấm Áp dụng sẽ khóa thanh toán. Mã lỗi không bị âm thầm bỏ để thu một tổng tiền khác.
@@ -1048,7 +1048,7 @@ POS giữ token/báo giá khi lỗi chưa rõ kết quả; không tự tạo tok
 - Nhân viên hủy trước giao theo `QuyTacBanHang`, bắt buộc lý do. Web hiển thị được lý do nhân viên đã lưu.
 - Hai bên lấy chi tiết theo giá/% đã lưu; API controller Web truyền MaKH vào truy vấn chi tiết, ngoài kiểm tra sở hữu header.
 - Hủy đồng thời với xác nhận chỉ một thao tác thắng; trigger hoàn kho khi mới chuyển sang hủy nên không hoàn lại lần hai.
-- **Hoàn lượt voucher khi hủy chưa được nhóm chốt**: giữ hành vi SV3 hiện có là không giảm DaDung. Cần SV1/SV3 thống nhất riêng; không tự thay chính sách trong đợt này.
+- **Hoàn lượt voucher khi hủy (DB-03/LOG-03, migration 14)**: trigger `trg_HoaDon_CapNhat` giảm `KM_TheoVoucher.DaDung` theo `HoaDon_Voucher` khi đơn chuyển sang Đã hủy, cùng giao dịch với hoàn kho, đúng một lần; đơn đã hủy trước khi chạy migration không được hoàn tự động.
 
 #### 7.4.5. Hóa đơn và báo cáo
 
@@ -1078,7 +1078,7 @@ Bảng 7.3
 | P12 | Lỗi FK header sau tăng lượt: rollback lượt/đơn/tồn |
 | P13 | Trigger test cố ý lỗi dòng thứ hai: rollback cả chi tiết đầu/lượt/header/tồn |
 | P14 | Web đặt, Desktop xử lý, Web thấy trạng thái; sở hữu và giá lịch sử |
-| P15 | Khách hủy tranh nhân viên xác nhận; lý do, hoàn kho một lần, không hoàn voucher tự ý |
+| P15 | Khách hủy tranh nhân viên xác nhận; lý do, hoàn kho và lượt voucher đúng một lần |
 | P16/P19 | Web/POS tranh sản phẩm cuối; thêm tám vòng cạnh tranh để kiểm deadlock |
 | P17/F01 | SQL/chi tiết/header/phân bổ/bảng/Excel/PDF khớp; xuất cuối sau test |
 | P18 | Form POS thật áp/bỏ voucher, tổng 100−10−18=72, có ảnh; không bấm nút thu tiền UI |
@@ -1264,7 +1264,7 @@ Giao diện web thuộc SV2. Cơ chế xác thực dùng repository khách hàng
 
 - **Danh mục/Sản phẩm:** tìm/lọc, thêm/sửa, chọn ảnh, ngừng bán. Tồn 0 khi tạo; dùng Nhập hàng → Phiếu nhập của SV1 để tăng tồn, không sửa tồn trực tiếp. Cảnh báo hết = 0; sắp hết = 1–5.
 - **Đơn hàng:** lọc ngày/trạng thái/loại/mã hoặc thông tin khách. Chọn đơn để xem giá và giảm đã lưu; xác nhận → giao → hoàn thành. Nhân viên hủy trước giao phải nhập lý do. Đơn đã thay đổi cần tải lại. Xuất PDF từ đơn đã lưu.
-- **POS:** sản phẩm bên trái, giỏ bên phải. Chọn số lượng → Thêm vào giỏ; sửa/bỏ dòng trước thanh toán. Nhập voucher rồi Áp dụng hoặc Bỏ mã. Sau giảm SP, chọn bậc hóa đơn hoặc voucher giảm nhiều hơn; bằng nhau ưu tiên voucher; không cộng hai ưu đãi cấp hóa đơn. Voucher thua bậc hóa đơn không bị trừ lượt.
+- **POS:** sản phẩm bên trái, giỏ bên phải. Chọn số lượng → Thêm vào giỏ; sửa/bỏ dòng trước thanh toán. Nhập voucher rồi Áp dụng hoặc Bỏ mã. Sau giảm SP, chọn bậc hóa đơn hoặc voucher giảm nhiều hơn; bằng nhau chọn giảm theo hóa đơn (voucher không bị trừ lượt); không cộng hai ưu đãi cấp hóa đơn. Voucher thua bậc hóa đơn không bị trừ lượt.
 - **Thanh toán:** kiểm tiền hàng, giảm SP, giảm hóa đơn/voucher, tổng, tiền khách đưa và tiền thiếu/thừa. Nút khóa khi đang xử lý hoặc chưa đủ điều kiện. Giá/ưu đãi thay đổi: xem báo giá mới rồi xác nhận lại, không cần bỏ giỏ. Chỉ báo thành công sau transaction. Khi lỗi kết nối chưa rõ kết quả: giữ nguyên giỏ/tiền/voucher/token để retry hoặc tra Đơn hàng; không bấm Giỏ mới rồi bán lại ngay.
 - **Báo cáo:** chọn khoảng/loại bán → Xem báo cáo. Chỉ Hoàn thành tạo doanh thu và số lượng; trạng thái đếm cả đơn hủy. Phân kỳ theo NgayLap. Excel/PDF dùng đúng kết quả đang hiển thị; sửa bộ lọc chưa tải không làm đổi file. PDF hóa đơn dùng giá/giảm/tổng đã lưu.
 - **Điều hướng:** chuyển mục giữ giỏ và bản nháp. Đóng/đăng xuất cảnh báo dữ liệu chưa lưu và chặn khi có tác vụ chạy. ADMIN có mọi mục; QUANLY trừ nhân viên/tài khoản và sao lưu; NHANVIEN chỉ đơn hàng/POS (ngoài các mục phiên cá nhân).
@@ -1289,7 +1289,7 @@ TODO(SV3): Bổ sung hướng dẫn giỏ hàng, đặt hàng và khuyến mãi.
 
 ### 9.2. Phối hợp và hướng phát triển
 
-SV1 review migration, quyền và trigger trước triển khai; SV3 xác nhận quy tắc ưu đãi/hủy (hiện không hoàn lượt voucher khi hủy), email và idempotency web; SV2 hoàn thiện login/catalog/mount kho ảnh và kiểm thử chéo desktop. Không mở rộng trả hàng, thanh toán thật hoặc hóa đơn điện tử.
+SV1 review migration, quyền và trigger trước triển khai; SV3 xác nhận quy tắc ưu đãi/hủy (hủy đơn hoàn lượt voucher, migration 14), email và idempotency web; SV2 hoàn thiện login/catalog/mount kho ảnh và kiểm thử chéo desktop. Không mở rộng trả hàng, thanh toán thật hoặc hóa đơn điện tử.
 
 Doanh thu hiện phân kỳ theo NgayLap của đơn đang Hoàn thành; chưa có ngày hoàn thành và snapshot tên/danh mục. Ảnh dùng filesystem chung, chưa có object storage/dọn ảnh mồ côi. Query chạy nền trên desktop nhưng chưa benchmark dữ liệu lớn; Serializable có thể chặn ghi. Đây là giới hạn đồ án, không tuyên bố sẵn sàng vận hành thương mại.
 
@@ -1500,7 +1500,7 @@ ADMIN dùng toàn bộ chức năng. QUANLY dùng sản phẩm, danh mục, đơ
 
 - Tiền điều kiện: quyền DonHangPOS, MaNV hợp lệ, migration 04/06 và trigger bật; token có unique filtered index khác NULL. POS từ chối sẵn sàng khi thiếu cột/index.
 - Bố cục sản phẩm trái/giỏ phải; thêm/sửa lượng/bỏ dòng, voucher Áp dụng/Bỏ mã. Hiển thị giá, giảm % và thành tiền dòng, tiền trước giảm, giảm SP, giảm cấp hóa đơn/voucher, phải trả, tiền khách và thiếu/thừa.
-- Dùng GioHangService/TinhKhuyenMaiService, không có bộ tính riêng của desktop. SP chọn % cao nhất còn hiệu lực; hóa đơn lấy bậc có ngưỡng cao nhất đạt được; so với voucher, chỉ dùng một ưu đãi cấp đơn có tiền giảm cao hơn, bằng nhau chọn voucher. Giảm SP cộng với một giảm cấp đơn; voucher không được chọn không tăng lượt.
+- Dùng GioHangService/TinhKhuyenMaiService, không có bộ tính riêng của desktop. SP chọn % cao nhất còn hiệu lực; hóa đơn lấy bậc đã đạt có % giảm nhiều nhất (bằng % thì lấy ngưỡng cao hơn); so với voucher, chỉ dùng một ưu đãi cấp đơn có tiền giảm cao hơn, bằng nhau chọn giảm theo hóa đơn. Giảm SP cộng với một giảm cấp đơn; voucher không được chọn không tăng lượt.
 - Làm tròn AwayFromZero một lần mỗi dòng như DECIMAL(18,0), rồi làm tròn giảm cấp đơn; không nhân giá đơn vị đã làm tròn để tính dòng.
 - Voucher sai, chưa mở, hết hạn, hết lượt hoặc tắt có thông báo riêng; không âm thầm bỏ mã để tạo đơn. Mã tối đa 30 ký tự, trim/uppercase.
 - Serializable transaction khóa sản phẩm tăng dần, tính lại giá/trạng thái/tồn/ưu đãi và so toàn bộ báo giá đã xác nhận. Thay đổi giá hoặc ưu đãi trả báo giá mới, chưa thu tiền/lưu; UI giữ giỏ và yêu cầu xác nhận lại.

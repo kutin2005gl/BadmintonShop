@@ -54,7 +54,8 @@ public class KhuyenMaiRepository
         return kq;
     }
 
-    // TV3: bac giam theo hoa don cao nhat dat duoc (TongTienToiThieu lon nhat <= tongTienHang), khong co tra ve null
+    // TV1: chon bac giam hoa don CO LOI NHAT cho khach trong cac bac da dat (TongTienToiThieu <= tongTienHang): % giam lon nhat truoc,
+    // bang % thi lay bac nguong cao hon; khong co tra ve null. (Bang bac chi co %, khong co tran tien giam nen cung tong tien thi % cao hon luon giam nhieu hon.)
     public KMTheoHD? LayBacHoaDon(decimal tongTienHang, DateTime ngay)
     {
         const string sql = @"SELECT TOP 1 h.MaCTKM, h.TongTienToiThieu, h.PhanTramGG
@@ -62,7 +63,7 @@ public class KhuyenMaiRepository
                              WHERE k.TrangThai = 1
                                AND @ngay BETWEEN k.NgayBatDau AND k.NgayKetThuc
                                AND h.TongTienToiThieu <= @tong
-                             ORDER BY h.TongTienToiThieu DESC, h.PhanTramGG DESC, h.MaCTKM";
+                             ORDER BY h.PhanTramGG DESC, h.TongTienToiThieu DESC, h.MaCTKM";
         var dt = Query(sql,
             new SqlParameter("@tong", tongTienHang),
             new SqlParameter("@ngay", SqlDbType.Date) { Value = ngay.Date });
