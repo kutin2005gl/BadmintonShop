@@ -88,6 +88,7 @@ public class TaiKhoanController : Controller
         return RedirectToAction("Index", "Home");
     }
 
+    // TV1: đăng xuất khách hàng và xóa giỏ hàng + voucher trong Session (giữ các khóa chống dò khác)
     // POST: /TaiKhoan/DangXuat
     [HttpPost]
     [Authorize]
@@ -95,8 +96,8 @@ public class TaiKhoanController : Controller
     public async Task<IActionResult> DangXuat()
     {
         await HttpContext.DangXuatKhachHangAsync();
-        // LOG-07: máy dùng chung — xóa giỏ hàng, voucher và mọi dữ liệu phiên của người trước
-        HttpContext.Session.Clear();
+        // LOG-07: máy dùng chung — chỉ xóa giỏ hàng + voucher (KHÔNG Clear cả phiên: giữ bộ đếm khóa tra cứu OTP chống dò)
+        HttpContext.Session.XoaGio();
         return RedirectToAction("Index", "Home");
     }
 
