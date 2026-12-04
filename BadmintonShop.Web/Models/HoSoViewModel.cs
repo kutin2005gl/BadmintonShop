@@ -13,12 +13,12 @@ public class HoSoViewModel
     [Display(Name = "Email")]
     public string Email { get; set; } = string.Empty;
 
-    [Phone(ErrorMessage = "Số điện thoại không hợp lệ")]
-    [StringLength(15)]
+    [SoDienThoaiVN]
+    [StringLength(20, ErrorMessage = "Số điện thoại tối đa 20 ký tự")]
     [Display(Name = "Số điện thoại")]
     public string? SDT { get; set; }
 
-    [StringLength(255)]
+    [StringLength(255, ErrorMessage = "Địa chỉ tối đa 255 ký tự")]
     [Display(Name = "Địa chỉ")]
     public string? DiaChi { get; set; }
 }
