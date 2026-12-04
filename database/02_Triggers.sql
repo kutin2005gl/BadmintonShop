@@ -51,8 +51,8 @@ BEGIN
 END;
 GO
 
--- 3) Hoa don: huy don thi tra hang ve kho; khong cho "mo lai" don da huy;
---    doi TienGiamGia thi tinh lai TongTien.
+-- 3) Hoa don: huy don thi tra hang ve kho va hoan luot voucher (HoaDon_Voucher -> KM_TheoVoucher.DaDung);
+--    khong cho "mo lai" don da huy; doi TienGiamGia thi tinh lai TongTien.
 CREATE OR ALTER TRIGGER trg_HoaDon_CapNhat ON HoaDon
 AFTER UPDATE AS
 BEGIN
@@ -77,6 +77,18 @@ BEGIN
               JOIN deleted  d ON d.MaHD = i.MaHD
               WHERE i.TrangThai = N'Đã hủy' AND d.TrangThai <> N'Đã hủy'
               GROUP BY ct.MaSP) x ON x.MaSP = sp.MaSP;
+
+        -- Don vua chuyen sang "Đã hủy": hoan lai luot voucher da tru luc dat (cung giao dich voi hoan kho).
+        -- Chi tinh don CHUYEN trang thai (d <> 'Đã hủy' -> i = 'Đã hủy') nen cap nhat lai don da huy khong hoan lan 2;
+        -- GROUP BY de UPDATE nhieu don cung ma voucher chi tac dong 1 dong; khong de DaDung < 0.
+        UPDATE v SET v.DaDung = CASE WHEN v.DaDung - x.SL < 0 THEN 0 ELSE v.DaDung - x.SL END
+        FROM KM_TheoVoucher v
+        JOIN (SELECT hv.MaVoucher, COUNT(*) AS SL
+              FROM HoaDon_Voucher hv
+              JOIN inserted i ON i.MaHD = hv.MaHD
+              JOIN deleted  d ON d.MaHD = i.MaHD
+              WHERE i.TrangThai = N'Đã hủy' AND d.TrangThai <> N'Đã hủy'
+              GROUP BY hv.MaVoucher) x ON x.MaVoucher = v.MaVoucher;
     END
 
     IF UPDATE(TienGiamGia)
