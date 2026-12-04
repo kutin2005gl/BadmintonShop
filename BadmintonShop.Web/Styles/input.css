@@ -59,7 +59,7 @@
   /* TV1: o tim kiem mo rong tren header. Duoi xl: phu len thanh header, lo dan tu phai sang trai.
      Tu xl: rong dan ra, menu giua tu nhuong cho (khong de len nhau). */
   .tim         { @apply flex items-center justify-end; }
-  .tim-nut     { @apply text-black transition-colors hover:text-primary; }
+  .tim-nut     { @apply flex h-11 w-11 items-center justify-center text-black transition-colors hover:text-primary; }   /* vung cham >= 44px */
   .tim-form {
     @apply invisible absolute inset-x-2 top-4 z-20 flex h-12 items-center gap-3 rounded-full border border-black bg-white pl-4 pr-1;
     clip-path: inset(0 0 0 100% round 999px);
@@ -91,9 +91,9 @@
     header:has(.tim[data-mo="co"]) nav { visibility: hidden; }   /* menu nhuong cho, khong bi che nua chung */
   }
   @media (min-width: 1280px) {
-    .tim       { position: relative; width: 1.375rem; height: 3rem; transition: width .35s cubic-bezier(.22,1,.36,1); }
+    .tim       { position: relative; width: 2.75rem; height: 3rem; transition: width .35s cubic-bezier(.22,1,.36,1); }
     .tim[data-mo="co"] { width: 27rem; }
-    .tim-nut   { position: absolute; right: 0; top: .8125rem; transition: opacity .15s, visibility 0s; }
+    .tim-nut   { position: absolute; right: 0; top: .125rem; transition: opacity .15s, visibility 0s; }
     .tim[data-mo="co"] .tim-nut { visibility: hidden; opacity: 0; }
     .tim-form {
       left: 0; right: 0; top: 0; width: auto; overflow: hidden; clip-path: none; opacity: 0;
@@ -108,6 +108,9 @@
   @media (prefers-reduced-motion: reduce) {
     .tim, .tim-nut, .tim-form, .tim-bang, .tim[data-mo] .tim-form, .tim[data-mo] .tim-bang { transition: none; }
   }
+
+  /* WEB-04: ngan keo gio dong thi an han (kem bong do), mo thi hien ngay; dong thi tre an cho het hieu ung truot */
+  #gio-drawer.translate-x-full { visibility: hidden; transition: transform .3s, visibility 0s .3s; }
 
   /* TV1: trang dat hang */
   .dh-the      { @apply min-w-0 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6; }

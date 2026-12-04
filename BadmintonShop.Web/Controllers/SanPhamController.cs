@@ -16,9 +16,14 @@ public class SanPhamController : Controller
     // Repository lấy danh mục từ SQL Server
     private readonly DanhMucRepository _danhMucRepository = new();
     private readonly DanhGiaRepository _danhGiaRepository = new();
-    // Giá khách thực sự thấy trên thẻ sản phẩm (đã trừ khuyến mãi nếu có)
+    // TV1: giá khách thực sự thấy trên thẻ sản phẩm (đã trừ khuyến mãi nếu có), dùng cho cả lọc lẫn sắp xếp theo giá
     private static decimal GiaHienThi(BadmintonShop.Core.Models.SanPham sp)
         => KhuyenMaiHienThi.GiaSauGiam(sp.DonGiaBan, KhuyenMaiHienThi.LayPhanTram(sp.MaSP));
+
+    // TV1: sắp xếp theo giá khách thực trả (đã trừ KM sản phẩm), cùng giá thì theo mã SP (WEB-03/SE-10)
+    public static List<BadmintonShop.Core.Models.SanPham> SapXepTheoGia(
+        IEnumerable<BadmintonShop.Core.Models.SanPham> ds, Func<BadmintonShop.Core.Models.SanPham, decimal> gia, bool giamDan)
+        => (giamDan ? ds.OrderByDescending(gia) : ds.OrderBy(gia)).ThenBy(sp => sp.MaSP).ToList();
 
     // GET: /SanPham
     [HttpGet]
@@ -59,15 +64,9 @@ public class SanPhamController : Controller
         // 4. Sắp xếp sản phẩm
         danhSach = sapXep switch
         {
-            "gia-tang" => danhSach
-                .OrderBy(sp => sp.DonGiaBan)
-                .ThenBy(sp => sp.MaSP)
-                .ToList(),
+            "gia-tang" => SapXepTheoGia(danhSach, GiaHienThi, false),
 
-            "gia-giam" => danhSach
-                .OrderByDescending(sp => sp.DonGiaBan)
-                .ThenBy(sp => sp.MaSP)
-                .ToList(),
+            "gia-giam" => SapXepTheoGia(danhSach, GiaHienThi, true),
 
             "ten-z-a" => danhSach
                 .OrderByDescending(sp => sp.TenSP)

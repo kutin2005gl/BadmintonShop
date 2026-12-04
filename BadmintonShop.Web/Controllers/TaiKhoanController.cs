@@ -88,6 +88,7 @@ public class TaiKhoanController : Controller
         return RedirectToAction("Index", "Home");
     }
 
+    // TV1: đăng xuất khách hàng và xóa giỏ hàng + voucher trong Session (giữ các khóa chống dò khác)
     // POST: /TaiKhoan/DangXuat
     [HttpPost]
     [Authorize]
@@ -95,6 +96,8 @@ public class TaiKhoanController : Controller
     public async Task<IActionResult> DangXuat()
     {
         await HttpContext.DangXuatKhachHangAsync();
+        // LOG-07: máy dùng chung — chỉ xóa giỏ hàng + voucher (KHÔNG Clear cả phiên: giữ bộ đếm khóa tra cứu OTP chống dò)
+        HttpContext.Session.XoaGio();
         return RedirectToAction("Index", "Home");
     }
 
@@ -161,7 +164,8 @@ public class TaiKhoanController : Controller
             HoTen = model.HoTen,
             Email = model.Email,
             // TV1: luu SDT dang chuan 0xxxxxxxxx de khop voi khach vang lai / tra cuu don
-            SDT = KhachHangRepository.ChuanHoaSDT(model.SDT) ?? model.SDT,
+            // SDT đã qua [SoDienThoaiVN] nên chuẩn hóa không thể thất bại; để trống thì lưu null
+            SDT = KhachHangRepository.ChuanHoaSDT(model.SDT),
             DiaChi = model.DiaChi
         };
 
@@ -367,6 +371,15 @@ public class TaiKhoanController : Controller
 
         if (!ModelState.IsValid)
             return View(model);
+
+        // SE-04/LOG-05: lưu SDT dạng chuẩn 0xxxxxxxxx (rỗng thì null) và không cho trùng SDT của khách khác
+        var sdtChuan = KhachHangRepository.ChuanHoaSDT(model.SDT);
+        if (sdtChuan != null && _khachHangRepository.SdtThuocKhachKhac(sdtChuan, maKH.Value))
+        {
+            ModelState.AddModelError(nameof(model.SDT), "Số điện thoại này đã được tài khoản khác sử dụng.");
+            return View(model);
+        }
+        model.SDT = sdtChuan;
 
         var thanhCong = _khachHangRepository.CapNhatHoSo(
             maKH.Value,

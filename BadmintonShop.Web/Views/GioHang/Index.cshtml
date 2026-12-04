@@ -54,12 +54,12 @@ else
                         <div class="flex items-center border border-black">
                             <form asp-action="CapNhat" method="post">
                                 <input type="hidden" name="maSP" value="@d.MaSP" /><input type="hidden" name="soLuong" value="@(d.SoLuong - 1)" />
-                                <button type="submit" class="w-9 h-9 hover:bg-gray-100 font-bold" aria-label="Giảm">&minus;</button>
+                                <button type="submit" class="w-10 h-10 hover:bg-gray-100 font-bold" aria-label="Giảm">&minus;</button>
                             </form>
                             <span class="w-12 text-center font-bold">@d.SoLuong</span>
                             <form asp-action="CapNhat" method="post">
                                 <input type="hidden" name="maSP" value="@d.MaSP" /><input type="hidden" name="soLuong" value="@(d.SoLuong + 1)" />
-                                <button type="submit" class="w-9 h-9 hover:bg-gray-100 font-bold" aria-label="Tăng">+</button>
+                                <button type="submit" class="w-10 h-10 hover:bg-gray-100 font-bold" aria-label="Tăng">+</button>
                             </form>
                         </div>
                     </div>
@@ -72,7 +72,7 @@ else
                     <div class="col-span-1 flex md:justify-end">
                         <form asp-action="Xoa" method="post">
                             <input type="hidden" name="maSP" value="@d.MaSP" />
-                            <button type="submit" class="text-gray-400 hover:text-red-500 transition-colors text-xs uppercase font-bold">Xóa</button>
+                            <button type="submit" class="flex min-h-[44px] min-w-[44px] items-center justify-center text-gray-500 hover:text-red-500 transition-colors text-xs uppercase font-bold">Xóa</button>
                         </form>
                     </div>
                 </div>

@@ -1,0 +1,17 @@
+@{
+    var ma = (int)(ViewData["MaLoi"] ?? 404);
+    var khongTim = ma == 404;
+    ViewData["Title"] = khongTim ? "Không tìm thấy trang" : "Đã xảy ra lỗi";
+}
+
+<div class="container mx-auto px-4 py-20 text-center">
+    <p class="text-7xl font-extrabold tracking-tight text-gray-200 mb-4">@ma</p>
+    <h1 class="text-3xl md:text-4xl font-extrabold uppercase tracking-tight mb-4">@(khongTim ? "Không tìm thấy trang" : "Không thể hiển thị trang")</h1>
+    <p class="text-gray-500 mb-8 max-w-md mx-auto">
+        @(khongTim ? "Trang hoặc sản phẩm bạn tìm không tồn tại, đã ngừng bán hoặc đường dẫn bị sai." : "Yêu cầu của bạn chưa được xử lý. Vui lòng thử lại hoặc quay về trang chủ.")
+    </p>
+    <div class="flex flex-col sm:flex-row gap-3 justify-center">
+        <a asp-controller="Home" asp-action="Index" class="btn-dark">Về trang chủ</a>
+        <a asp-controller="SanPham" asp-action="Index" class="btn-outline">Xem sản phẩm</a>
+    </div>
+</div>

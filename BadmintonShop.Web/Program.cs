@@ -21,7 +21,7 @@ BadmintonShop.Core.Services.EmailService.CauHinh =
     builder.Configuration.GetSection("Email").Get<BadmintonShop.Core.Services.EmailCauHinh>() ?? new();
 
 // Add services to the container.
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(o => ThongBaoMvcTiengViet.Ap(o.ModelBindingMessageProvider));
 
 // Xác thực khách hàng
 builder.Services.AddXacThucKhachHang();
@@ -45,6 +45,9 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
 }
+
+// WEB-02: 404/403... không có nội dung thì chạy lại vào trang thân thiện có layout (giữ nguyên mã trạng thái)
+app.UseStatusCodePagesWithReExecute("/Home/TrangLoi", "?ma={0}");
 
 app.UseHttpsRedirection();
 

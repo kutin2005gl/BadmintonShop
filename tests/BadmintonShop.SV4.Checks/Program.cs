@@ -37,6 +37,7 @@ internal static partial class Program
         WindowsFormsSynchronizationContext.AutoInstall=false;
         Unit();
         PromotionFixUnit();
+        GiaoDienWebUnit();
         ReportProgressChecks();
         CacheChecks();
         AdvancedSearchChecks();
@@ -65,7 +66,7 @@ internal static partial class Program
         {
             int index=Array.IndexOf(args,"--server");
             if(index<0 || index+1>=args.Length)throw new ArgumentException("Integration yêu cầu --server <SQL Server>; luôn tạo CSDL test mới.");
-            try { TaoCsdlTest(args[index+1]);Integration();PromotionIntegration();MultiPromotionChecks();PromotionFixChecks();WebHttpChecks();Render();UiReadOnly(true);FinalIntegrationChecks();FinalReconciliation(); }
+            try { TaoCsdlTest(args[index+1]);Integration();PromotionIntegration();MultiPromotionChecks();PromotionFixChecks();WebHttpChecks();GiaoDienWebChecks();Render();UiReadOnly(true);FinalIntegrationChecks();FinalReconciliation(); }
             catch(Exception ex) { failed++;Ghi("FAIL SETUP: "+ex); }
         }
         Ghi($"RESULT: {passed} passed, {failed} failed. Output: {output}");
