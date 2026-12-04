@@ -39,7 +39,7 @@ public sealed class FrmNhapSanPhamExcel : Form
     });
     private async void Doc(string path)
     {
-        preview=null;save.Enabled=false;grid.DataSource=null;
+        preview=null;save.Enabled=false;grid.DataSource=null;status.Text="";
         await ShopTheme.Load(this,()=>NhapSanPhamExcel.Doc(path,categories!,existing!),result=>
         {
             preview=result;grid.DataSource=result.Bang;

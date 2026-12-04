@@ -163,9 +163,9 @@ public class FrmKhuyenMai : Form, IUnsavedWork, ITrangCoTieuDe
         ten = oTen;
         tuNgay = new DateTimePicker { Format = DateTimePickerFormat.Custom, CustomFormat = "dd/MM/yyyy", Font = chu, Dock = DockStyle.Fill, Margin = new Padding(0, 0, S(8), 0), AccessibleName = "Từ ngày" };
         denNgay = new DateTimePicker { Format = DateTimePickerFormat.Custom, CustomFormat = "dd/MM/yyyy", Font = chu, Dock = DockStyle.Fill, Margin = new Padding(S(8), 0, 0, 0), AccessibleName = "Đến ngày" };
-        bat = new CheckBox { Text = "Đang áp dụng", AutoSize = true, Checked = true, Font = chu, Margin = new Padding(0, S(8), 0, 0), BackColor = ShopTheme.Surface };
+        bat = new CheckBox { Text = "Đang áp dụng", AutoSize = true, Checked = true, Font = chu, Margin = new Padding(0, S(10), 0, S(10)), BackColor = ShopTheme.Surface };
 
-        var form = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2, BackColor = ShopTheme.Surface };
+        var form = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 2, BackColor = ShopTheme.Surface };
         form.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50)); form.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
         var nhanTen = LuoiTrang.NhanNhap("Tên chương trình");
         var khungTen = new ONhap(oTen) { Anchor = AnchorStyles.Left | AnchorStyles.Right };
@@ -197,13 +197,18 @@ public class FrmKhuyenMai : Form, IUnsavedWork, ITrangCoTieuDe
         var chan = new Panel { Dock = DockStyle.Bottom, Height = ShopTheme.CaoNut + S(22), Padding = new Padding(0, S(10), 0, 0), BackColor = ShopTheme.Surface };
         chan.Controls.Add(btnXoa); chan.Controls.Add(phaiNut);
 
-        // Thứ tự thêm: Fill trước, các Top sau (Top thêm sau nằm cao hơn).
-        the.Controls.Add(tabs);
-        the.Controls.Add(hangSinh);
-        the.Controls.Add(nhanChiTiet);
-        the.Controls.Add(nhomTab);
-        the.Controls.Add(form);
-        the.Controls.Add(dau);
+        // DSK-10: một bảng gốc xếp dọc các khối (hàng AutoSize, riêng hàng tab chiếm phần còn lại) thay cho nhiều control Dock=Top,
+        // nên chiều cao các khối luôn được tính lại đúng ở mọi mức DPI và không đè lên nhau.
+        var goc = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6, BackColor = ShopTheme.Surface, Padding = Padding.Empty, Margin = Padding.Empty };
+        goc.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        for (int i = 0; i < 5; i++) goc.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        goc.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        foreach (var c in new Control[] { dau, form, nhomTab, nhanChiTiet, hangSinh, tabs }) { c.Dock = DockStyle.Fill; c.Margin = Padding.Empty; }
+        nhomTab.MinimumSize = new Size(0, S(46)); nhomTab.AutoSize = false;
+        dau.MinimumSize = new Size(0, S(34));
+        goc.Controls.Add(dau, 0, 0); goc.Controls.Add(form, 0, 1); goc.Controls.Add(nhomTab, 0, 2);
+        goc.Controls.Add(nhanChiTiet, 0, 3); goc.Controls.Add(hangSinh, 0, 4); goc.Controls.Add(tabs, 0, 5);
+        the.Controls.Add(goc);
         the.Controls.Add(chan);
         host.Controls.Add(the);
     }
@@ -318,9 +323,17 @@ public class FrmKhuyenMai : Form, IUnsavedWork, ITrangCoTieuDe
             denNgay.Value = k.NgayKetThuc.Date;
             bat.Checked = k.TrangThai;
             ThietLapChiTiet(du);
+            tabs.SelectedIndex = ChonTabCoDuLieu(CacNhom.Select(n => du.Bang(n).Rows.Count).ToArray());   // DSK-08
         }
         finally { dangNap = false; }
         original = Chup();
+    }
+
+    // TV1: chọn tab chi tiết đầu tiên có dữ liệu (voucher -> tab Voucher, hóa đơn -> tab Hóa đơn, hỗn hợp -> tab đầu có dữ liệu); không có thì tab đầu
+    public static int ChonTabCoDuLieu(IReadOnlyList<int> soMuc)
+    {
+        for (int i = 0; i < soMuc.Count; i++) if (soMuc[i] > 0) return i;
+        return 0;
     }
 
     private void Moi()

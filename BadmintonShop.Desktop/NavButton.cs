@@ -45,7 +45,7 @@ internal sealed class NavButton : Control
         Color ink = active ? t.NavActiveInk : t.NavInk, sub = active ? t.NavActiveInk : t.NavMuted;
         if (active || hover) { using var b = new SolidBrush(active ? t.NavActive : t.NavHover); g.FillPath(b, path); }
         if (active) { using var bar = new SolidBrush(t.Accent); using var bp = Round(new Rectangle(0, s(6), s(4), Height - s(12)), s(2)); g.FillPath(bar, bp); }
-        var flags = TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter;
+        var flags = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter;
         TextRenderer.DrawText(g, glyph, IconFont, new Rectangle(box.X + s(10), 0, s(26), Height), sub, flags | TextFormatFlags.HorizontalCenter);
         int right = box.Right - s(10);
         if (badge > 0)

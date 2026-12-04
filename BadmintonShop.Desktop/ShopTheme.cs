@@ -384,7 +384,7 @@ internal static class ShopTheme
         }
         catch (Exception ex)
         {
-            OnUi(form,()=> { state.Status.ForeColor = Color.Firebrick; state.Status.Text = "Lỗi: " + LoiCsdl.ThongBao(ex.GetBaseException()); state.Status.AutoEllipsis = true; });
+            OnUi(form,()=> { state.Status.ForeColor = Color.Firebrick; state.Status.Text = "Lỗi: " + LoiCsdl.ThongBao(ex.GetBaseException()).Replace("\r\n", " ").Replace("\n", " "); state.Status.AutoEllipsis = true; });
             return false;
         }
         finally

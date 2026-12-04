@@ -193,16 +193,16 @@ internal static class VeChung
     {
         var t = ShopTheme.Current; var g = e.Graphics!; var cb = e.CellBounds;
         var fPhu = ShopTheme.Face("Segoe UI", 9.5f);
-        var flags = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | (phai ? TextFormatFlags.Right : TextFormatFlags.Left);
+        var flags = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.NoClipping | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | (phai ? TextFormatFlags.Right : TextFormatFlags.Left);
         int pad = 10, x = cb.X + pad, w = cb.Width - pad * 2;
         if (icon != null && !phai)
         {
             TextRenderer.DrawText(g, icon, ShopTheme.IconFace(11f), new Rectangle(x, cb.Y, 20, cb.Height / 2 + (phu == null ? cb.Height / 2 : 6)), t.Muted, TextFormatFlags.NoPadding | TextFormatFlags.VerticalCenter);
             x += 26; w -= 26;
         }
-        int h1 = fChinh.Height, h2 = phu == null ? 0 : fPhu.Height + 2, y = cb.Y + (cb.Height - h1 - h2) / 2;
+        int h1 = fChinh.Height + 3, h2 = phu == null ? 0 : fPhu.Height + 5, y = cb.Y + (cb.Height - h1 - h2) / 2;
         TextRenderer.DrawText(g, chinh, fChinh, new Rectangle(x, y, w, h1), mauChinh, flags);
-        if (phu != null) TextRenderer.DrawText(g, phu, fPhu, new Rectangle(x, y + h1 + 2, w, fPhu.Height), mauPhu ?? t.Muted, flags);
+        if (phu != null) TextRenderer.DrawText(g, phu, fPhu, new Rectangle(x, y + h1 + 2, w, fPhu.Height + 3), mauPhu ?? t.Muted, flags);
     }
 }
 
