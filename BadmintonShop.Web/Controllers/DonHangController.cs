@@ -82,7 +82,7 @@ public class DonHangController : Controller
             return View(vm);
         }
 
-        var so = KhachHangRepository.ChuanHoaSDT(sdt);
+        var so = KhachHangRepository.ChuanHoaSdtTraCuu(sdt);   // SE-04: SDT cũ không chuẩn vẫn tra được theo dãy chữ số
 
         // Chi nhap SDT -> xac thuc OTP roi xem danh sach don cua SDT do
         if (string.IsNullOrWhiteSpace(maDon))

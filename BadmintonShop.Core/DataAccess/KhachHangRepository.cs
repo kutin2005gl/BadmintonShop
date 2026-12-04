@@ -35,7 +35,7 @@ public class KhachHangRepository
         return (int)DbHelper.ExecuteScalar(@"
             SELECT COUNT(*) FROM KhachHang
             WHERE MaKH <> @ma
-              AND REPLACE(REPLACE(REPLACE(REPLACE(SDT,' ',''),'-',''),'.',''),'+','') IN (@a, @b)",
+              AND REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(SDT,' ',''),'-',''),'.',''),'+',''),'(',''),')','') IN (@a, @b)",
             new SqlParameter("@ma", maKH),
             new SqlParameter("@a", so),
             new SqlParameter("@b", "84" + so[1..]))! > 0;
@@ -120,6 +120,16 @@ public class KhachHangRepository
 
     // TV1: chuan hoa SDT ve 0xxxxxxxxx; uy quyen cho KiemTraDuLieu.ChuanHoaSdtDiDong (quy tac duy nhat cho Dang ky, Ho so, Dat hang, tra cuu). Khong hop le tra ve null
     public static string? ChuanHoaSDT(string? sdt) => KiemTraDuLieu.ChuanHoaSdtDiDong(sdt);
+
+    // TV1: chuan hoa SDT de TRA CUU don cu: neu khong dat chuan di dong VN thi van tra theo day chu so (don cu co the luu SDT khong chuan); qua ngan thi null
+    public static string? ChuanHoaSdtTraCuu(string? sdt)
+    {
+        var chuan = ChuanHoaSDT(sdt);
+        if (chuan != null) return chuan;
+        var so = new string((sdt ?? "").Where(char.IsDigit).ToArray());
+        if (so.StartsWith("84") && so.Length > 9) so = "0" + so[2..];
+        return so.Length >= 8 && so[0] == '0' ? so : null;
+    }
 
     /// <summary>
     /// Dat hang khong can dang nhap: tim khach theo SDT, chua co thi tao khach moi (email gia, mat khau ngau nhien
