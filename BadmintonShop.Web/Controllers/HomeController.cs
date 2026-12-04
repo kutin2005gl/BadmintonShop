@@ -45,9 +45,11 @@ public class HomeController : Controller
 
     // TV1: trang thông báo thân thiện (có layout) cho 404 và các mã lỗi HTTP khác, được UseStatusCodePagesWithReExecute gọi lại
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-    public IActionResult TrangLoi(int ma = 404)
+    public IActionResult TrangLoi([FromQuery] int? ma)
     {
-        ViewData["MaLoi"] = ma;
+        // vào thẳng /Home/TrangLoi (không do re-execute) thì trả 404 thật, không giả làm trang 200
+        if (ma is null) Response.StatusCode = StatusCodes.Status404NotFound;
+        ViewData["MaLoi"] = ma ?? 404;
         return View();
     }
 }
