@@ -136,6 +136,14 @@ internal static partial class Program
             }
             Eq(0,FrmThongKe.QuyCuaDong(bang.Clone(),null).Rows.Count);
         });
+        Test("U11c DSK-08 chọn tab chi tiết KM theo dữ liệu / DSK-05 file Excel hỏng báo tiếng Việt",()=>
+        {
+            Eq(0,FrmKhuyenMai.ChonTabCoDuLieu([3,0,0]));Eq(1,FrmKhuyenMai.ChonTabCoDuLieu([0,2,0]));Eq(2,FrmKhuyenMai.ChonTabCoDuLieu([0,0,8]));
+            Eq(1,FrmKhuyenMai.ChonTabCoDuLieu([0,1,5]));Eq(0,FrmKhuyenMai.ChonTabCoDuLieu([0,0,0]));
+            string bad=Path.Combine(output,"khong-phai-excel.xlsx");File.WriteAllText(bad,"day khong phai file excel");
+            try { NhapSanPhamExcel.KiemTraFileXlsx(bad);throw new Exception("Expected rejection"); }
+            catch(ArgumentException ex) { True(ex.Message.Contains("không phải Excel") && !ex.Message.Contains("Central Directory")); }
+        });
         Test("U12 PDF report / invoice / empty / multipage reopen",()=>
         {
             var k=Fixture();var path=Path.Combine(output,"report.pdf");XuatTaiLieu.BaoCaoPdf(path,k);using(var p=PdfReader.Open(path,PdfDocumentOpenMode.Import))Eq(k.Bang.Count,p.PageCount);
