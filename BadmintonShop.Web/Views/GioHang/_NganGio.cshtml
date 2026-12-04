@@ -22,17 +22,17 @@
                         <div class="flex items-center border border-black">
                             <form asp-controller="GioHang" asp-action="CapNhat" method="post">
                                 <input type="hidden" name="maSP" value="@d.MaSP" /><input type="hidden" name="soLuong" value="@(d.SoLuong - 1)" />
-                                <button type="submit" class="w-8 h-8 hover:bg-gray-100 font-bold" aria-label="Giảm">&minus;</button>
+                                <button type="submit" class="w-10 h-10 hover:bg-gray-100 font-bold" aria-label="Giảm">&minus;</button>
                             </form>
                             <span class="w-8 text-center text-sm font-bold">@d.SoLuong</span>
                             <form asp-controller="GioHang" asp-action="CapNhat" method="post">
                                 <input type="hidden" name="maSP" value="@d.MaSP" /><input type="hidden" name="soLuong" value="@(d.SoLuong + 1)" />
-                                <button type="submit" class="w-8 h-8 hover:bg-gray-100 font-bold" aria-label="Tăng">+</button>
+                                <button type="submit" class="w-10 h-10 hover:bg-gray-100 font-bold" aria-label="Tăng">+</button>
                             </form>
                         </div>
                         <form asp-controller="GioHang" asp-action="Xoa" method="post">
                             <input type="hidden" name="maSP" value="@d.MaSP" />
-                            <button type="submit" class="text-xs font-bold uppercase text-gray-400 hover:text-red-500">Xóa</button>
+                            <button type="submit" class="flex min-h-[44px] min-w-[44px] items-center justify-center text-xs font-bold uppercase text-gray-500 hover:text-red-500">Xóa</button>
                         </form>
                     </div>
                 </div>
