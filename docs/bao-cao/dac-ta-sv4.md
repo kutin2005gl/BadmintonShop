@@ -40,7 +40,7 @@ ADMIN dùng toàn bộ chức năng. QUANLY dùng sản phẩm, danh mục, đơ
 
 - Tiền điều kiện: quyền DonHangPOS, MaNV hợp lệ, migration 04/06 và trigger bật; token có unique filtered index khác NULL. POS từ chối sẵn sàng khi thiếu cột/index.
 - Bố cục sản phẩm trái/giỏ phải; thêm/sửa lượng/bỏ dòng, voucher Áp dụng/Bỏ mã. Hiển thị giá, giảm % và thành tiền dòng, tiền trước giảm, giảm SP, giảm cấp hóa đơn/voucher, phải trả, tiền khách và thiếu/thừa.
-- Dùng GioHangService/TinhKhuyenMaiService, không có bộ tính riêng của desktop. SP chọn % cao nhất còn hiệu lực; hóa đơn lấy bậc có ngưỡng cao nhất đạt được; so với voucher, chỉ dùng một ưu đãi cấp đơn có tiền giảm cao hơn, bằng nhau chọn voucher. Giảm SP cộng với một giảm cấp đơn; voucher không được chọn không tăng lượt.
+- Dùng GioHangService/TinhKhuyenMaiService, không có bộ tính riêng của desktop. SP chọn % cao nhất còn hiệu lực; hóa đơn lấy bậc đã đạt có % giảm nhiều nhất (bằng % thì lấy ngưỡng cao hơn); so với voucher, chỉ dùng một ưu đãi cấp đơn có tiền giảm cao hơn, bằng nhau chọn giảm theo hóa đơn. Giảm SP cộng với một giảm cấp đơn; voucher không được chọn không tăng lượt.
 - Làm tròn AwayFromZero một lần mỗi dòng như DECIMAL(18,0), rồi làm tròn giảm cấp đơn; không nhân giá đơn vị đã làm tròn để tính dòng.
 - Voucher sai, chưa mở, hết hạn, hết lượt hoặc tắt có thông báo riêng; không âm thầm bỏ mã để tạo đơn. Mã tối đa 30 ký tự, trim/uppercase.
 - Serializable transaction khóa sản phẩm tăng dần, tính lại giá/trạng thái/tồn/ưu đãi và so toàn bộ báo giá đã xác nhận. Thay đổi giá hoặc ưu đãi trả báo giá mới, chưa thu tiền/lưu; UI giữ giỏ và yêu cầu xác nhận lại.

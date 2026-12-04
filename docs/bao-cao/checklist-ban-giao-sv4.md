@@ -17,8 +17,8 @@ Chưa có xác nhận từ SV1/SV2/SV3. Người review tự điền ngày/commi
 
 ## SV3 — chính sách khuyến mãi và đặt hàng
 
-- [ ] Xác nhận giảm SP trước, chọn một ưu đãi cấp đơn giảm nhiều hơn, bằng nhau ưu tiên voucher; bậc hóa đơn chọn ngưỡng cao nhất đạt được.
-- [ ] Xác nhận **hiện chưa hoàn lượt voucher khi hủy**; đây là cách code cũ đang làm, chưa có quyết định nghiệp vụ mới.
+- [ ] Xác nhận giảm SP trước, chọn một ưu đãi cấp đơn giảm nhiều hơn, bằng nhau chọn giảm theo hóa đơn (voucher không bị trừ lượt); bậc hóa đơn chọn bậc đã đạt giảm nhiều nhất.
+- [ ] Xác nhận hủy đơn **hoàn lại lượt voucher** (trigger, migration `14_HoanLuotVoucher.sql`); đơn hủy trước khi chạy migration không được hoàn tự động.
 - [ ] Review dùng chung Core/transaction, chống tranh lượt cuối, lỗi giá/ưu đãi đổi cần xác nhận lại và không đổi API Web ngoài phạm vi cần thiết.
 - [ ] Kiểm màn hình quản lý CTKM, email SMTP và idempotency web nếu làm tiếp; không xem token POS là token chống trùng cho web.
 

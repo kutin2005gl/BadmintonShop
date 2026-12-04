@@ -19,7 +19,7 @@ Web và POS cùng gọi `GioHangService` → `TinhKhuyenMaiService` → `KhuyenM
 1. Giá gốc × số lượng, chọn % giảm sản phẩm lớn nhất đang hiệu lực.
 2. Tính và làm tròn **mỗi dòng** về đồng, AwayFromZero, khớp cột tính SQL. Không lấy đơn giá đã làm tròn nhân số lượng.
 3. Tổng các dòng sau giảm sản phẩm là căn cứ chọn bậc hóa đơn cao nhất đủ điều kiện (quy tắc SV3 hiện có).
-4. So tiền giảm hóa đơn với voucher hợp lệ, chỉ chọn một. Bằng tiền ưu tiên voucher như SV3; voucher thua không tăng lượt.
+4. So tiền giảm hóa đơn với voucher hợp lệ, chỉ chọn một. Bằng tiền thì chọn giảm theo hóa đơn; voucher không được chọn không bị trừ lượt.
 5. Tổng thanh toán = tổng dòng sau giảm sản phẩm − giảm cấp hóa đơn. Không trừ giảm sản phẩm lần nữa.
 
 POS có ô voucher, Áp dụng/Bỏ mã, thông báo mã sai/hết hạn/hết lượt và ưu đãi hóa đơn tốt hơn mã. Hiển thị tiền trước giảm, giảm sản phẩm, giảm hóa đơn/voucher, tổng phải thu, khách đưa và thừa/thiếu. Thay giỏ hoặc mã đã áp dụng sẽ tính lại; sửa nội dung mã mà chưa bấm Áp dụng sẽ khóa thanh toán. Mã lỗi không bị âm thầm bỏ để thu một tổng tiền khác.
