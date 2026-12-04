@@ -187,8 +187,8 @@ public partial class FrmMain
         side.Paint += (_, e) => { using var p = new Pen(t.Line); e.Graphics.DrawLine(p, side.Width - 1, 0, side.Width - 1, side.Height); };
         var clip = new Panel { Dock = DockStyle.Fill, BackColor = t.NavBg };
         var links = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, BackColor = t.NavBg, Padding = new Padding(0, 0, s(8), s(8)) };
-        // Thanh cuộn nằm ngoài vùng nhìn thấy (bị cắt); cuộn bằng con lăn chuột, nên nút không bị che khi cửa sổ thấp
-        void SizeLinks() => links.SetBounds(0, 0, clip.Width + SystemInformation.VerticalScrollBarWidth + 2, clip.Height);
+        // DSK-04: thanh cuộn dọc hiện khi cửa sổ thấp (không còn giấu ra ngoài); nút co theo vùng nhìn thấy
+        void SizeLinks() => links.SetBounds(0, 0, clip.Width, clip.Height);
         clip.Resize += (_, _) => SizeLinks(); clip.Controls.Add(links); SizeLinks();
         links.MouseEnter += (_, _) => links.Focus();
         var brand = new ChuThuongHieu { Dock = DockStyle.Top };
@@ -201,7 +201,7 @@ public partial class FrmMain
                 last = item.Group;
                 links.Controls.Add(new Label { Text = item.Group, AutoSize = true, ForeColor = Mix(t.NavMuted, t.NavBg, 0.15f), BackColor = t.NavBg, Margin = new Padding(s(22), s(14), 0, s(4)), Font = ShopTheme.Face("Segoe UI Semibold", 8.5f) });
             }
-            var b = new NavButton(item.Glyph, item.Text) { Width = side.Width - s(10), Height = s(42), Margin = new Padding(0, 1, 0, 1) };
+            var b = new NavButton(item.Glyph, item.Text) { Width = side.Width - s(18), Height = s(42), Margin = new Padding(0, 1, 0, 1) };
             b.Click += (_, _) => item.Action();
             links.Controls.Add(b); if (item.Page != null) navigation[item.Page] = b;
         }
@@ -213,7 +213,10 @@ public partial class FrmMain
             int per = (links.ClientSize.Height - fixedPart) / buttons.Count - buttons[0].Margin.Vertical;
             foreach (var b in buttons) b.Height = Math.Clamp(per, s(34), s(42));
         }
-        links.Resize += (_, _) => Fit();
+        // TV1: khớp bề rộng nút với vùng nhìn thấy (trừ thanh cuộn khi có)
+        void FitWidth() { int w = Math.Max(s(60), links.ClientSize.Width - links.Padding.Right); foreach (var nb in links.Controls.OfType<NavButton>()) if (nb.Width != w) nb.Width = w; }
+        links.Resize += (_, _) => { Fit(); FitWidth(); };
+        links.ClientSizeChanged += (_, _) => FitWidth();
         side.Controls.Add(clip); side.Controls.Add(user); side.Controls.Add(brand);
         Controls.Add(header); Controls.Add(side);
     }
