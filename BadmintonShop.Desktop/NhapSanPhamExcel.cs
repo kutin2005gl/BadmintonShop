@@ -27,13 +27,29 @@ public static class NhapSanPhamExcel
         help.Cell(6,1).InsertTable(categories);help.Column(1).Width=110;help.Column(2).Width=35;
         book.SaveAs(path);
     }
+    // TV1: kiểm tra file .xlsx mở được và không quá lớn khi giải nén; file hỏng/không phải Excel báo tiếng Việt
+    public static void KiemTraFileXlsx(string path)
+    {
+        try
+        {
+            using var archive=ZipFile.OpenRead(path);
+            if(archive.Entries.Sum(e=>e.Length)>30*1024*1024)throw new ArgumentException("Nội dung Excel giải nén quá lớn.");
+        }
+        catch(Exception ex) when(ex is InvalidDataException or NotSupportedException or EndOfStreamException) { throw new ArgumentException(ThongBaoFileHong); }
+    }
+    private const string ThongBaoFileHong="File không phải Excel (.xlsx) hợp lệ hoặc đã bị hỏng. Hãy tải file mẫu rồi nhập lại dữ liệu.";
+    // TV1: mở sổ Excel, mọi lỗi định dạng của thư viện được đổi sang thông báo tiếng Việt
+    private static XLWorkbook MoSach(string path)
+    {
+        try { return new XLWorkbook(path); }
+        catch(Exception ex) when(ex is not (ArgumentException or UnauthorizedAccessException or IOException)) { throw new ArgumentException(ThongBaoFileHong); }
+    }
     public static XemTruocNhap Doc(string path,DataTable categories,DataTable existing)
     {
         Quyen();var info=new FileInfo(path);
         if(!info.Extension.Equals(".xlsx",StringComparison.OrdinalIgnoreCase) || info.Length>5*1024*1024)throw new ArgumentException("Chọn file .xlsx không quá 5 MB.");
-        using(var archive=ZipFile.OpenRead(path))
-            if(archive.Entries.Sum(e=>e.Length)>30*1024*1024)throw new ArgumentException("Nội dung Excel giải nén quá lớn.");
-        using var book=new XLWorkbook(path);
+        KiemTraFileXlsx(path);
+        using var book=MoSach(path);
         if(!book.Worksheets.TryGetWorksheet("SanPham",out var sheet))throw new ArgumentException("Thiếu trang SanPham. Hãy tải mẫu.");
         for(int c=0;c<Headers.Length;c++)if(sheet.Cell(1,c+1).GetString()!=Headers[c])throw new ArgumentException($"Cột {c+1} phải là {Headers[c]}.");
         int end=sheet.LastRowUsed()?.RowNumber()??1;
