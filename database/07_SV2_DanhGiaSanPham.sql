@@ -14,6 +14,7 @@ BEGIN
         NgayDanhGia DATETIME NOT NULL CONSTRAINT DF_DanhGiaSanPham_Ngay DEFAULT GETDATE(),
         TrangThai   NVARCHAR(20) NOT NULL CONSTRAINT DF_DanhGiaSanPham_TT DEFAULT N'Chờ duyệt',
         CONSTRAINT CK_DanhGiaSanPham_TT CHECK (TrangThai IN (N'Chờ duyệt', N'Đã duyệt', N'Từ chối')),
+        CONSTRAINT UQ_DanhGia_KH_SP UNIQUE (MaKH, MaSP),   -- DB-07: moi khach chi 1 danh gia cho moi san pham (cung phuc vu loc theo MaKH)
         CONSTRAINT FK_DanhGiaSanPham_SP FOREIGN KEY (MaSP) REFERENCES dbo.SanPham(MaSP),
         CONSTRAINT FK_DanhGiaSanPham_KH FOREIGN KEY (MaKH) REFERENCES dbo.KhachHang(MaKH)
     );

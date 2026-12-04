@@ -28,7 +28,7 @@ public class DanhGiaRepository
                  .ToList();
     }
 
-    // Khách hàng gửi đánh giá mới
+    // TV1: khách gửi đánh giá mới; mỗi khách chỉ 1 đánh giá cho mỗi sản phẩm, gửi lại thì báo "Bạn đã đánh giá sản phẩm này."
     public void ThemDanhGia(
         int maSP,
         int maKH,
@@ -58,14 +58,21 @@ public class DanhGiaRepository
             VALUES
                 (@maSP, @maKH, @soSao, @noiDung, N'Chờ duyệt')";
 
-        DbHelper.ExecuteNonQuery(
-            sql,
-            new SqlParameter("@maSP", maSP),
-            new SqlParameter("@maKH", maKH),
-            new SqlParameter("@soSao", soSao),
-            new SqlParameter("@noiDung",
-                DbHelper.GiaTriHoacNull(noiDung))
-        );
+        try
+        {
+            DbHelper.ExecuteNonQuery(
+                sql,
+                new SqlParameter("@maSP", maSP),
+                new SqlParameter("@maKH", maKH),
+                new SqlParameter("@soSao", soSao),
+                new SqlParameter("@noiDung",
+                    DbHelper.GiaTriHoacNull(noiDung))
+            );
+        }
+        catch (SqlException ex) when (ex.Number is 2601 or 2627)   // UQ_DanhGia_KH_SP: trùng (khách, sản phẩm), kể cả 2 lần gửi cùng lúc
+        {
+            throw new ArgumentException("Bạn đã đánh giá sản phẩm này.");
+        }
     }
 
     // SV2: chỉ khách đã mua sản phẩm này (đơn Hoàn thành) mới được đánh giá
