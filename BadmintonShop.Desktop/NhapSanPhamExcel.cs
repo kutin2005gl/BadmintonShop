@@ -42,7 +42,8 @@ public static class NhapSanPhamExcel
     private static XLWorkbook MoSach(string path)
     {
         try { return new XLWorkbook(path); }
-        catch(Exception ex) when(ex is not (ArgumentException or UnauthorizedAccessException or IOException)) { throw new ArgumentException(ThongBaoFileHong); }
+        catch(Exception ex) when(ex is UnauthorizedAccessException or IOException) { throw new ArgumentException("Không đọc được file: file đang mở trong chương trình khác hoặc không có quyền. Hãy đóng file rồi thử lại."); }
+        catch(Exception) { throw new ArgumentException(ThongBaoFileHong); }
     }
     public static XemTruocNhap Doc(string path,DataTable categories,DataTable existing)
     {
