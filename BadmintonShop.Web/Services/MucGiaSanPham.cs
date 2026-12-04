@@ -1,5 +1,7 @@
 using System.Globalization;
 
+using BadmintonShop.Web.Infrastructure;
+
 namespace BadmintonShop.Web.Services;
 
 // TV1: một khoảng giá [Tu, Den) để lọc sản phẩm; Den = null là không giới hạn trên
@@ -15,7 +17,8 @@ public sealed record MucGia(decimal Tu, decimal? Den)
     // TV1: kiểm tra giá thuộc khoảng [Tu, Den)
     public bool ChuaGia(decimal gia) => gia >= Tu && (!Den.HasValue || gia < Den.Value);
 
-    static string Tien(decimal v) => ((long)v).ToString("#,##0", CultureInfo.InvariantCulture).Replace(',', '.') + "đ";
+    // WEB-07: dùng chung định dạng tiền "3.000.000 ₫" với phần còn lại của Web
+    static string Tien(decimal v) => Math.Truncate(v).Dong();
 
     // TV1: đọc khóa từ URL; sai định dạng hoặc Tu >= Den thì trả null (coi như không lọc giá)
     public static MucGia? DocKhoa(string? khoa)
