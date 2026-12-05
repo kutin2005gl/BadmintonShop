@@ -50,11 +50,13 @@ public class FrmKhuyenMai : Form, IUnsavedWork, ITrangCoTieuDe
     public event EventHandler? TieuDeDoi;
 
     // TV3: chi dung giao dien trong constructor (khong truy cap CSDL) de VS Designer / mo form khong loi
+    // TV1: ghi nhận trạng thái ban đầu để lần tải đầu không hỏi bỏ thay đổi.
     public FrmKhuyenMai()
     {
         btnTao = ShopTheme.Nut(new Button { Text = "Tạo chương trình" }, ShopTheme.KieuNut.Chinh, "\uE710");
         btnTao.Click += (_, _) => { if (!HasUnsavedWork || Sv4Ui.XacNhan(this, "Bỏ thay đổi để tạo chương trình mới?")) Moi(); };
         InitializeComponent();
+        original = Chup();
     }
     private int S(int v) => LogicalToDeviceUnits(v);
 

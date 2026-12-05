@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel;
+using System.Globalization;
 using System.Reflection;
 using System.Xml.Linq;
 using BadmintonShop.Core.DataAccess;
@@ -9,6 +10,7 @@ using Microsoft.Data.SqlClient;
 internal static partial class Program
 {
     // This mode only reads the configured store. It never submits save/payment/status actions.
+    // TV1: kiểm tra giao diện bằng phiên đọc, không gửi thao tác lưu hay đổi trạng thái.
     private static void UiReadOnly(bool useCurrentDatabase=false)
     {
         var connection = useCurrentDatabase?DbHelper.ConnectionString:Environment.GetEnvironmentVariable("ConnectionStrings__BadmintonShop")
@@ -72,6 +74,7 @@ internal static partial class Program
             using var bmp=new Bitmap(editor.Width,editor.Height);editor.DrawToBitmap(bmp,new Rectangle(Point.Empty,bmp.Size));
             bmp.Save(Path.Combine(output,"FrmSanPhamSua.png"));editor.Close();
         });
+        Test("GUI DSK-10 new promotion layout at 100/125/150 percent", KiemBoCucTaoKhuyenMai);
         Test("GUI manager sidebar permissions",()=>
         {
             PhienDangNhap.BatDau(1,1,"ui-manager","Kiểm tra quản lý",VaiTro.QuanLy);
@@ -103,6 +106,128 @@ internal static partial class Program
             employee.Close();KetThucPhienTest();
         });
     }
+    // TV1: mở luồng tạo chương trình bằng nút thật và chụp từng trạng thái ở mỗi hệ số scale.
+    private static void KiemBoCucTaoKhuyenMai()
+    {
+        int soViPham = 0;
+        foreach (float factor in new[] { 1f, 1.25f, 1.5f })
+        {
+            using var main = new FrmMain { WindowState = FormWindowState.Normal, Size = new Size(1366, 768) };
+            main.Show();
+            Pump(main);
+            ClickNav(NavLink(main, "Khuyến mãi"));
+            Pump(main);
+            var form = Controls(main).OfType<FrmKhuyenMai>().Single();
+            True(form.Visible);
+            var tabs = Controls(form).OfType<TabControl>().Single();
+            if (tabs.TabCount > 1) tabs.SelectedIndex = tabs.TabCount - 1;
+            var tao = form.NutTieuDe.OfType<Button>().Single(b => b.Text == "Tạo chương trình");
+            True(tao.Visible && tao.Enabled);
+            tao.PerformClick();
+            Pump(main);
+            True(Controls(form).OfType<Label>().Any(l => l.Visible && l.Text == "Chương trình mới"));
+            Eq("", Controls(form).OfType<TextBox>().Single(t => t.AccessibleName == "Tên chương trình").Text);
+            if (tabs.TabCount > 0) Eq(0, tabs.SelectedIndex);
+
+            main.Scale(new SizeF(factor, factor));
+            main.Size = new Size(1366, 768);
+            Pump(main);
+            var tenAnh = "DSK10-KhuyenMai-" + factor.ToString("0.00", CultureInfo.InvariantCulture);
+            Ghi($"DSK-10 {tenAnh} | cửa sổ {main.Width}x{main.Height}, form {form.Width}x{form.Height}");
+            soViPham += KiemVaChupBoCucKhuyenMai(form, tenAnh);
+            foreach (TabPage tab in tabs.TabPages)
+            {
+                tabs.SelectedTab = tab;
+                Pump(main);
+                True(tab.Visible);
+                soViPham += KiemVaChupBoCucKhuyenMai(form, $"{tenAnh}-{tab.Name}");
+            }
+            main.Close();
+        }
+
+        Eq(0, soViPham);
+    }
+
+    // TV1: ghi lỗi bố cục và lưu ảnh toàn form với nội dung của tab đang chọn.
+    private static int KiemVaChupBoCucKhuyenMai(FrmKhuyenMai form, string tenAnh)
+    {
+        var viPham = new List<string>();
+        KiemCayBoCuc(form, tenAnh, viPham);
+        foreach (var loi in viPham) Ghi("DSK-10 " + loi);
+        using var bmp = new Bitmap(form.Width, form.Height);
+        form.DrawToBitmap(bmp, new Rectangle(Point.Empty, bmp.Size));
+        bmp.Save(Path.Combine(output, tenAnh + ".png"));
+        return viPham.Count;
+    }
+
+    // TV1: kiểm tra giao nhau giữa các control anh em, chữ bị cắt và biên client theo từng cấp cha.
+    private static void KiemCayBoCuc(Control cha, string duongDan, List<string> viPham)
+    {
+        var con = cha.Controls.Cast<Control>().Where(c => c.Visible &&
+            (c is not TabPage tab || cha is not TabControl tabs || tabs.SelectedTab == tab)).ToArray();
+        for (var i = 0; i < con.Length; i++)
+        {
+            var c = con[i];
+            var ten = $"{duongDan}/{MoTaControlBoCuc(c)}";
+            for (var j = i + 1; j < con.Length; j++)
+            {
+                var giao = Rectangle.Intersect(c.Bounds, con[j].Bounds);
+                if (giao.Width > 0 && giao.Height > 0)
+                    viPham.Add($"Giao nhau | {ten} {c.Bounds} và {MoTaControlBoCuc(con[j])} {con[j].Bounds} | vùng giao {giao}");
+            }
+
+            if (cha is not ScrollableControl { AutoScroll: true } && !cha.ClientRectangle.Contains(c.Bounds))
+                viPham.Add($"Ngoài client | {ten} {c.Bounds} | client cha {cha.ClientRectangle}");
+
+            if (c is Label or TextBox or Button)
+            {
+                // Nhãn mô tả có giới hạn chiều rộng và xuống dòng theo bề rộng hiện tại.
+                var can = c is Label { AutoSize: true, MaximumSize.Width: > 0 }
+                    ? c.GetPreferredSize(new Size(c.Width, 0))
+                    : c.PreferredSize;
+                if (can.Width > c.Width + 2 || can.Height > c.Height + 2)
+                    viPham.Add($"Cắt chữ | {ten} | cần {can.Width}x{can.Height}, thực tế {c.Width}x{c.Height}");
+            }
+
+            KiemCayBoCuc(c, ten, viPham);
+        }
+    }
+
+    // TV1: định danh control trong log bằng vị trí và nhãn để tìm được cả control không có Name.
+    private static string MoTaControlBoCuc(Control c)
+    {
+        var nhan = new[] { c.Name, c.AccessibleName, c.Text }.FirstOrDefault(s => !string.IsNullOrWhiteSpace(s));
+        return $"{c.GetType().Name}[{c.Parent?.Controls.GetChildIndex(c)}] '{nhan}'";
+    }
+
+    // TV1: xác nhận bộ kiểm tra bắt đủ ba loại lỗi và bỏ qua phần tử ẩn hoặc vùng có cuộn.
+    private static void KiemQuyTacBoCucKhuyenMai()
+    {
+        using var cha = new Panel { Size = new Size(240, 140) };
+        using var khung = new Panel { Bounds = new Rectangle(10, 10, 100, 50) };
+        using var nhan = new Label { Text = "Khuyến mãi", Bounds = new Rectangle(0, 0, 5, 5) };
+        using var canh = new Panel { Bounds = new Rectangle(110, 12, 60, 30) };
+        using var an = new Panel { Bounds = khung.Bounds, Visible = false };
+        using var cuon = new Panel { AutoScroll = true, Bounds = new Rectangle(10, 80, 100, 40) };
+        using var conCuon = new Panel { Bounds = new Rectangle(0, 0, 100, 80) };
+        cha.Controls.AddRange([khung, canh, an, cuon]);
+        khung.Controls.Add(nhan);
+        cuon.Controls.Add(conCuon);
+        var viPham = new List<string>();
+
+        KiemCayBoCuc(cha, "unit", viPham);
+        Eq(1, viPham.Count);
+        True(viPham[0].StartsWith("Cắt chữ", StringComparison.Ordinal));
+
+        nhan.Size = nhan.PreferredSize;
+        canh.Bounds = new Rectangle(100, 12, 150, 30);
+        viPham.Clear();
+        KiemCayBoCuc(cha, "unit", viPham);
+        Eq(2, viPham.Count);
+        True(viPham.Any(s => s.StartsWith("Giao nhau", StringComparison.Ordinal)));
+        True(viPham.Any(s => s.StartsWith("Ngoài client", StringComparison.Ordinal)));
+    }
+
     // TV1: lấy các nút điều hướng thanh bên (NavButton là lớp internal của Desktop nên nhận theo tên kiểu)
     private static IEnumerable<Control> NavButtons(Form main) => Controls(main).Where(c => c.GetType().Name == "NavButton");
     // TV1: tìm đúng một nút điều hướng theo chữ hiển thị
