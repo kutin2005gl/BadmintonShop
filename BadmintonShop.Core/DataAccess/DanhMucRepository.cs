@@ -1,5 +1,6 @@
 using System.Data;
 using BadmintonShop.Core.Models;
+using BadmintonShop.Core.Services;
 using Microsoft.Data.SqlClient;
 
 namespace BadmintonShop.Core.DataAccess;
@@ -11,9 +12,10 @@ namespace BadmintonShop.Core.DataAccess;
 public class DanhMucRepository
 {
     public DataTable LayDanhSachHienThi()=>DbHelper.ExecuteQuery("SELECT MaDM,TenDanhMuc FROM DanhMuc ORDER BY MaDM");
-    // SV4: thêm/sửa trên repository dùng chung, kiểm tên trùng trong transaction có khóa khoảng.
+    // TV1: them/sua danh muc tren repository dung chung, kiem ten trung trong transaction co khoa khoang; SEC-04 can quyen SanPhamDanhMucKhuyenMai (Web chi doc danh muc)
     public int Luu(DanhMuc dm)
     {
+        KiemTraQuyen.YeuCau(ChucNang.SanPhamDanhMucKhuyenMai);
         dm.TenDanhMuc = Services.QuyTacBanHang.BatBuoc(dm.TenDanhMuc, 100, "Tên danh mục");
         if (dm.MoTa?.Length > 255) throw new ArgumentException("Mô tả tối đa 255 ký tự.");
         return DbHelper.ExecuteTransaction((c, t) =>
@@ -36,9 +38,10 @@ public class DanhMucRepository
         });
     }
 
-    // SV4: chặn xóa danh mục có sản phẩm, FK tiếp tục bảo vệ nếu có ghi đồng thời.
+    // TV1: chan xoa danh muc co san pham, FK tiep tuc bao ve neu co ghi dong thoi; SEC-04 can quyen SanPhamDanhMucKhuyenMai
     public void Xoa(int maDM)
     {
+        KiemTraQuyen.YeuCau(ChucNang.SanPhamDanhMucKhuyenMai);
         DbHelper.ExecuteNonQuery(@"
             IF EXISTS(SELECT 1 FROM SanPham WHERE MaDM=@ma)
                 THROW 50001, N'Danh mục đang có sản phẩm. Hãy chuyển sản phẩm sang danh mục khác trước.', 1;

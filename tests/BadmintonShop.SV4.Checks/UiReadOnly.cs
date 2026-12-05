@@ -92,7 +92,7 @@ internal static partial class Program
                 main.Scale(new SizeF(1/factor,1/factor));
             }
         });
-        main.Close();PhienDangNhap.DangXuat();
+        main.Close();KetThucPhienTest();
         Test("GUI employee sidebar permissions",()=>
         {
             PhienDangNhap.BatDau(1,1,"ui-readonly","Kiểm tra phân quyền",VaiTro.NhanVien);
@@ -100,7 +100,7 @@ internal static partial class Program
             var buttons=NavTexts(employee);
             True(buttons.Any(t=>t.EndsWith("Bán tại quầy")));True(buttons.Any(t=>t.EndsWith("Đơn hàng")));
             True(!buttons.Any(t=>t.EndsWith("Sản phẩm") || t.EndsWith("Thống kê") || t.EndsWith("Nhân viên & tài khoản")));
-            employee.Close();PhienDangNhap.DangXuat();
+            employee.Close();KetThucPhienTest();
         });
     }
     // TV1: lấy các nút điều hướng thanh bên (NavButton là lớp internal của Desktop nên nhận theo tên kiểu)

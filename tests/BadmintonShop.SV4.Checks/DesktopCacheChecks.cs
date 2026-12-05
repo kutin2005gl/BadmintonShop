@@ -96,7 +96,7 @@ internal static partial class Program
             int before=counter.Count;Button("Xem báo cáo").PerformClick();WaitUi(form);Eq(before+2,counter.Count);
             Ghi($"SQL report initial={initial}; repeated scope=0; refresh=2; after mutation=2");form.Close();
         });
-        PhienDangNhap.DangXuat();
+        KetThucPhienTest();
     }
     private static void MainSubChecks()
     {
@@ -134,6 +134,6 @@ internal static partial class Program
                 form.Close();
             }
         });
-        PhienDangNhap.DangXuat();
+        KetThucPhienTest();
     }
 }

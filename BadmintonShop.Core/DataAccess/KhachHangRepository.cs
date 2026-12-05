@@ -255,10 +255,13 @@ public class KhachHangRepository
         return DbHelper.ExecuteQuery(sql, new SqlParameter("@tk", (tuKhoa ?? "").Trim()));
     }
 
-    // Khoa / mo khoa tai khoan khach hang (khach bi khoa khong dang nhap Web duoc)
+    // TV1: khoa / mo khoa tai khoan khach hang tu Desktop (khach bi khoa khong dang nhap Web duoc); SEC-04 can quyen DonHangPOS
     public bool DatTrangThai(int maKH, bool hoatDong)
-        => DbHelper.ExecuteNonQuery("UPDATE KhachHang SET TrangThai = @tt, SoLanSaiLienTiep = CASE WHEN @tt = 1 THEN 0 ELSE SoLanSaiLienTiep END, KhoaDen = CASE WHEN @tt = 1 THEN NULL ELSE KhoaDen END WHERE MaKH = @ma",
-                                    new SqlParameter("@tt", hoatDong), new SqlParameter("@ma", maKH)) > 0;
+    {
+        KiemTraQuyen.YeuCau(ChucNang.DonHangPOS);
+        return DbHelper.ExecuteNonQuery("UPDATE KhachHang SET TrangThai = @tt, SoLanSaiLienTiep = CASE WHEN @tt = 1 THEN 0 ELSE SoLanSaiLienTiep END, KhoaDen = CASE WHEN @tt = 1 THEN NULL ELSE KhoaDen END WHERE MaKH = @ma",
+                                        new SqlParameter("@tt", hoatDong), new SqlParameter("@ma", maKH)) > 0;
+    }
 
     private static string ChuanHoaEmail(string email) => email.Trim().ToLowerInvariant();
 

@@ -46,6 +46,7 @@ public class TaiKhoanRepository
     // TV1: cap tai khoan moi cho nhan vien, bam mat khau tho truoc khi luu, tra ve MaTK
     public int Them(TaiKhoan tk, string matKhauTho)
     {
+        KiemTraQuyen.YeuCau(ChucNang.NhanVienTaiKhoan);
         const string sql = @"INSERT INTO TaiKhoan (TenDangNhap, MatKhau, VaiTro, MaNV, TrangThai)
                              VALUES (@ten, @mk, @vt, @nv, @tt);
                              SELECT CAST(SCOPE_IDENTITY() AS INT);";
@@ -57,21 +58,30 @@ public class TaiKhoanRepository
             new SqlParameter("@tt",  tk.TrangThai))!;
     }
 
-    // TV1: doi vai tro (ADMIN / QUANLY / NHANVIEN / KHO) cua tai khoan
+    // TV1: doi vai tro (ADMIN / QUANLY / NHANVIEN / KHO) cua tai khoan; SEC-04 can quyen NhanVienTaiKhoan
     public bool DoiVaiTro(int maTK, string vaiTro)
-        => DbHelper.ExecuteNonQuery("UPDATE TaiKhoan SET VaiTro = @vt WHERE MaTK = @ma",
-                                    new SqlParameter("@vt", vaiTro), new SqlParameter("@ma", maTK)) > 0;
+    {
+        KiemTraQuyen.YeuCau(ChucNang.NhanVienTaiKhoan);
+        return DbHelper.ExecuteNonQuery("UPDATE TaiKhoan SET VaiTro = @vt WHERE MaTK = @ma",
+                                        new SqlParameter("@vt", vaiTro), new SqlParameter("@ma", maTK)) > 0;
+    }
 
-    // TV1: khoa (false) hoac mo khoa (true) tai khoan
+    // TV1: khoa (false) hoac mo khoa (true) tai khoan; SEC-04 can quyen NhanVienTaiKhoan
     public bool DoiTrangThai(int maTK, bool hoatDong)
-        => DbHelper.ExecuteNonQuery("UPDATE TaiKhoan SET TrangThai = @tt, SoLanSaiLienTiep = CASE WHEN @tt = 1 THEN 0 ELSE SoLanSaiLienTiep END, KhoaDen = CASE WHEN @tt = 1 THEN NULL ELSE KhoaDen END WHERE MaTK = @ma",
-                                    new SqlParameter("@tt", hoatDong), new SqlParameter("@ma", maTK)) > 0;
+    {
+        KiemTraQuyen.YeuCau(ChucNang.NhanVienTaiKhoan);
+        return DbHelper.ExecuteNonQuery("UPDATE TaiKhoan SET TrangThai = @tt, SoLanSaiLienTiep = CASE WHEN @tt = 1 THEN 0 ELSE SoLanSaiLienTiep END, KhoaDen = CASE WHEN @tt = 1 THEN NULL ELSE KhoaDen END WHERE MaTK = @ma",
+                                        new SqlParameter("@tt", hoatDong), new SqlParameter("@ma", maTK)) > 0;
+    }
 
-    // TV1: dat mat khau moi (reset / doi mat khau), bam lai bang BCrypt; dat lai bo dem khoa dang nhap
+    // TV1: dat mat khau moi (reset / doi mat khau), bam lai bang BCrypt; dat lai bo dem khoa dang nhap; SEC-04 can quyen NhanVienTaiKhoan
     public bool DatMatKhau(int maTK, string matKhauMoiTho)
-        => DbHelper.ExecuteNonQuery("UPDATE TaiKhoan SET MatKhau = @mk, SoLanSaiLienTiep = 0, KhoaDen = NULL WHERE MaTK = @ma",
-                                    new SqlParameter("@mk", MatKhauHelper.BamMatKhau(matKhauMoiTho)),
-                                    new SqlParameter("@ma", maTK)) > 0;
+    {
+        KiemTraQuyen.YeuCau(ChucNang.NhanVienTaiKhoan);
+        return DbHelper.ExecuteNonQuery("UPDATE TaiKhoan SET MatKhau = @mk, SoLanSaiLienTiep = 0, KhoaDen = NULL WHERE MaTK = @ma",
+                                        new SqlParameter("@mk", MatKhauHelper.BamMatKhau(matKhauMoiTho)),
+                                        new SqlParameter("@ma", maTK)) > 0;
+    }
 
     // Chuoi bam gia de ten dang nhap khong ton tai cung ton thoi gian BCrypt nhu ten co that
     private static readonly Lazy<string> HashGia = new(() => MatKhauHelper.BamMatKhau(Guid.NewGuid().ToString("N")));

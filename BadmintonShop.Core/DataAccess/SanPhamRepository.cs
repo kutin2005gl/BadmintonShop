@@ -1,5 +1,6 @@
 ﻿using System.Data;
 using BadmintonShop.Core.Models;
+using BadmintonShop.Core.Services;
 using Microsoft.Data.SqlClient;
 
 namespace BadmintonShop.Core.DataAccess;
@@ -17,9 +18,10 @@ public class SanPhamRepository
                CASE WHEN sp.SoLuongTon=0 THEN N'Hết hàng' WHEN sp.SoLuongTon<=5 THEN N'Sắp hết (≤5)' ELSE N'Còn hàng' END AS CanhBao
         FROM SanPham sp JOIN DanhMuc dm ON dm.MaDM=sp.MaDM ORDER BY sp.TenSP");
 
-    // SV4: thêm tồn = 0; sửa tuyệt đối không ghi SoLuongTon, tồn do phiếu nhập/trigger quản lý.
+    // TV1: luu san pham (them ton = 0; sua tuyet doi khong ghi SoLuongTon, ton do phieu nhap/trigger quan ly); SEC-04 can quyen SanPhamDanhMucKhuyenMai
     public int Luu(SanPham sp)
     {
+        KiemTraQuyen.YeuCau(ChucNang.SanPhamDanhMucKhuyenMai);
         sp.TenSP = Services.QuyTacBanHang.BatBuoc(sp.TenSP, 150, "Tên sản phẩm");
         sp.DonViTinh = Services.QuyTacBanHang.BatBuoc(sp.DonViTinh, 20, "Đơn vị tính");
         if (sp.ThuongHieu?.Length > 50 || sp.MaDM <= 0) throw new ArgumentException("Thương hiệu tối đa 50 ký tự, phải chọn danh mục.");
@@ -44,9 +46,10 @@ public class SanPhamRepository
             new SqlParameter("@tt",sp.TrangThai))!;
     }
 
-    // SV4: luôn ngừng bán thay vì xóa sản phẩm để giữ lịch sử giao dịch.
+    // TV1: luon ngung ban thay vi xoa san pham de giu lich su giao dich; SEC-04 can quyen SanPhamDanhMucKhuyenMai
     public void NgungBan(int maSP)
     {
+        KiemTraQuyen.YeuCau(ChucNang.SanPhamDanhMucKhuyenMai);
         DbHelper.ExecuteNonQuery("UPDATE SanPham SET TrangThai=N'Ngừng bán' WHERE MaSP=@ma; IF @@ROWCOUNT=0 THROW 50001,N'Sản phẩm không tồn tại.',1;",
             new SqlParameter("@ma", maSP));
     }

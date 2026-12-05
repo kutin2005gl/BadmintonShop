@@ -173,10 +173,11 @@ public class KhuyenMaiQuanLyRepository
         }
     }
 
-    // TV3: luu chuong trinh (ma = 0 la them moi) cung ca ba nhom chi tiet trong 1 transaction, tra ve MaCTKM.
+    // TV1: luu chuong trinh (ma = 0 la them moi) cung ca ba nhom chi tiet trong 1 transaction, tra ve MaCTKM.
     // Loi o bat ky nhom nao -> huy toan bo.
     public int Luu(CTKM k, ChiTietKhuyenMai ct)
     {
+        KiemTraQuyen.YeuCau(ChucNang.SanPhamDanhMucKhuyenMai);
         KiemTra(k, ct);
         k.LoaiKM = TinhLoai(ct);
         var sp = Dong(ct.SanPham);
@@ -251,17 +252,19 @@ public class KhuyenMaiQuanLyRepository
         }
     }
 
-    // TV3: bat / tat chuong trinh (khong xoa du lieu)
+    // TV1: bat / tat chuong trinh (khong xoa du lieu); SEC-04 can quyen SanPhamDanhMucKhuyenMai
     public void DatTrangThai(int ma, bool bat)
     {
+        KiemTraQuyen.YeuCau(ChucNang.SanPhamDanhMucKhuyenMai);
         var n = DbHelper.ExecuteNonQuery("UPDATE CTKM SET TrangThai = @tt WHERE MaCTKM = @ma",
             new SqlParameter("@tt", bat), new SqlParameter("@ma", ma));
         if (n == 0) throw new InvalidOperationException("Chương trình không còn tồn tại. Hãy tải lại.");
     }
 
-    // TV3: xoa chuong trinh; da ap dung cho hoa don thi khong cho xoa (chi ngung ap dung)
+    // TV1: xoa chuong trinh; da ap dung cho hoa don thi khong cho xoa (chi ngung ap dung); SEC-04 can quyen SanPhamDanhMucKhuyenMai
     public void Xoa(int ma)
     {
+        KiemTraQuyen.YeuCau(ChucNang.SanPhamDanhMucKhuyenMai);
         var dung = Convert.ToInt32(DbHelper.ExecuteScalar("SELECT COUNT(*) FROM HoaDon WHERE MaCTKM = @ma", new SqlParameter("@ma", ma)));
         if (dung > 0)
             throw new InvalidOperationException($"Chương trình đã được áp dụng cho {dung} hóa đơn nên không thể xóa. Hãy chọn “Bật/Tắt” để ngừng áp dụng.");

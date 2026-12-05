@@ -9,9 +9,10 @@ public sealed record SanPhamNhap(string TenSP,int MaDM,string? ThuongHieu,decima
 
 public sealed class NhapSanPhamRepository
 {
-    // New products only, all-or-nothing. Recheck references and duplicates under locks at commit.
+    // TV1: nhap nhieu san pham moi tu Excel, all-or-nothing, kiem lai tham chieu va trung lap duoi khoa luc commit; SEC-04 can quyen SanPhamDanhMucKhuyenMai
     public int ThemMoi(IReadOnlyList<SanPhamNhap> rows)
     {
+        KiemTraQuyen.YeuCau(ChucNang.SanPhamDanhMucKhuyenMai);
         if(rows.Count is <1 or >1000)throw new ArgumentException("Nhập từ 1 đến 1000 sản phẩm mỗi lần.");
         return DbHelper.ExecuteTransaction((connection,transaction)=>
         {

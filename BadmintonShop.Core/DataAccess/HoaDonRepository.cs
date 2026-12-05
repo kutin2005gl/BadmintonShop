@@ -63,9 +63,10 @@ public class HoaDonRepository
         SELECT ct.MaSP,sp.TenSP,ct.SoLuong,ct.DonGia,ct.GiamGia,ct.ThanhTien
         FROM ChiTietHoaDon ct JOIN SanPham sp ON ct.MaSP=sp.MaSP WHERE ct.MaHD=@ma ORDER BY ct.MaSP",new SqlParameter("@ma",ma));
 
-    // SV4: so sánh trạng thái kỳ vọng trong cùng UPDATE; trigger hoàn kho đúng một lần.
+    // TV1: doi trang thai don Online (so sanh trang thai ky vong trong cung UPDATE; trigger hoan kho dung mot lan); SEC-04 can quyen DonHangPOS
     public void ChuyenTrangThai(int ma, string hienTai, string moi, string? lyDo = null)
     {
+        KiemTraQuyen.YeuCau(ChucNang.DonHangPOS);
         if (!QuyTacBanHang.DuocChuyen(hienTai,moi)) throw new ArgumentException("Không được chuyển trạng thái này. Chỉ hủy trước khi giao.");
         if (moi=="Đã hủy") lyDo=QuyTacBanHang.BatBuoc(lyDo,500,"Lý do hủy");
         DbHelper.ExecuteNonQuery(@"
@@ -86,9 +87,10 @@ public class HoaDonRepository
         return ThanhToanPOS(maNV,quote,cash,token);
     }
 
-    // SV4: reprice under locks and compare the confirmation before consuming a voucher or inserting any rows.
+    // TV1: thanh toan POS: tinh lai gia duoi khoa, doi chieu xac nhan truoc khi dung voucher / ghi dong; SEC-04 can quyen DonHangPOS
     public int ThanhToanPOS(int maNV,KetQuaGioHang quote,decimal tienKhachDua,Guid yeuCau)
     {
+        KiemTraQuyen.YeuCau(ChucNang.DonHangPOS);
         if(maNV<=0 || yeuCau==Guid.Empty)throw new ArgumentException("Cần nhân viên và mã yêu cầu POS.");
         QuyTacBanHang.KiemTraTien(tienKhachDua);GiaoDichBanHang.KiemTraGio(quote);
         var fingerprint=XacNhanGia.DauVanTayPOS(maNV,tienKhachDua,quote);

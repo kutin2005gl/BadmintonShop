@@ -1,6 +1,7 @@
 ﻿
 using System.Data;
 using BadmintonShop.Core.Models;
+using BadmintonShop.Core.Services;
 using Microsoft.Data.SqlClient;
 
 namespace BadmintonShop.Core.DataAccess;
@@ -172,9 +173,13 @@ public class DanhGiaRepository
                  .ToList();
     }
 
-    // Quản trị viên duyệt hoặc từ chối đánh giá
-    public void CapNhatTrangThai(int maDG, string trangThai)
+    /// <summary>CDX-12: thong bao khi danh gia da bi doi / xu ly giua luc admin tai danh sach va luc bam duyet.</summary>
+    public const string ThongBaoXungDot = "Đánh giá đã thay đổi hoặc đã được xử lý, vui lòng tải lại.";
+
+    // TV1: CDX-12 duyet / tu choi danh gia chi khi con "Cho duyet" va dung phien ban admin da xem (NgayDanhGia luc tai danh sach): khach sua danh gia thi ngay doi, UPDATE khong khop dong nao -> tra false (xung dot), khong duyet nham ban chua xem; SEC-04 can quyen ThongKeBinhLuan
+    public bool CapNhatTrangThai(int maDG, string trangThai, DateTime ngayDaXem)
     {
+        KiemTraQuyen.YeuCau(ChucNang.ThongKeBinhLuan);
         if (trangThai != "Đã duyệt" &&
             trangThai != "Từ chối")
         {
@@ -186,18 +191,18 @@ public class DanhGiaRepository
         const string sql = @"
             UPDATE dbo.DanhGiaSanPham
             SET TrangThai = @trangThai
-            WHERE MaDG = @maDG";
+            WHERE MaDG = @maDG
+              AND TrangThai = N'Chờ duyệt'
+              AND NgayDanhGia = @ngayDaXem";
 
         int soDong = DbHelper.ExecuteNonQuery(
             sql,
             new SqlParameter("@trangThai", trangThai),
-            new SqlParameter("@maDG", maDG)
+            new SqlParameter("@maDG", maDG),
+            new SqlParameter("@ngayDaXem", SqlDbType.DateTime) { Value = ngayDaXem }
         );
 
-        if (soDong == 0)
-            throw new InvalidOperationException(
-                "Không tìm thấy đánh giá."
-            );
+        return soDong > 0;
     }
 
     // Chuyển dữ liệu SQL thành đối tượng DanhGia

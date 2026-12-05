@@ -12,9 +12,10 @@ public static class LoiCsdl
     // ma loi ket noi thuong gap: khong tim thay server/instance (LocalDB = 50), het thoi gian, dang nhap that bai, mat ket noi
     private static readonly int[] LoiKetNoi = { -1, 2, 26, 40, 50, 53, 64, 121, 233, 1225, 4060, 10054, 10060, 11001, 18456 };
 
-    // TV1: tra ve thong bao tieng Viet de hieu cho 1 loi xay ra khi lam viec voi CSDL
+    // TV1: tra ve thong bao tieng Viet de hieu cho 1 loi xay ra khi lam viec voi CSDL; SEC-04 loi thieu quyen (KiemTraQuyen) tra nguyen thong bao tieng Viet
     public static string ThongBao(Exception ex)
     {
+        if (ex is UnauthorizedAccessException) return ex.Message;
         if (ex is not SqlException sql) return "Có lỗi xảy ra:\n" + ex.Message;
 
         // loi do trigger trong 02_Triggers.sql RAISERROR (tieng Viet khong dau)

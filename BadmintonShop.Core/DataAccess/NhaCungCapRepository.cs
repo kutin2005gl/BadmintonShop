@@ -1,5 +1,6 @@
 using System.Data;
 using BadmintonShop.Core.Models;
+using BadmintonShop.Core.Services;
 using Microsoft.Data.SqlClient;
 
 namespace BadmintonShop.Core.DataAccess;
@@ -32,6 +33,7 @@ public class NhaCungCapRepository
     // TV1: them nha cung cap moi, tra ve ma NCC vua tao
     public int Them(NhaCungCap ncc)
     {
+        KiemTraQuyen.YeuCau(ChucNang.NhaCungCapPhieuNhap);
         const string sql = @"INSERT INTO NhaCungCap (TenNCC, DiaChi, SDT, Email)
                              VALUES (@ten, @dc, @sdt, @email);
                              SELECT CAST(SCOPE_IDENTITY() AS INT);";
@@ -41,6 +43,7 @@ public class NhaCungCapRepository
     // TV1: cap nhat thong tin nha cung cap theo MaNCC
     public bool Sua(NhaCungCap ncc)
     {
+        KiemTraQuyen.YeuCau(ChucNang.NhaCungCapPhieuNhap);
         const string sql = @"UPDATE NhaCungCap SET TenNCC = @ten, DiaChi = @dc, SDT = @sdt, Email = @email
                              WHERE MaNCC = @ma";
         var ps = ThamSo(ncc).Append(new SqlParameter("@ma", ncc.MaNCC)).ToArray();
@@ -52,10 +55,13 @@ public class NhaCungCapRepository
         => (int)DbHelper.ExecuteScalar("SELECT COUNT(*) FROM PhieuNhap WHERE MaNCC = @ma",
                                        new SqlParameter("@ma", maNCC))! == 0;
 
-    // TV1: xoa nha cung cap (goi CoTheXoa truoc de bao ly do)
+    // TV1: xoa nha cung cap (goi CoTheXoa truoc de bao ly do); SEC-04 can quyen NhaCungCapPhieuNhap
     public bool Xoa(int maNCC)
-        => DbHelper.ExecuteNonQuery("DELETE FROM NhaCungCap WHERE MaNCC = @ma",
-                                    new SqlParameter("@ma", maNCC)) > 0;
+    {
+        KiemTraQuyen.YeuCau(ChucNang.NhaCungCapPhieuNhap);
+        return DbHelper.ExecuteNonQuery("DELETE FROM NhaCungCap WHERE MaNCC = @ma",
+                                        new SqlParameter("@ma", maNCC)) > 0;
+    }
 
     // TV1: tao mang tham so SQL tu doi tuong NhaCungCap
     private static SqlParameter[] ThamSo(NhaCungCap ncc) => new[]
