@@ -12,6 +12,7 @@ public sealed record KetQuaBaoCao(DateTime TuNgay,DateTime DenNgay,string LoaiBa
 public static class BaoCaoService
 {
     public const string BangThuChi = "Thu–chi toàn cửa hàng";
+    public const string BangNhanVienQuy = "Nhân viên theo quý";
 
     // Nguồn bán hàng của màn hình này gồm cả hai kênh. Chỉ các bảng chi tiết lọc theo kênh.
     // TV1: Tạo báo cáo thu, chi và chênh lệch theo kỳ, kèm dòng tổng.
@@ -148,7 +149,7 @@ public static class BaoCaoService
         bang.Add("Trạng thái đơn",trangThai);
         var coCotVangLai = source.Columns.Contains("LaKhachVangLai");
         foreach(var (maCot,tenCot,tenBang,nhomRong) in new[]
-            {("MaNV","TenNhanVien","Theo nhân viên","Chưa gán nhân viên"),
+            {("MaNV","TenNhanVien","Theo nhân viên","Mua online"),
              ("MaKH","TenKhachHang","Theo khách hàng","Khách vãng lai")})
         {
             var dt=Bang("Mã",typeof(int),"Tên",typeof(string));
@@ -174,6 +175,20 @@ public static class BaoCaoService
             for(int i=0;i<tongNam.Length;i++)total[i+2]=tongNam[i];
             total["Tổng"]=tongNam.Sum();dt.Rows.Add(total);bang.Add(tenBang,dt);
         }
+        // TV1: doanh thu từng nhân viên theo quý của từng năm (đơn Hoàn thành); đơn không có nhân viên gộp thành "Mua online", mã để trống
+        var nhanVienQuy=Bang("Mã",typeof(int),"Tên",typeof(string),"Năm",typeof(string),"Q1",typeof(decimal),"Q2",typeof(decimal),
+            "Q3",typeof(decimal),"Q4",typeof(decimal),"Tổng",typeof(decimal));
+        foreach(var nv in hoanThanh.GroupBy(h=>h.First().Field<int?>("MaNV")).OrderBy(g=>g.Key))
+        {
+            var ten=nv.Key.HasValue?nv.First().First().Field<string>("TenNhanVien")??$"Mã {nv.Key}":"Mua online";
+            foreach(var theoNam in nv.GroupBy(h=>h.First().Field<DateTime>("NgayLap").Year).OrderBy(g=>g.Key))
+            {
+                var quy=Enumerable.Range(1,4).Select(q=>theoNam.Where(h=>(h.First().Field<DateTime>("NgayLap").Month-1)/3+1==q)
+                    .Sum(h=>h.First().Field<decimal>("TongTien"))).ToArray();
+                nhanVienQuy.Rows.Add(nv.Key.HasValue?nv.Key.Value:DBNull.Value,ten,theoNam.Key.ToString(CultureInfo.InvariantCulture),quy[0],quy[1],quy[2],quy[3],quy.Sum());
+            }
+        }
+        bang.Add(BangNhanVienQuy,nhanVienQuy);
         // Mỗi năm một bảng; nếu chọn A–B chưa trọn năm thì chỉ tính phần giao với A–B.
         // Giữ sản phẩm xuất hiện trong tập đã lọc, kể cả chỉ có đơn chưa hoàn thành.
         var sanPham=hoaDon.SelectMany(x=>x).Where(x=>!x.IsNull("MaSP"))

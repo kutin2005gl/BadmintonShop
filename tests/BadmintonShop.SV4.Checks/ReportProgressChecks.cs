@@ -60,7 +60,7 @@ internal static partial class Program
             var k=BaoCaoService.Tao(ReportProgressFixture(),tu,den,null);
             var nv=k.Bang["Theo nhân viên"];var kh=k.Bang["Theo khách hàng"];
             Eq(231m,nv.AsEnumerable().Single(r=>r.Field<int?>("Mã")==1).Field<decimal>("Tổng"));
-            Eq(120m,nv.AsEnumerable().Single(r=>r.Field<string>("Tên")=="Chưa gán nhân viên").Field<decimal>("Tổng"));
+            Eq(120m,nv.AsEnumerable().Single(r=>r.Field<string>("Tên")=="Mua online").Field<decimal>("Tổng"));
             Eq(90m,kh.AsEnumerable().Single(r=>r.Field<string>("Tên")=="Khách vãng lai").Field<decimal>("Tổng"));
             foreach(var dt in new[]{nv,kh})
             { Eq(411m,dt.Rows[^1].Field<decimal>("2025"));Eq(100m,dt.Rows[^1].Field<decimal>("2026"));Eq(511m,dt.Rows[^1].Field<decimal>("Tổng")); }
