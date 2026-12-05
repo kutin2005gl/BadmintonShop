@@ -164,14 +164,20 @@ internal static partial class Program
         Batches(sql.Replace("USE BadmintonShop;",$"USE [{db}];",StringComparison.Ordinal));
     }
 
-    // TV1: dung CSDL "cai moi" thuc su (01 -> 02 -> 03 -> 04 -> 06 -> 07 -> 08 -> 11 -> 12 -> 13 -> 14) de kiem DB-04 / DB-06 / DB-09, roi xoa
+    // TV1: kiểm tra DB-04 / DB-06 / DB-09 trên CSDL cài mới và đăng ký CSDL vào danh sách dọn chung
     private static void CaiMoiChecks(string server)
     {
-        var cu=DbHelper.ConnectionString;string name="BadmintonShop_SV4_Seed_"+DateTime.Now.ToString("yyyyMMddHHmmss")+"_"+Guid.NewGuid().ToString("N")[..8];
+        var cu=DbHelper.ConnectionString;string name=TienToDbSeed+DateTime.Now.ToString("yyyyMMddHHmmss")+"_"+Guid.NewGuid().ToString("N")[..8];
         var b=new SqlConnectionStringBuilder { DataSource=server,InitialCatalog="master",IntegratedSecurity=true,TrustServerCertificate=true,ConnectTimeout=30 };
         try
         {
-            using(var c=new SqlConnection(b.ConnectionString)) { c.Open();using var cmd=new SqlCommand($"CREATE DATABASE [{name}]",c) { CommandTimeout=120 };cmd.ExecuteNonQuery(); }
+            using(var c=new SqlConnection(b.ConnectionString))
+            {
+                c.Open();
+                using var cmd=new SqlCommand($"CREATE DATABASE [{name}]",c) { CommandTimeout=120 };
+                cmd.ExecuteNonQuery();
+                dbTamDaTao.Add((server,name));
+            }
             b.InitialCatalog=name;DbHelper.ConnectionString=b.ConnectionString;Ghi("Fresh-install test database: "+name);
             ChayFile("01_CreateDatabase.sql","-- ====== DANH MUC");
             foreach(var f in new[]{"02_Triggers.sql","03_SampleData.sql","04_SV4_Migration.sql","06_SV4_POS_Request.sql","07_SV2_DanhGiaSanPham.sql","08_SV1_KhachHangHaNoi.sql","11_SV3_GhiChuDon.sql","12_SV3_KhuyenMaiNhieuLoai.sql","13_VaiTroKho.sql","14_HoanLuotVoucher.sql"})ChayFile(f);
@@ -276,16 +282,6 @@ internal static partial class Program
             });
         }
         catch(Exception ex) { failed++;Ghi("FAIL FRESH-INSTALL SETUP: "+ex); }
-        finally
-        {
-            DbHelper.ConnectionString=cu;
-            try
-            {
-                b.InitialCatalog="master";using var c=new SqlConnection(b.ConnectionString);c.Open();
-                using var cmd=new SqlCommand($"IF DB_ID(N'{name}') IS NOT NULL BEGIN ALTER DATABASE [{name}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{name}]; END",c) { CommandTimeout=120 };cmd.ExecuteNonQuery();
-                Ghi("Dropped fresh-install test database: "+name);
-            }
-            catch(Exception ex) { Ghi("Could not drop "+name+": "+ex.Message); }
-        }
+        finally { DbHelper.ConnectionString=cu; }
     }
 }

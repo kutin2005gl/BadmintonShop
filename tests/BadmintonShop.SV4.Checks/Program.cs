@@ -17,18 +17,22 @@ internal static partial class Program
     private static int passed,failed;private static string root="",output="";private static int nv,ncc,sp1,sp2,dm1,dm2;
     private static readonly List<string> log=[];
     private const string TienToDbTest="BadmintonShop_SV4_Test_";
+    private const string TienToDbSeed="BadmintonShop_SV4_Seed_";
     private static readonly List<(string Server,string Name)> dbTamDaTao=[];
-    // TV1: điểm vào; luôn dọn các CSDL test tạm do chính lượt chạy này tạo (DB-10), trừ khi --keep-db hoặc chế độ chuẩn bị UI cho người vận hành
+    // TV1: chạy kiểm tra, dọn CSDL tạm theo chế độ đã chọn và trả lỗi nếu dọn thất bại
     [STAThread]
     private static int Main(string[] args)
     {
-        try { return Chay(args); }
+        int ketQua;
+        bool donThanhCong=true;
+        try { ketQua=Chay(args); }
         finally
         {
             bool giu=args.Contains("--keep-db") || args.Contains("--acceptance-ui-setup");
             if(giu) { foreach(var d in dbTamDaTao)Console.WriteLine("Kept test database: "+d.Name); }
-            else DonCsdlTest();
+            else donThanhCong=DonCsdlTest();
         }
+        return donThanhCong?ketQua:1;
     }
     // TV1: thân chương trình kiểm tra (trước đây là Main)
     private static int Chay(string[] args)
@@ -201,15 +205,21 @@ internal static partial class Program
         sp1=new SanPhamRepository().Luu(new SanPham { TenSP="Vợt thử",MaDM=dm1,DonGiaBan=100,DonViTinh="Cây",TrangThai="Đang bán",SoLuongTon=999 });
         sp2=new SanPhamRepository().Luu(new SanPham { TenSP="Cầu thử",MaDM=dm2,DonGiaBan=50,DonViTinh="Ống",TrangThai="Đang bán" });
     }
-    // TV1: DROP các CSDL test tạm đã đăng ký (chỉ đúng tên lượt này tạo và có tiền tố BadmintonShop_SV4_Test_; không bao giờ theo mẫu LIKE)
-    private static void DonCsdlTest()
+    // TV1: dọn các CSDL test và seed đã đăng ký, báo tên CSDL còn sót nếu dọn thất bại
+    private static bool DonCsdlTest()
     {
-        if(dbTamDaTao.Count==0)return;
+        if(dbTamDaTao.Count==0)return true;
         SqlConnection.ClearAllPools();
-        foreach(var (server,name) in dbTamDaTao.ToArray())
+        bool thanhCong=true;
+        foreach(var (server,name) in dbTamDaTao)
         {
-            if(!name.StartsWith(TienToDbTest,StringComparison.Ordinal) || name.Contains(']') || name.Contains((char)39))
-            { Console.WriteLine("Refused to drop unexpected database name: "+name);continue; }
+            bool tienToHopLe=name.StartsWith(TienToDbTest,StringComparison.Ordinal) || name.StartsWith(TienToDbSeed,StringComparison.Ordinal);
+            if(!tienToHopLe || name.Contains(']') || name.Contains((char)39))
+            {
+                Console.Error.WriteLine("Refused to drop unexpected database name: "+name);
+                thanhCong=false;
+                continue;
+            }
             try
             {
                 var b=new SqlConnectionStringBuilder { DataSource=server,InitialCatalog="master",IntegratedSecurity=true,TrustServerCertificate=true,ConnectTimeout=30 };
@@ -217,9 +227,14 @@ internal static partial class Program
                 using var cmd=new SqlCommand($"IF DB_ID(N'{name}') IS NOT NULL BEGIN ALTER DATABASE [{name}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{name}]; END",c) { CommandTimeout=120 };cmd.ExecuteNonQuery();
                 Console.WriteLine("Dropped test database: "+name);
             }
-            catch(Exception ex) { Console.WriteLine("Could not drop "+name+": "+ex.Message); }
+            catch(Exception ex)
+            {
+                Console.Error.WriteLine($"Database left behind on {server}: {name}. DROP failed: {ex.Message}");
+                thanhCong=false;
+            }
         }
         dbTamDaTao.Clear();
+        return thanhCong;
     }
     private static void Batches(string sql)
     { foreach(var batch in Regex.Split(sql,@"^\s*GO\s*$",RegexOptions.Multiline|RegexOptions.IgnoreCase))if(!string.IsNullOrWhiteSpace(batch))DbHelper.ExecuteNonQuery(batch); }
