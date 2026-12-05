@@ -21,7 +21,7 @@ internal static partial class Program
     // TV1: kiem tra DSK-09 khong can CSDL: tong doi / TB chi tinh don co nhan vien, don chua gan hien rieng
     private static void DatabaseP2Unit()
     {
-        Test("U30 DSK-09 team total and average exclude orders without staff; unassigned shown separately",()=>
+        Test("U40 DSK-09 team total and average exclude orders without staff; unassigned shown separately",()=>
         {
             var t=Source();var d=new DateTime(2026,3,10);
             t.Rows.Add(1,d,"Tại quầy","Hoàn thành",100m,1,"A",1,"Vợt",1,100m,3,"NV ba",DBNull.Value,DBNull.Value);
@@ -128,9 +128,9 @@ internal static partial class Program
             True(repo.LayTheoMa(n1)!.Email==null && repo.LayTheoMa(n2)!.Email==null);   // email rong luu NULL de khong trung nhau
             repo.Them(new NhanVien { HoTen="P2 gốc",ChucVu="Kho",Email="sv4test-dup@example.invalid" });
             Reject(()=>repo.Them(new NhanVien { HoTen="P2 trùng",ChucVu="Kho",Email="SV4TEST-DUP@example.invalid" }));
-            Thu("INSERT KhachHang(HoTen,Email,MatKhau) VALUES(N'x','p2-ok@example.invalid','h')");
-            foreach(var xau in new[]{" p2@example.invalid","p2@example.invalid ","  p2@example.invalid  ","khong-phai-email","a@b","@x.com","a@.com"})
-                Reject(()=>Thu("INSERT KhachHang(HoTen,Email,MatKhau) VALUES(N'x',@e,'h')",new SqlParameter("@e",xau)));
+            Thu("INSERT KhachHang(HoTen,Email,MatKhau) VALUES(N'x','p2-ok@example.invalid','h'),(N'y','user@intranet','h')");
+            foreach(var xau in new[]{" a@b.com","a@b.com ","  a@b.com  ","khong-phai-email","a@@b.com","@b.com","a@"})
+                ChanBoiCsdl(()=>Thu("INSERT KhachHang(HoTen,Email,MatKhau) VALUES(N'x',@e,'h')",new SqlParameter("@e",xau)),"CK_KhachHang_Email");
         });
         Test("D07 DB-07 one review per (customer, product); duplicate gives a friendly message",()=>
         {
@@ -142,10 +142,15 @@ internal static partial class Program
             Eq(1,Dem("SELECT COUNT(*) FROM DanhGiaSanPham WHERE MaKH=@k AND MaSP=@p",new SqlParameter("@k",kh),new SqlParameter("@p",p)));
             Reject(()=>Thu("INSERT DanhGiaSanPham(MaSP,MaKH,SoSao,TrangThai) VALUES(@p,@k,3,N'Từ chối')",new SqlParameter("@p",p),new SqlParameter("@k",kh)));   // ke ca danh gia cu da bi tu choi
         });
-        Test("D08 migration 15 repeats with no change and no error",()=>
+        Test("D08 migration 15 replaces the legacy email CHECK and can be repeated",()=>
         {
             int ck=Dem("SELECT COUNT(*) FROM sys.check_constraints"),ix=Dem("SELECT COUNT(*) FROM sys.indexes"),tg=Dem("SELECT COUNT(*) FROM sys.triggers");
-            ChayFile("15_RangBuocChiMuc.sql");ChayFile("15_RangBuocChiMuc.sql");
+            DbHelper.ExecuteNonQuery(@"ALTER TABLE dbo.KhachHang DROP CONSTRAINT CK_KhachHang_Email;
+                ALTER TABLE dbo.KhachHang WITH CHECK ADD CONSTRAINT CK_KhachHang_Email
+                CHECK (DATALENGTH(Email) = DATALENGTH(LTRIM(RTRIM(Email))) AND Email LIKE '%_@_%._%');");
+            ChayFile("15_RangBuocChiMuc.sql");
+            Thu("INSERT KhachHang(HoTen,Email,MatKhau) VALUES(N'x','user@intranet','h')");
+            ChayFile("15_RangBuocChiMuc.sql");
             Eq(ck,Dem("SELECT COUNT(*) FROM sys.check_constraints"));Eq(ix,Dem("SELECT COUNT(*) FROM sys.indexes"));Eq(tg,Dem("SELECT COUNT(*) FROM sys.triggers"));
         });
     }
@@ -201,10 +206,24 @@ internal static partial class Program
                 var theoQuy=k.Bang.First(x=>x.Key.StartsWith("Theo sản phẩm",StringComparison.Ordinal)).Value;
                 foreach(var col in new[]{"Q1","Q2","Q3","Q4"})True(theoQuy.AsEnumerable().Sum(r=>r.Field<decimal>(col))>0);
             });
-            Test("F05 DB-04 POS totals match triggers; stock never negative",()=>
+            Test("F05 DB-04 every sample POS invoice has the correct discount and total; stock never negative",()=>
             {
-                Eq(0,Dem(@"SELECT COUNT(*) FROM HoaDon h WHERE h.GhiChu=N'[MAU_SV4]'
-                    AND h.TongTien <> ISNULL((SELECT SUM(ThanhTien) FROM ChiTietHoaDon WHERE MaHD=h.MaHD),0)-h.TienGiamGia"));
+                var hoaDonMau = DbHelper.ExecuteQuery(@"SELECT h.MaHD,h.NgayLap,h.MaCTKM,h.TienGiamGia,h.TongTien,
+                    (SELECT SUM(c.ThanhTien) FROM ChiTietHoaDon c WHERE c.MaHD=h.MaHD) AS TongTienHang
+                    FROM HoaDon h WHERE h.GhiChu=N'[MAU_SV4]'");
+                Eq(30, hoaDonMau.Rows.Count);
+                var km = new KhuyenMaiRepository();
+                foreach (DataRow row in hoaDonMau.Rows)
+                {
+                    var tongTienHang = row.Field<decimal>("TongTienHang");
+                    var bac = km.LayBacHoaDon(tongTienHang, row.Field<DateTime>("NgayLap"));
+                    var giam = TinhKhuyenMaiService.ChonGiamHoaDon(tongTienHang, bac, null);
+                    Eq(giam.MaCTKM, row.Field<int?>("MaCTKM"));
+                    Eq(giam.TienGiam, row.Field<decimal>("TienGiamGia"));
+                    Eq(tongTienHang - giam.TienGiam, row.Field<decimal>("TongTien"));
+                }
+                Eq(0,Dem(@"SELECT COUNT(*) FROM HoaDon_Voucher v JOIN HoaDon h ON h.MaHD=v.MaHD
+                    WHERE h.GhiChu=N'[MAU_SV4]'"));
                 Eq(0,Dem("SELECT COUNT(*) FROM SanPham WHERE SoLuongTon<0"));
                 // ton kho = tong nhap - tong ban (khong tinh don huy) cho moi san pham
                 Eq(0,Dem(@"SELECT COUNT(*) FROM SanPham s WHERE s.SoLuongTon <>
@@ -215,8 +234,8 @@ internal static partial class Program
             {
                 Eq(0,Dem(@"SELECT COUNT(*) FROM (
                     SELECT c.MaSP, MIN(h.NgayLap) AS Ban FROM ChiTietHoaDon c JOIN HoaDon h ON h.MaHD=c.MaHD GROUP BY c.MaSP) b
-                    JOIN (SELECT d.MaSP, MIN(p.NgayNhap) AS Nhap FROM ChiTietPhieuNhap d JOIN PhieuNhap p ON p.MaPN=d.MaPN GROUP BY d.MaSP) n ON n.MaSP=b.MaSP
-                    WHERE b.Ban < n.Nhap"));
+                    LEFT JOIN (SELECT d.MaSP, MIN(p.NgayNhap) AS Nhap FROM ChiTietPhieuNhap d JOIN PhieuNhap p ON p.MaPN=d.MaPN GROUP BY d.MaSP) n ON n.MaSP=b.MaSP
+                    WHERE n.Nhap IS NULL OR b.Ban < n.Nhap"));
             });
             Test("F07 DB-09 every voucher: DaDung = number of non-cancelled HoaDon_Voucher rows",()=>
             {
@@ -233,10 +252,19 @@ internal static partial class Program
             });
             Test("F09 migrations 15 and 16 run twice on a fresh install without changing data",()=>
             {
+                // TV1: chụp tổng và dấu vết dữ liệu mẫu để đối chiếu sau khi chạy lại migration
                 string snap()=>string.Join("|",Dem("SELECT COUNT(*) FROM HoaDon"),Dem("SELECT COUNT(*) FROM PhieuNhap"),Dem("SELECT COUNT(*) FROM HoaDon_Voucher"),Dem("SELECT COUNT(*) FROM sys.check_constraints"),Dem("SELECT COUNT(*) FROM sys.indexes"),
+                    DbHelper.ExecuteScalar("SELECT CHECKSUM_AGG(CHECKSUM(MaHD,MaCTKM,TienGiamGia,TongTien)) FROM HoaDon"),
                     DbHelper.ExecuteScalar("SELECT CHECKSUM_AGG(CHECKSUM(MaSP,SoLuongTon)) FROM SanPham"),DbHelper.ExecuteScalar("SELECT SUM(TongTien) FROM HoaDon"),DbHelper.ExecuteScalar("SELECT SUM(DaDung) FROM KM_TheoVoucher"),
                     DbHelper.ExecuteScalar("SELECT CHECKSUM_AGG(CHECKSUM(MaKH,MatKhau)) FROM KhachHang"),DbHelper.ExecuteScalar("SELECT CHECKSUM_AGG(CHECKSUM(MaPN,NgayNhap)) FROM PhieuNhap"));
-                var truoc=snap();foreach(var f in new[]{"15_RangBuocChiMuc.sql","16_DuLieuMauNhatQuan.sql","15_RangBuocChiMuc.sql","16_DuLieuMauNhatQuan.sql"})ChayFile(f);Eq(truoc,snap());
+                var truoc=snap();
+                foreach(var f in new[]{"15_RangBuocChiMuc.sql","16_DuLieuMauNhatQuan.sql","15_RangBuocChiMuc.sql","16_DuLieuMauNhatQuan.sql"})ChayFile(f);
+                Eq(truoc,snap());
+
+                // Giả lập dữ liệu POS mẫu cũ chỉ có giảm theo sản phẩm.
+                DbHelper.ExecuteNonQuery("UPDATE HoaDon SET MaCTKM=NULL,TienGiamGia=0 WHERE GhiChu=N'[MAU_SV4]'");
+                ChayFile("16_DuLieuMauNhatQuan.sql");
+                Eq(truoc,snap());
             });
             Test("F10 BadmintonShop.sql single-file install contains migrations 12, 13 and 14 (DB-01)",()=>
             {
