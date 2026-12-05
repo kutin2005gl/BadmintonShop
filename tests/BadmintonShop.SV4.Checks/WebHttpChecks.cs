@@ -215,7 +215,9 @@ internal static partial class Program
         using var increased = await PostCart("CapNhat", 3, true);
         await CheckJson(increased, HttpStatusCode.OK, true, 3);
         using var beyondStock = await PostCart("CapNhat", stock + 1, true);
-        Eq(stockMessage, await CheckJson(beyondStock, HttpStatusCode.BadRequest, false, 3));
+        // Them khi gio da co hang bao so con them duoc; CapNhat (dat so luong tuyet doi) bao ton kho
+        True(stockMessage.Contains("chỉ thêm được"));
+        True((await CheckJson(beyondStock, HttpStatusCode.BadRequest, false, 3)).Contains($"chỉ còn {stock} sản phẩm"));
         using var decreased = await PostCart("CapNhat", 1, true);
         await CheckJson(decreased, HttpStatusCode.OK, true, 1);
         using var removed = await PostCart("Xoa", 0, true);
