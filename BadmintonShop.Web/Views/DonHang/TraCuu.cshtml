@@ -1,4 +1,4 @@
-@model TraCuuDonViewModel
+﻿@model TraCuuDonViewModel
 @{ ViewData["Title"] = "Tra cứu đơn hàng"; }
 
 <div class="auth-khung">
@@ -22,8 +22,16 @@
         </form>
 
         <div class="border-t border-gray-200 mt-8 pt-6 text-sm text-gray-600 text-center">
-            Có tài khoản?
-            <a asp-controller="TaiKhoan" asp-action="DangNhap" asp-route-returnUrl="/DonHang" class="link-sub ml-1">Đăng nhập để xem tất cả đơn hàng</a>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <p class="mb-2">Trang này chỉ tra cứu đơn đặt không đăng nhập.</p>
+                <a asp-controller="DonHang" asp-action="Index" class="link-sub">Xem đơn hàng của tôi</a>
+            }
+            else
+            {
+                <span>Đơn đặt bằng tài khoản?</span>
+                <a asp-controller="TaiKhoan" asp-action="DangNhap" asp-route-returnUrl="/DonHang" class="link-sub ml-1">Đăng nhập để xem tất cả đơn hàng</a>
+            }
         </div>
     </div>
 </div>

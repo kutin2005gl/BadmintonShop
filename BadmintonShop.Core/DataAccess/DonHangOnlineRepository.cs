@@ -66,28 +66,32 @@ public class DonHangOnlineRepository
         return dt.Rows.Count == 0 ? null : HoaDonRepository.Map(dt.Rows[0]);
     }
 
-    // TV1: tra cuu don ONLINE bang ma don + SDT (da chuan hoa 0xxx) cua khach so huu don; khop tra MaKH, khong khop tra null
+    // TV1: tra cuu don ONLINE cua KHACH VANG LAI bang ma don + SDT (da chuan hoa 0xxx); khop tra MaKH, khong khop tra null
     public int? TraCuuMaKHTheoSDT(int maHD, string sdtChuanHoa)
     {
         // SDT trong CSDL co the luu dang +84..., 84..., co dau cach/cham/gach
         var kq = DbHelper.ExecuteScalar(@"
             SELECT h.MaKH FROM HoaDon h JOIN KhachHang k ON k.MaKH = h.MaKH
             WHERE h.MaHD = @hd AND h.LoaiBan = N'Online'
+              AND LOWER(k.Email) LIKE N'%' + @duoi
               AND REPLACE(REPLACE(REPLACE(REPLACE(k.SDT,' ',''),'-',''),'.',''),'+','') IN (@a, @b)",
             new SqlParameter("@hd", maHD),
+            new SqlParameter("@duoi", KhachHangRepository.DuoiEmailVangLai),
             new SqlParameter("@a", sdtChuanHoa),
             new SqlParameter("@b", "84" + sdtChuanHoa[1..]));
         return kq is int ma ? ma : null;
     }
 
-    // TV1: danh sach don ONLINE cua (cac) khach co SDT nay (da chuan hoa 0xxx), moi nhat truoc - dung sau khi xac thuc OTP
+    // TV1: danh sach don ONLINE cua (cac) khach VANG LAI co SDT nay (da chuan hoa 0xxx), moi nhat truoc - dung sau khi xac thuc OTP
     public DataTable LayDonTheoSDT(string sdtChuanHoa)
         => DbHelper.ExecuteQuery(@"
             SELECT h.MaHD, h.NgayLap, h.HinhThucTT, h.TongTien, h.TrangThai
             FROM HoaDon h JOIN KhachHang k ON k.MaKH = h.MaKH
             WHERE h.LoaiBan = N'Online'
+              AND LOWER(k.Email) LIKE N'%' + @duoi
               AND REPLACE(REPLACE(REPLACE(REPLACE(k.SDT,' ',''),'-',''),'.',''),'+','') IN (@a, @b)
             ORDER BY h.NgayLap DESC, h.MaHD DESC",
+            new SqlParameter("@duoi", KhachHangRepository.DuoiEmailVangLai),
             new SqlParameter("@a", sdtChuanHoa),
             new SqlParameter("@b", "84" + sdtChuanHoa[1..]));
 

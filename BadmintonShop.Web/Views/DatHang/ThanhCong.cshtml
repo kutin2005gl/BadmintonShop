@@ -1,9 +1,9 @@
-@model ChiTietDonViewModel
+﻿@model ChiTietDonViewModel
 @using System.Data
 @{ ViewData["Title"] = "Đặt hàng thành công"; var hd = Model.Don; }
 
 @* Khach chua dang nhap: bo cuc rieng (thong tin don + tao tai khoan) *@
-@if (ViewData["NangCap"] != null)
+@if (User.Identity?.IsAuthenticated != true)
 {
     <partial name="_ThanhCongKhach" model="Model" />
     return;
@@ -14,6 +14,7 @@
     <h1 class="text-3xl md:text-4xl font-extrabold uppercase tracking-tight mb-3 text-secondary">Đặt hàng thành công!</h1>
     <p class="text-gray-600">Mã đơn hàng của bạn là <strong class="text-black">#@hd.MaHD</strong>.</p>
     @if (TempData["ThongBao"] is string tb) { <div class="alert-ok inline-block mt-4">@tb</div> }
+    @if (TempData["Loi"] is string loi) { <div class="alert-err inline-block mt-4">@loi</div> }
 </div>
 
 <div class="bg-gray-50 p-6 md:p-8 mx-auto max-w-xl">
