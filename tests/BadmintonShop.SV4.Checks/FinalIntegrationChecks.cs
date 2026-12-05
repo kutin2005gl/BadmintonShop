@@ -80,6 +80,7 @@ internal static partial class Program
             sql=sql[sql.IndexOf("-- ====== DANH MUC",StringComparison.Ordinal)..].Replace("USE BadmintonShop;","USE ["+name+"];",StringComparison.Ordinal);
             Batches(sql);True(new HoaDonRepository().HoTroPOS());
             Eq(5,ScalarInt("SELECT COUNT(*) FROM sys.columns WHERE (object_id=OBJECT_ID('dbo.KhachHang') AND name IN ('SoLanSaiLienTiep','KhoaDen','DauBaoMat')) OR (object_id=OBJECT_ID('dbo.TaiKhoan') AND name IN ('SoLanSaiLienTiep','KhoaDen'))"));   // P5: file tong da gom migration 17
+            Eq(2,ScalarInt("SELECT COUNT(*) FROM sys.columns WHERE object_id=OBJECT_ID('dbo.HoaDon') AND name IN ('DaThanhToan','NgayThanhToan')"));   // file tong da co 2 cot thanh toan online
             foreach(var script in new[]{"04_SV4_Migration.sql","06_SV4_POS_Request.sql","12_SV3_KhuyenMaiNhieuLoai.sql","04_SV4_Migration.sql","06_SV4_POS_Request.sql","12_SV3_KhuyenMaiNhieuLoai.sql","05_SV4_Demo.sql","05_SV4_Demo.sql"})
                 Batches(File.ReadAllText(Path.Combine(root,"database",script)).Replace("USE BadmintonShop;","USE ["+name+"];",StringComparison.Ordinal));
             True(new HoaDonRepository().HoTroPOS());

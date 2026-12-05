@@ -5,8 +5,7 @@
     var hd = Model.Don;
     var dong = Model.Dong.Rows.Cast<DataRow>().ToList();
     var soMon = dong.Sum(r => Convert.ToInt32(r["SoLuong"]));
-    var tamTinh = dong.Sum(r => (decimal)r["ThanhTien"]);
-    var cacBuoc = new[] { ("Chờ xác nhận", "Đã đặt hàng"), ("Đã xác nhận", "Xác nhận"), ("Đang giao", "Vận chuyển"), ("Hoàn thành", "Hoàn tất") };
+    var cacBuoc = new[] { ("Chờ xác nhận", "Chờ xác nhận"), ("Đã xác nhận", "Đã xác nhận"), ("Đang giao", "Đang giao"), ("Hoàn thành", "Hoàn thành") };
     var viTri = Array.FindIndex(cacBuoc, b => b.Item1 == hd.TrangThai);
 }
 
@@ -68,6 +67,11 @@
                 <dd class="mb-3 mt-1 break-words">@hd.DiaChiGiao</dd>
                 <dt class="text-xs text-gray-500">Phương thức thanh toán</dt>
                 <dd class="mb-3 mt-1">@(hd.HinhThucTT == "COD" ? "Khi nhận hàng (COD)" : "Online")</dd>
+                @if (hd.HinhThucTT == "Online")
+                {
+                    <dt class="text-xs text-gray-500">Tình trạng thanh toán</dt>
+                    <dd class="mb-3 mt-1" id="trang-thai-thanh-toan">@(hd.DaThanhToan ? "Đã thanh toán (giả lập)" + (hd.NgayThanhToan is DateTime ngayTT ? " lúc " + ngayTT.ToString("dd/MM/yyyy HH:mm") : "") : "Chưa thanh toán")</dd>
+                }
                 <dt class="text-xs text-gray-500">Mã đơn hàng</dt>
                 <dd class="mt-1 font-bold">#@hd.MaHD</dd>
                 @if (!string.IsNullOrWhiteSpace(hd.GhiChu))
@@ -160,12 +164,13 @@
         <div class="p-5">
             <div class="rounded-md bg-gray-50 p-4 text-sm">
                 <dl class="space-y-2 border-b border-gray-200 pb-3">
-                    <div class="flex justify-between gap-4"><dt class="text-gray-500">Tạm tính</dt><dd>@tamTinh.Dong()</dd></div>
-                    <div class="flex justify-between gap-4"><dt class="text-gray-500">Giảm giá</dt><dd class="@(hd.TienGiamGia > 0 ? "text-green-700" : "")">@(hd.TienGiamGia > 0 ? "-" : "")@hd.TienGiamGia.Dong()</dd></div>
+                    <div class="flex justify-between gap-4"><dt class="text-gray-500">Tiền hàng (giá gốc)</dt><dd>@Model.TienHangGoc.Dong()</dd></div>
+                    @if (Model.GiamSanPham > 0) { <div class="flex justify-between gap-4"><dt class="text-gray-500">Giảm giá sản phẩm</dt><dd class="text-green-700">-@Model.GiamSanPham.Dong()</dd></div> }
+                    @if (hd.TienGiamGia > 0) { <div class="flex justify-between gap-4"><dt class="text-gray-500">Giảm theo hóa đơn/voucher</dt><dd class="text-green-700">-@hd.TienGiamGia.Dong()</dd></div> }
                     <div class="flex justify-between gap-4"><dt class="text-gray-500">Vận chuyển</dt><dd>Miễn phí</dd></div>
                 </dl>
                 <div class="flex items-center justify-between gap-4 pt-3">
-                    <span class="font-bold">Tổng cộng</span>
+                    <span class="font-bold">Tổng thanh toán</span>
                     <span class="text-lg font-extrabold">@hd.TongTien.Dong()</span>
                 </div>
             </div>

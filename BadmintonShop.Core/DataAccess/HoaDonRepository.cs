@@ -25,9 +25,11 @@ public class HoaDonRepository
         // Never discard a cancellation reason on writes: ChuyenTrangThai keeps its original requirements.
         var hasReason = Convert.ToInt32(DbHelper.ExecuteScalar("SELECT CASE WHEN COL_LENGTH('dbo.HoaDon','LyDoHuy') IS NULL THEN 0 ELSE 1 END")) == 1;
         var reasonColumn = hasReason ? "h.LyDoHuy" : "CAST(NULL AS nvarchar(500)) AS LyDoHuy";
+        var hasPaid = Convert.ToInt32(DbHelper.ExecuteScalar("SELECT CASE WHEN COL_LENGTH('dbo.HoaDon','DaThanhToan') IS NULL THEN 0 ELSE 1 END")) == 1;
+        var paidColumn = hasPaid ? "h.DaThanhToan" : "CAST(0 AS bit) AS DaThanhToan";
         var result = DbHelper.ExecuteQuery($@"
             SELECT h.MaHD,h.NgayLap,COALESCE(k.HoTen,N'Khách vãng lai') AS KhachHang,k.SDT,k.Email,k.DiaChi AS DiaChiKhachHang,
-                   h.LoaiBan,h.HinhThucTT,h.TienGiamGia,h.TongTien,h.TrangThai,{reasonColumn}
+                   h.LoaiBan,h.HinhThucTT,h.TienGiamGia,h.TongTien,h.TrangThai,{reasonColumn},{paidColumn}
             FROM HoaDon h LEFT JOIN KhachHang k ON h.MaKH=k.MaKH
             WHERE h.NgayLap>=@tu AND h.NgayLap<DATEADD(day,1,@den)
               AND (@tt IS NULL OR h.TrangThai=@tt) AND (@loai IS NULL OR h.LoaiBan=@loai)
@@ -48,6 +50,7 @@ public class HoaDonRepository
         if (dt.Rows.Count==0) return null;
         return Map(dt.Rows[0]);
     }
+    // TV1: chuyen dong HoaDon thanh doi tuong, chiu duoc CSDL chua co cot moi
     internal static HoaDon Map(DataRow r)
     {
         var dt=r.Table;var ma=r.Field<int>("MaHD");
@@ -55,7 +58,8 @@ public class HoaDonRepository
             NgayLap=r.Field<DateTime>("NgayLap"),LoaiBan=r.Field<string>("LoaiBan")!,HinhThucTT=r.Field<string>("HinhThucTT")!,
             DiaChiGiao=r.Field<string?>("DiaChiGiao"),MaCTKM=r.Field<int?>("MaCTKM"),TienGiamGia=r.Field<decimal>("TienGiamGia"),
             TongTien=r.Field<decimal>("TongTien"),TrangThai=r.Field<string>("TrangThai")!,LyDoHuy=dt.Columns.Contains("LyDoHuy")?r.Field<string?>("LyDoHuy"):null,GhiChu=dt.Columns.Contains("GhiChu")?r.Field<string?>("GhiChu"):null,
-            MaYeuCauPOS=dt.Columns.Contains("MaYeuCauPOS")?r.Field<Guid?>("MaYeuCauPOS"):null,TienKhachDua=dt.Columns.Contains("TienKhachDua")?r.Field<decimal?>("TienKhachDua"):null };
+            MaYeuCauPOS=dt.Columns.Contains("MaYeuCauPOS")?r.Field<Guid?>("MaYeuCauPOS"):null,TienKhachDua=dt.Columns.Contains("TienKhachDua")?r.Field<decimal?>("TienKhachDua"):null,
+            DaThanhToan=dt.Columns.Contains("DaThanhToan")&&r.Field<bool?>("DaThanhToan")==true,NgayThanhToan=dt.Columns.Contains("NgayThanhToan")?r.Field<DateTime?>("NgayThanhToan"):null };
     }
 
     // SV4: giá/giảm giá lấy từ chi tiết lịch sử, không dùng giá bán hiện tại.

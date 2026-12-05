@@ -35,6 +35,10 @@ public class ChiTietDonViewModel
     public HoaDon Don { get; set; } = new();
     public DataTable Dong { get; set; } = new();
     public bool CoTheThanhToan { get; set; }
+    /// <summary>Tien hang theo gia goc = tong SoLuong x DonGia cua cac dong da luu.</summary>
+    public decimal TienHangGoc => Dong.Rows.Cast<DataRow>().Sum(r => Convert.ToInt32(r["SoLuong"]) * Convert.ToDecimal(r["DonGia"]));
+    /// <summary>Giam theo san pham = gia goc tru tong ThanhTien (sau giam san pham).</summary>
+    public decimal GiamSanPham => TienHangGoc - Dong.Rows.Cast<DataRow>().Sum(r => Convert.ToDecimal(r["ThanhTien"]));
 }
 
 /// <summary>Form tra cuu don cho khach chua dang nhap (ma don + SDT).</summary>

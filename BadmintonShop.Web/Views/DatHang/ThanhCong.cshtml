@@ -24,12 +24,21 @@
             <div class="flex justify-between gap-4"><span>@r["TenSP"] × @r["SoLuong"]</span><span class="font-medium whitespace-nowrap">@(((decimal)r["ThanhTien"]).Dong())</span></div>
         }
     </div>
-    <div class="border-t border-gray-200 pt-4 text-sm font-medium flex justify-between"><span class="text-gray-600">Giảm giá</span><span>-@hd.TienGiamGia.Dong()</span></div>
+    <div class="border-t border-gray-200 pt-4 text-sm font-medium space-y-2">
+        <div class="flex justify-between"><span class="text-gray-600">Tiền hàng (giá gốc)</span><span>@Model.TienHangGoc.Dong()</span></div>
+        @if (Model.GiamSanPham > 0) { <div class="flex justify-between"><span class="text-gray-600">Giảm giá sản phẩm</span><span>-@Model.GiamSanPham.Dong()</span></div> }
+        @if (hd.TienGiamGia > 0) { <div class="flex justify-between"><span class="text-gray-600">Giảm theo hóa đơn/voucher</span><span>-@hd.TienGiamGia.Dong()</span></div> }
+    </div>
     <div class="flex justify-between items-end border-t border-gray-200 pt-4 mt-4">
-        <span class="font-bold uppercase tracking-wider text-sm">Tổng cộng</span>
+        <span class="font-bold uppercase tracking-wider text-sm">Tổng thanh toán</span>
         <span class="text-2xl font-extrabold tracking-tight">@hd.TongTien.Dong()</span>
     </div>
-    <p class="mt-4 text-xs text-gray-500">Giao tới: @hd.DiaChiGiao — Thanh toán: @(hd.HinhThucTT == "COD" ? "khi nhận hàng" : "online")</p>
+    <p class="mt-4 text-xs text-gray-500">Trạng thái: @hd.TrangThai</p>
+    <p class="mt-1 text-xs text-gray-500">Giao tới: @hd.DiaChiGiao — Thanh toán: @(hd.HinhThucTT == "COD" ? "khi nhận hàng" : "online")</p>
+    @if (hd.HinhThucTT == "Online")
+    {
+        <p class="mt-1 text-xs text-gray-500" id="trang-thai-thanh-toan">@(hd.DaThanhToan ? "Đã thanh toán (giả lập)" + (hd.NgayThanhToan is DateTime ngayTT ? " lúc " + ngayTT.ToString("dd/MM/yyyy HH:mm") : "") : "Chưa thanh toán")</p>
+    }
     @if (!string.IsNullOrWhiteSpace(hd.GhiChu)) { <p class="mt-1 text-xs text-gray-500">Ghi chú: @hd.GhiChu</p> }
 </div>
 

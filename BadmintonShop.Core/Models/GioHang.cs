@@ -39,7 +39,7 @@ public class KetQuaGioHang
     // nhan hien thi cua uu dai cap hoa don duoc chon: "Voucher ABC (10%)" / "Giảm theo ngưỡng đơn từ X (5%)"
     public string? TenGiamHoaDon => MaVoucher != null
         ? $"mã {MaVoucher} (−{PhanTramGiamHoaDon:0.##}%)"
-        : (TienGiamHoaDon > 0 ? $"giảm theo ngưỡng đơn từ {NguongGiamHoaDon:N0} đ (−{PhanTramGiamHoaDon:0.##}%)" : null);
+        : (TienGiamHoaDon > 0 ? $"giảm theo ngưỡng đơn từ {NguongGiamHoaDon.ToString("N0", new System.Globalization.CultureInfo("vi-VN"))} ₫ (−{PhanTramGiamHoaDon:0.##}%)" : null);
     public string? LoiVoucher { get; set; }      // co khi khach nhap voucher nhung khong hop le
     public List<string> CanhBao { get; } = new();
     public decimal TongThanhToan => Math.Max(0, TongTienHang - TienGiamHoaDon);

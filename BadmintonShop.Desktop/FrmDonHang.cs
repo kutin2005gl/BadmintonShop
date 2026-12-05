@@ -402,7 +402,7 @@ public class FrmDonHang : Form, ITrangCoTieuDe
         emptyState.Visible=false;detailBody.Visible=true;
         maHd.Text=$"Đơn hàng #{ma}";badge.Text=status;
         var ngay=r.Field<DateTime>("NgayLap");
-        meta.Text=$"{ngay:dd/MM/yyyy} · {ngay:HH:mm} · {r["LoaiBan"]} · {r["HinhThucTT"]}";
+        meta.Text=$"{ngay:dd/MM/yyyy} · {ngay:HH:mm} · {r["LoaiBan"]} · {r["HinhThucTT"]}"+(online&&Convert.ToString(r["HinhThucTT"])=="Online"&&r.Table.Columns.Contains("DaThanhToan")&&r["DaThanhToan"] is true?" · Đã thanh toán":"");
         buoc.TrangThai=status;buoc.Visible=online;
         var lienHe=string.Join(" · ",new[]{Convert.ToString(r["SDT"]),Convert.ToString(r["Email"])}.Where(x=>!string.IsNullOrWhiteSpace(x)));
         khach.Dat(r["SDT"] is DBNull && Convert.ToString(r["KhachHang"])=="Khách vãng lai"?"Khách lẻ":Or(r["KhachHang"]),lienHe.Length==0?"Không có thông tin liên hệ":lienHe,Or(r["DiaChiKhachHang"]));

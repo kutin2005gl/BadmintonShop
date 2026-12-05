@@ -104,7 +104,7 @@ internal static partial class Program
         using var dat = await GuiForm(vangLai, "/DatHang/XacNhan", await GetHtml(vangLai, "/DatHang"), new()
         {
             ["hoTen"] = "Khách vãng lai kiểm tra liên kết", ["sdt"] = sdtX,
-            ["diaChi"] = "Địa chỉ giao đơn kiểm tra liên kết", ["hinhThucTT"] = "COD"
+            ["diaChi"] = "Địa chỉ giao đơn kiểm tra liên kết", ["hinhThucTT"] = "COD", ["tinhThanh"] = "Hà Nội", ["phuongXa"] = "Phường Test"
         });
         Eq(HttpStatusCode.Redirect, dat.StatusCode);
         int maDon = RedirectId(dat);

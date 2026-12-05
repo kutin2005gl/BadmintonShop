@@ -159,6 +159,13 @@ public class DonHangOnlineRepository
     public bool HuyDon(int maHD, int maKH)
         => DbHelper.ExecuteNonQuery(
                @"UPDATE HoaDon SET TrangThai = N'Đã hủy', LyDoHuy = N'Khách hủy đơn'
-                 WHERE MaHD = @hd AND MaKH = @kh AND LoaiBan = N'Online' AND TrangThai = N'Chờ xác nhận'",
+                 WHERE MaHD = @hd AND MaKH = @kh AND LoaiBan = N'Online' AND TrangThai = N'Chờ xác nhận' AND DaThanhToan = 0",
+               new SqlParameter("@hd", maHD), new SqlParameter("@kh", maKH)) > 0;
+
+    // TV1: xac nhan thanh toan online gia lap bang 1 UPDATE nguyen tu; false = khong du dieu kien hoac da thanh toan
+    public bool XacNhanThanhToanOnline(int maHD, int maKH)
+        => DbHelper.ExecuteNonQuery(
+               @"UPDATE HoaDon SET DaThanhToan = 1, NgayThanhToan = GETDATE()
+                 WHERE MaHD = @hd AND MaKH = @kh AND LoaiBan = N'Online' AND HinhThucTT = N'Online' AND TrangThai = N'Chờ xác nhận' AND DaThanhToan = 0",
                new SqlParameter("@hd", maHD), new SqlParameter("@kh", maKH)) > 0;
 }

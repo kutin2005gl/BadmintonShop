@@ -18,4 +18,6 @@ public class HoaDon
     public string? GhiChu { get; set; }   // SV3: ghi chu cua khach khi dat don online (NULL = khong co)
     public Guid? MaYeuCauPOS { get; set; }
     public decimal? TienKhachDua { get; set; }
+    public bool DaThanhToan { get; set; }          // thanh toan online gia lap da xac nhan
+    public DateTime? NgayThanhToan { get; set; }   // thoi diem xac nhan thanh toan
 }
