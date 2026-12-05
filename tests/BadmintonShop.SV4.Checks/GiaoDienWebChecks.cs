@@ -50,7 +50,7 @@ internal static partial class Program
             True(new MucGia(0,3_000_000m).Nhan.Contains("₫") && !new MucGia(0,3_000_000m).Nhan.Contains("đ"));
             Eq("Dưới "+3_000_000m.Dong(),new MucGia(0,3_000_000m).Nhan);
             True(new MucGia(1_000_000m,null).Nhan.EndsWith("trở lên") && new MucGia(1_000_000m,null).Nhan.Contains("₫"));
-            True(File.ReadAllText(Path.Combine(root,"BadmintonShop.Web/Views/Shared/_Layout.cshtml")).Contains("500000m.Dong()"));
+            True(File.ReadAllText(Path.Combine(root,"BadmintonShop.Web/Views/Shared/_Layout.cshtml")).Contains("Miễn phí vận chuyển cho mọi đơn hàng"));
         });
         Test("U33 WEB-03/SE-10 sap xep theo gia SAU khuyen mai (gia-tang/gia-giam, cung gia theo MaSP)",()=>
         {

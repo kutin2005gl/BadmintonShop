@@ -54,7 +54,7 @@ public class TimKiemController : Controller
 
         var (sanPham, danhMuc) = _catalog.Lay();
         var khop = sanPham.Where(sp => sp.TrangThai == "Đang bán"
-            && $"{sp.TenSP} {sp.ThuongHieu}".Contains(tk, StringComparison.CurrentCultureIgnoreCase)).ToList();
+            && SanPhamController.KhopTuKhoa(sp, tk)).ToList();
         var daBan = khop.Count > 0 ? new SanPhamRepository().LayTongSoLuongBan() : new();
 
         return PartialView("_GoiY", new GoiYTimKiemViewModel
@@ -62,7 +62,7 @@ public class TimKiemController : Controller
             TuKhoa = tk,
             TongSo = khop.Count,
             SanPham = khop
-                .OrderByDescending(sp => sp.TenSP.StartsWith(tk, StringComparison.CurrentCultureIgnoreCase))
+                .OrderByDescending(sp => SanPhamController.BoDau(sp.TenSP).StartsWith(SanPhamController.BoDau(tk), StringComparison.Ordinal))
                 .ThenByDescending(sp => daBan.GetValueOrDefault(sp.MaSP))
                 .ThenBy(sp => sp.TenSP)
                 .Take(SoGoiY)

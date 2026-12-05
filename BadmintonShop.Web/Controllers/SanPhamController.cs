@@ -20,6 +20,29 @@ public class SanPhamController : Controller
     private static decimal GiaHienThi(BadmintonShop.Core.Models.SanPham sp)
         => KhuyenMaiHienThi.GiaSauGiam(sp.DonGiaBan, KhuyenMaiHienThi.LayPhanTram(sp.MaSP));
 
+    // TV1: bỏ dấu tiếng Việt (đ→d), về chữ thường để so khớp từ khóa không phân biệt dấu/hoa thường
+    public static string BoDau(string? s)
+    {
+        if (string.IsNullOrEmpty(s)) return "";
+        var d = s.Normalize(System.Text.NormalizationForm.FormD);
+        var sb = new System.Text.StringBuilder(d.Length);
+        foreach (var c in d)
+        {
+            if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.NonSpacingMark) continue;
+            sb.Append(c == 'đ' || c == 'Đ' ? 'd' : char.ToLowerInvariant(c));
+        }
+        return sb.ToString();
+    }
+
+    // TV1: sản phẩm khớp từ khóa khi MỌI từ (không dấu, không phân biệt hoa thường) đều nằm trong tên hoặc thương hiệu
+    public static bool KhopTuKhoa(BadmintonShop.Core.Models.SanPham sp, string? tuKhoa)
+    {
+        var tu = BoDau(tuKhoa).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (tu.Length == 0) return true;
+        var kho = BoDau($"{sp.TenSP} {sp.ThuongHieu}");
+        return tu.All(t => kho.Contains(t, StringComparison.Ordinal));
+    }
+
     // TV1: sắp xếp theo giá khách thực trả (đã trừ KM sản phẩm), cùng giá thì theo mã SP (WEB-03/SE-10)
     public static List<BadmintonShop.Core.Models.SanPham> SapXepTheoGia(
         IEnumerable<BadmintonShop.Core.Models.SanPham> ds, Func<BadmintonShop.Core.Models.SanPham, decimal> gia, bool giamDan)
@@ -50,7 +73,7 @@ public class SanPhamController : Controller
 
         var keyword = tuKhoa?.Trim();
         var danhSach = snapshot.Products.Where(sp =>
-            (string.IsNullOrEmpty(keyword) || $"{sp.TenSP} {sp.ThuongHieu}".Contains(keyword, StringComparison.CurrentCultureIgnoreCase)) &&
+            (string.IsNullOrEmpty(keyword) || KhopTuKhoa(sp, keyword)) &&
             (!maDM.HasValue || sp.MaDM == maDM) &&
             (string.IsNullOrEmpty(thuongHieu) || string.Equals(sp.ThuongHieu, thuongHieu, StringComparison.CurrentCultureIgnoreCase)) &&
             // Lọc theo giá khách thực sự thấy (đã trừ khuyến mãi), khoảng [Tu, Den)

@@ -39,7 +39,7 @@ public class GioHangController : Controller
         var sp = _sanPham.LayTheoMa(maSP);
         var i = gio.FindIndex(x => x.MaSP == maSP);
         var tongDong = (long)soLuong + (i >= 0 ? gio[i].SoLuong : 0);
-        if (LoiTangSoLuong(sp, tongDong) is { } loi)
+        if (LoiTangSoLuong(sp, tongDong, i >= 0 ? gio[i].SoLuong : 0) is { } loi)
             return KetQuaThem(false, loi);
 
         if (i >= 0) gio[i] = gio[i] with { SoLuong = (int)tongDong };
@@ -56,6 +56,9 @@ public class GioHangController : Controller
         var gio = HttpContext.Session.LayGio();
         if (!ModelState.IsValid || maSP <= 0)
             return TraKetQua(false, "Sản phẩm hoặc số lượng không hợp lệ.", gio, returnUrl);
+
+        if (soLuong < 0)
+            return TraKetQua(false, "Số lượng không hợp lệ.", gio, returnUrl);
 
         var i = gio.FindIndex(x => x.MaSP == maSP);
         if (i < 0)
@@ -83,14 +86,23 @@ public class GioHangController : Controller
         return TraKetQua(true, "Đã xóa sản phẩm khỏi giỏ hàng.", gio, returnUrl);
     }
 
-    // TV1: kiem tra ton kho va gioi han khi tang so luong
-    private static string? LoiTangSoLuong(SanPham? sp, long soLuong)
+    // TV1: kiem tra ton kho va gioi han khi tang so luong (daCo = so luong dang co san trong gio, dung cho thong bao)
+    private static string? LoiTangSoLuong(SanPham? sp, long soLuong, int daCo = 0)
     {
         if (sp == null || sp.TrangThai != "Đang bán") return "Sản phẩm không tồn tại hoặc đã ngừng bán.";
         if (sp.SoLuongTon <= 0) return $"“{sp.TenSP}” đã hết hàng.";
-        if (soLuong > sp.SoLuongTon) return $"“{sp.TenSP}” chỉ còn {sp.SoLuongTon} sản phẩm.";
+        if (soLuong > GioHangSession.SoLuongToiDa && sp.SoLuongTon >= GioHangSession.SoLuongToiDa)
+            return $"Mỗi sản phẩm chỉ mua tối đa {GioHangSession.SoLuongToiDa} cái trong một đơn.";
+        if (soLuong > sp.SoLuongTon)
+        {
+            if (daCo <= 0) return $"“{sp.TenSP}” chỉ còn {sp.SoLuongTon} sản phẩm.";
+            var conThem = sp.SoLuongTon - daCo;
+            return conThem > 0
+                ? $"Kho chỉ còn {sp.SoLuongTon} sản phẩm, giỏ của bạn đã có {daCo} — chỉ thêm được {conThem} nữa."
+                : $"Kho chỉ còn {sp.SoLuongTon} sản phẩm, giỏ của bạn đã có đủ số lượng tồn.";
+        }
         if (soLuong > GioHangSession.SoLuongToiDa)
-            return $"Mỗi sản phẩm được thêm tối đa {GioHangSession.SoLuongToiDa} món.";
+            return $"Mỗi sản phẩm chỉ mua tối đa {GioHangSession.SoLuongToiDa} cái trong một đơn.";
         return null;
     }
 

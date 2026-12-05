@@ -23,27 +23,16 @@
 }
 
 <div class="container mx-auto px-4 py-10">
-    @* TV1: nút quay lại trang trước (giữ nguyên vị trí cuộn), không có lịch sử thì về danh sách sản phẩm *@
-    <a asp-controller="SanPham" asp-action="Index" id="nut-quay-lai"
-       class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-gray-700 hover:text-black mb-4">
-        <span aria-hidden="true">←</span> Quay lại
-    </a>
-    <script>
-        // TV1: quay lại đúng trang/vị trí cuộn vừa xem nếu đến từ cùng website
-        document.getElementById('nut-quay-lai').addEventListener('click', function (e) {
-            if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) {
-                e.preventDefault();
-                history.back();
-            }
-        });
-    </script>
-    <nav class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-8" aria-label="Điều hướng">
-        <a asp-controller="Home" asp-action="Index" class="hover:text-black">Trang chủ</a>
-        <span class="mx-2">/</span>
+    <nav class="flex flex-wrap items-center gap-2 text-sm text-gray-600 mb-8" aria-label="Điều hướng">
+        <a asp-controller="Home" asp-action="Index" class="inline-flex items-center gap-2 hover:text-black">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            Trang chủ
+        </a>
+        <span class="text-gray-400">/</span>
         <a asp-controller="SanPham" asp-action="Index" class="hover:text-black">Sản phẩm</a>
         @if (!string.IsNullOrEmpty(tenDanhMuc))
         {
-            <span class="mx-2">/</span>
+            <span class="text-gray-400">/</span>
             <a asp-controller="SanPham" asp-action="Index" asp-route-maDM="@Model.MaDM" class="hover:text-black">@tenDanhMuc</a>
         }
     </nav>
@@ -114,16 +103,41 @@
                 </dd>
             </dl>
 
-            <form asp-controller="GioHang" asp-action="Them" method="post" data-cart-add class="flex items-stretch gap-3 mb-10">
+            <form asp-controller="GioHang" asp-action="Them" method="post" data-cart-add class="flex flex-wrap items-stretch gap-3 mb-10">
                 <input type="hidden" name="maSP" value="@Model.MaSP" />
                 <input type="hidden" name="returnUrl" value="@(Context.Request.PathBase + Context.Request.Path + Context.Request.QueryString)" />
                 <label for="soLuong" class="sr-only">Số lượng</label>
-                <input id="soLuong" type="number" name="soLuong" value="1" min="1" max="@Math.Clamp(Model.SoLuongTon, 1, GioHangSession.SoLuongToiDa)"
-                       class="input-box !w-24 text-center tabular-nums" disabled="@(!conHang)" />
-                <button type="submit" class="btn-dark flex-1" disabled="@(!conHang)">
+                <div class="flex items-stretch h-12 border border-gray-300 rounded-lg overflow-hidden bg-white">
+                    <button type="button" data-buoc="-1" class="w-10 text-lg hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed" aria-label="Giảm số lượng" disabled="@(!conHang)">−</button>
+                    <input id="soLuong" type="number" name="soLuong" value="1" min="1" max="@Math.Clamp(Model.SoLuongTon, 1, GioHangSession.SoLuongToiDa)"
+                           class="w-12 text-center text-sm tabular-nums border-0 focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" disabled="@(!conHang)" />
+                    <button type="button" data-buoc="1" class="w-10 text-lg hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed" aria-label="Tăng số lượng" disabled="@(!conHang)">+</button>
+                </div>
+                <button type="submit" class="btn-dark flex-1 h-12 rounded-lg min-w-[12rem]" disabled="@(!conHang)">
                     @(conHang ? "Thêm vào giỏ hàng" : "Sản phẩm đã hết hàng")
                 </button>
+                @* TV1: nút quay lại trang trước (giữ nguyên vị trí cuộn), không có lịch sử thì về danh sách sản phẩm *@
+                <a asp-controller="SanPham" asp-action="Index" id="nut-quay-lai" class="btn-outline h-12 rounded-lg">
+                    <span aria-hidden="true">←</span> Quay lại
+                </a>
             </form>
+            <script>
+                // TV1: quay lại đúng trang/vị trí cuộn vừa xem nếu đến từ cùng website
+                document.getElementById('nut-quay-lai').addEventListener('click', function (e) {
+                    if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) {
+                        e.preventDefault();
+                        history.back();
+                    }
+                });
+                // TV1: nút − / + chỉnh số lượng trong khoảng min–max của ô nhập
+                document.querySelectorAll('[data-buoc]').forEach(function (nut) {
+                    nut.addEventListener('click', function () {
+                        var o = document.getElementById('soLuong');
+                        var v = (parseInt(o.value, 10) || 1) + parseInt(nut.dataset.buoc, 10);
+                        o.value = Math.min(Number(o.max), Math.max(Number(o.min), v));
+                    });
+                });
+            </script>
 
             <h2 class="text-sm font-bold uppercase tracking-wider mb-3">Mô tả sản phẩm</h2>
             @if (!string.IsNullOrWhiteSpace(Model.MoTa))
