@@ -60,7 +60,7 @@ internal static partial class Program
                 Eq(1,DbHelper.ExecuteNonQuery("UPDATE SanPham SET DonViTinh=DonViTinh WHERE MaSP=@id",new SqlParameter("@id",sp1)));
                 Ghi("PASS signal storage failure: committed SQL still returns success; manual refresh/TTL fallback required");
             }
-            finally { Environment.SetEnvironmentVariable("BadmintonShop__CacheSignalRoot",previous);PhienDangNhap.DangXuat(); }
+            finally { Environment.SetEnvironmentVariable("BadmintonShop__CacheSignalRoot",previous);KetThucPhienTest(); }
         });
     }
 }

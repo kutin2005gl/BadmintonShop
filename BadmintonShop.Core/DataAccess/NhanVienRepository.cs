@@ -1,5 +1,6 @@
 using System.Data;
 using BadmintonShop.Core.Models;
+using BadmintonShop.Core.Services;
 using Microsoft.Data.SqlClient;
 
 namespace BadmintonShop.Core.DataAccess;
@@ -40,6 +41,7 @@ public class NhanVienRepository
     // TV1: them nhan vien moi, tra ve ma NV vua tao
     public int Them(NhanVien nv)
     {
+        KiemTraQuyen.YeuCau(ChucNang.NhanVienTaiKhoan);
         const string sql = @"INSERT INTO NhanVien (HoTen, SDT, Email, DiaChi, ChucVu, Luong, NgaySinh, NgayVaoLam)
                              VALUES (@ten, @sdt, @email, @dc, @cv, @luong, @ns, @ngay);
                              SELECT CAST(SCOPE_IDENTITY() AS INT);";
@@ -49,6 +51,7 @@ public class NhanVienRepository
     // TV1: cap nhat thong tin nhan vien theo MaNV
     public bool Sua(NhanVien nv)
     {
+        KiemTraQuyen.YeuCau(ChucNang.NhanVienTaiKhoan);
         const string sql = @"UPDATE NhanVien SET HoTen = @ten, SDT = @sdt, Email = @email, DiaChi = @dc,
                                     ChucVu = @cv, Luong = @luong, NgaySinh = @ns, NgayVaoLam = @ngay
                              WHERE MaNV = @ma";
@@ -65,10 +68,13 @@ public class NhanVienRepository
         return (int)DbHelper.ExecuteScalar(sql, new SqlParameter("@ma", maNV))! == 0;
     }
 
-    // TV1: xoa nhan vien (goi CoTheXoa truoc de bao ly do)
+    // TV1: xoa nhan vien (goi CoTheXoa truoc de bao ly do); SEC-04 can quyen NhanVienTaiKhoan
     public bool Xoa(int maNV)
-        => DbHelper.ExecuteNonQuery("DELETE FROM NhanVien WHERE MaNV = @ma",
-                                    new SqlParameter("@ma", maNV)) > 0;
+    {
+        KiemTraQuyen.YeuCau(ChucNang.NhanVienTaiKhoan);
+        return DbHelper.ExecuteNonQuery("DELETE FROM NhanVien WHERE MaNV = @ma",
+                                        new SqlParameter("@ma", maNV)) > 0;
+    }
 
     // TV1: tao mang tham so SQL tu doi tuong NhanVien
     private static SqlParameter[] ThamSo(NhanVien nv) => new[]

@@ -60,6 +60,6 @@ internal static partial class Program
             Read();Eq(1,counter.Count);now=now.AddMinutes(9);Read();Eq(1,counter.Count);now=now.AddMinutes(1);Read();Eq(2,counter.Count);
             Ghi("SQL expiry: initial=1; 9 minutes extra=0; exactly 10 minutes extra=1 (injected clock)");
         });
-        PhienDangNhap.DangXuat();
+        KetThucPhienTest();
     }
 }

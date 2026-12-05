@@ -291,7 +291,7 @@ internal static partial class Program
                     PhienDangNhap.DangXuat();
                     Eq(KetQuaDangNhap.SaiThongTin, tk.DangNhap(ten, "Sai@x", out _));   // dem da ve 0 sau dang nhap dung
                 });
-                True(tk.DatMatKhau(ma, "Moi@12345"));
+                VoiAdminTest(() => True(tk.DatMatKhau(ma, "Moi@12345")));   // SEC-04: dat mat khau la thao tac cua Admin
                 var r = DbHelper.ExecuteQuery("SELECT SoLanSaiLienTiep, KhoaDen FROM TaiKhoan WHERE MaTK=@m", new SqlParameter("@m", ma)).Rows[0];
                 Eq(0, r.Field<int>("SoLanSaiLienTiep")); True(r["KhoaDen"] == DBNull.Value);
             }
@@ -306,10 +306,10 @@ internal static partial class Program
                 int ma = TaiKhoanBaoMat(VaiTro.QuanLy, out var ten);
                 Eq(KetQuaDangNhap.ThanhCong, tk.DangNhap(ten, MatKhauMau));
                 True(PhienDangNhap.CoTheXacThucLai && PhienDangNhap.XacThucLai()); True(PhienDangNhap.CoQuyen(ChucNang.SanPhamDanhMucKhuyenMai));
-                tk.DoiVaiTro(ma, VaiTro.Kho);   // admin ha quyen luc nhan vien dang mo app
+                VoiAdminTest(() => tk.DoiVaiTro(ma, VaiTro.Kho));   // admin ha quyen luc nhan vien dang mo app
                 True(PhienDangNhap.XacThucLai()); Eq(VaiTro.Kho, PhienDangNhap.VaiTro);
                 True(!PhienDangNhap.CoQuyen(ChucNang.SanPhamDanhMucKhuyenMai)); True(PhienDangNhap.CoQuyen(ChucNang.NhaCungCapPhieuNhap));
-                tk.DoiTrangThai(ma, false);     // admin khoa tai khoan
+                VoiAdminTest(() => tk.DoiTrangThai(ma, false));     // admin khoa tai khoan
                 True(!PhienDangNhap.XacThucLai()); True(!PhienDangNhap.DaDangNhap); True(!PhienDangNhap.CoQuyen(ChucNang.NhaCungCapPhieuNhap));
                 PhienDangNhap.BatDau(1, nv, "sv4-test", "SV4 TEST", VaiTro.Admin);   // phien gia (khong gan tai khoan that) giu hanh vi cu
                 True(!PhienDangNhap.CoTheXacThucLai && PhienDangNhap.XacThucLai() && PhienDangNhap.DaDangNhap);

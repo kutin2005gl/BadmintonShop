@@ -1,4 +1,5 @@
 using System.Data;
+using BadmintonShop.Core.Services;
 using Microsoft.Data.SqlClient;
 
 namespace BadmintonShop.Core.DataAccess;
@@ -45,6 +46,7 @@ public class SaoLuuRepository
     // TV1: sao luu toan bo CSDL ra file .bak trong thuMuc, ten file kem ngay gio; tra ve duong dan file
     public string SaoLuu(string thuMuc)
     {
+        KiemTraQuyen.YeuCau(ChucNang.SaoLuuPhucHoi);
         var ten = TenCSDL;
         var file = Path.Combine(thuMuc, $"{ten}_{DateTime.Now:yyyyMMdd_HHmmss}.bak");
         using var conn = KetNoiMaster();
@@ -57,6 +59,7 @@ public class SaoLuuRepository
     // TV1: phuc hoi CSDL tu file .bak: kiem tra file -> SINGLE_USER -> RESTORE WITH REPLACE (+MOVE) -> MULTI_USER
     public void PhucHoi(string fileBak)
     {
+        KiemTraQuyen.YeuCau(ChucNang.SaoLuuPhucHoi);
         var ten = TenCSDL;
         SqlConnection.ClearAllPools();   // dong cac ket noi dang mo cua chinh app nay
         using var conn = KetNoiMaster();

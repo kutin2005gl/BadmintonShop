@@ -64,6 +64,6 @@ internal static partial class Program
             Eq(0,ScalarInt("SELECT COUNT(*) FROM SanPham WHERE TenSP LIKE N'Chưa ghi xem trước%'"));
             using var bitmap=new Bitmap(form.Width,form.Height);form.DrawToBitmap(bitmap,form.ClientRectangle);bitmap.Save(Path.Combine(output,"import-preview.png"));form.Close();
         });
-        PhienDangNhap.DangXuat();
+        KetThucPhienTest();
     }
 }

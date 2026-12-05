@@ -177,7 +177,7 @@ internal static partial class Program
             True(Value("Giảm theo sản phẩm").Text.StartsWith("−") && Value("Voucher / ưu đãi hóa đơn").Text.StartsWith("−"));
             using(var bmp=new Bitmap(form.Width,form.Height)) { form.DrawToBitmap(bmp,new Rectangle(Point.Empty,bmp.Size));bmp.Save(Path.Combine(output,"POS-promotions.png")); }
             Controls(form).OfType<Button>().Single(b=>b.Text=="Bỏ mã").PerformClick();Pump(form);Eq("",input.Text);
-            typeof(FrmPOS).GetMethod("Bo",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!.Invoke(form,null);Pump(form);form.Close();PhienDangNhap.DangXuat();
+            typeof(FrmPOS).GetMethod("Bo",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!.Invoke(form,null);Pump(form);form.Close();KetThucPhienTest();
         });
         Test("P19 repeat Web/POS last-stock interleavings eight times without SQL deadlocks",()=>
         {

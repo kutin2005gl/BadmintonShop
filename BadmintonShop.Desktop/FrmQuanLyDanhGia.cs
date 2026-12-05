@@ -271,15 +271,27 @@ namespace BadmintonShop.Desktop
 
             try
             {
+                // CDX-12: moi dong chi cap nhat khi van "Cho duyet" va dung ban admin da xem (NgayDanhGia luc tai danh sach)
+                int xungDot = 0;
                 foreach (var d in ds)
-                    _repository.CapNhatTrangThai(d.MaDG, trangThaiMoi);
+                    if (!_repository.CapNhatTrangThai(d.MaDG, trangThaiMoi, d.NgayDanhGia))
+                        xungDot++;
 
-                MessageBox.Show(
-                    "Cập nhật trạng thái thành công!",
-                    "Thành công",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information
-                );
+                if (xungDot == 0)
+                    MessageBox.Show(
+                        "Cập nhật trạng thái thành công!",
+                        "Thành công",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information
+                    );
+                else
+                    MessageBox.Show(
+                        (xungDot == ds.Count ? "" : $"Đã xử lý {ds.Count - xungDot}/{ds.Count} đánh giá. ")
+                        + $"{xungDot} đánh giá không được cập nhật: " + DanhGiaRepository.ThongBaoXungDot,
+                        "Xung đột dữ liệu",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning
+                    );
             }
             catch (Exception ex)
             {

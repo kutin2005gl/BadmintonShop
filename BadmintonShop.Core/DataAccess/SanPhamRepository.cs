@@ -1,5 +1,6 @@
 ﻿using System.Data;
 using BadmintonShop.Core.Models;
+using BadmintonShop.Core.Services;
 using Microsoft.Data.SqlClient;
 
 namespace BadmintonShop.Core.DataAccess;
@@ -20,6 +21,7 @@ public class SanPhamRepository
     // SV4: thêm tồn = 0; sửa tuyệt đối không ghi SoLuongTon, tồn do phiếu nhập/trigger quản lý.
     public int Luu(SanPham sp)
     {
+        KiemTraQuyen.YeuCau(ChucNang.SanPhamDanhMucKhuyenMai);
         sp.TenSP = Services.QuyTacBanHang.BatBuoc(sp.TenSP, 150, "Tên sản phẩm");
         sp.DonViTinh = Services.QuyTacBanHang.BatBuoc(sp.DonViTinh, 20, "Đơn vị tính");
         if (sp.ThuongHieu?.Length > 50 || sp.MaDM <= 0) throw new ArgumentException("Thương hiệu tối đa 50 ký tự, phải chọn danh mục.");
@@ -47,6 +49,7 @@ public class SanPhamRepository
     // SV4: luôn ngừng bán thay vì xóa sản phẩm để giữ lịch sử giao dịch.
     public void NgungBan(int maSP)
     {
+        KiemTraQuyen.YeuCau(ChucNang.SanPhamDanhMucKhuyenMai);
         DbHelper.ExecuteNonQuery("UPDATE SanPham SET TrangThai=N'Ngừng bán' WHERE MaSP=@ma; IF @@ROWCOUNT=0 THROW 50001,N'Sản phẩm không tồn tại.',1;",
             new SqlParameter("@ma", maSP));
     }

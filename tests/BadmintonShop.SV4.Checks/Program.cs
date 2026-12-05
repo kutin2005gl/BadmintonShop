@@ -59,6 +59,7 @@ internal static partial class Program
         DanhGiaUnit();
         DatabaseP2Unit();
         SecurityP5Unit();
+        PhanQuyenP8Unit();
         ReportProgressChecks();
         CacheChecks();
         AdvancedSearchChecks();
@@ -87,12 +88,14 @@ internal static partial class Program
         {
             int index=Array.IndexOf(args,"--server");
             if(index<0 || index+1>=args.Length)throw new ArgumentException("Integration yêu cầu --server <SQL Server>; luôn tạo CSDL test mới.");
-            try { TaoCsdlTest(args[index+1]);Integration();PromotionIntegration();MultiPromotionChecks();PromotionFixChecks();WebHttpChecks();GiaoDienWebChecks();DanhGiaChecks();Render();UiReadOnly(true);FinalIntegrationChecks();FinalReconciliation();DatabaseP2Checks();SecurityP5Checks();CaiMoiChecks(args[index+1]); }
+            try { TaoCsdlTest(args[index+1]);Integration();PromotionIntegration();MultiPromotionChecks();PromotionFixChecks();WebHttpChecks();GiaoDienWebChecks();DanhGiaChecks();Render();UiReadOnly(true);FinalIntegrationChecks();FinalReconciliation();DatabaseP2Checks();SecurityP5Checks();PhanQuyenP8Checks();CaiMoiChecks(args[index+1]); }
             catch(Exception ex) { failed++;Ghi("FAIL SETUP: "+ex); }
         }
         Ghi($"RESULT: {passed} passed, {failed} failed. Output: {output}");
         File.WriteAllLines(Path.Combine(output,"results.txt"),log);return failed==0?0:1;
     }
+    // TV1: SEC-04 ket thuc phien rieng cua mot bo kiem tra: dang chay tren CSDL test (da co nv) thi tra ve phien Admin gia de cac bo sau van ghi duoc qua chot quyen Core; chua co CSDL test thi dang xuat
+    private static void KetThucPhienTest() { if(nv>0)PhienDangNhap.BatDau(1,nv,"sv4-test","SV4 TEST",VaiTro.Admin);else PhienDangNhap.DangXuat(); }
     private static void Ghi(string message) { Console.WriteLine(message);log.Add(message); }
     private static void Test(string ten,Action a)
     { try { a();passed++;Ghi("PASS "+ten); }catch(Exception ex) { failed++;Ghi("FAIL "+ten+": "+ex); } }
@@ -201,6 +204,7 @@ internal static partial class Program
         nv=ScalarInt("INSERT NhanVien(HoTen,ChucVu) VALUES(N'SV4 TEST',N'Nhân viên bán hàng');SELECT CAST(SCOPE_IDENTITY() AS int)");
         DbHelper.ExecuteNonQuery("INSERT TaiKhoan(TenDangNhap,MatKhau,VaiTro,MaNV) VALUES('sv4test',@hash,'ADMIN',@nv)",new SqlParameter("@hash",MatKhauHelper.BamMatKhau("TestOnly@123")),new SqlParameter("@nv",nv));
         ncc=ScalarInt("INSERT NhaCungCap(TenNCC) VALUES(N'SV4 TEST');SELECT CAST(SCOPE_IDENTITY() AS int)");
+        PhienDangNhap.BatDau(1,nv,"sv4-test","SV4 TEST",VaiTro.Admin);   // SEC-04: ham ghi cua Core can phien nhan vien; seed + cac bo kiem tra tich hop chay voi phien Admin gia
         dm1=new DanhMucRepository().Luu(new DanhMuc { TenDanhMuc="SV4 TEST Vợt" });dm2=new DanhMucRepository().Luu(new DanhMuc { TenDanhMuc="SV4 TEST Cầu" });
         sp1=new SanPhamRepository().Luu(new SanPham { TenSP="Vợt thử",MaDM=dm1,DonGiaBan=100,DonViTinh="Cây",TrangThai="Đang bán",SoLuongTon=999 });
         sp2=new SanPhamRepository().Luu(new SanPham { TenSP="Cầu thử",MaDM=dm2,DonGiaBan=50,DonViTinh="Ống",TrangThai="Đang bán" });
@@ -371,7 +375,7 @@ internal static partial class Program
                 using var bmp=new Bitmap(form.Width,form.Height);form.DrawToBitmap(bmp,new Rectangle(Point.Empty,bmp.Size));bmp.Save(Path.Combine(output,form.GetType().Name+".png"));form.Close();
             }
         });
-        PhienDangNhap.DangXuat();
+        KetThucPhienTest();
     }
     private static IEnumerable<Control> Controls(Control parent)
     { foreach(Control child in parent.Controls) { yield return child;foreach(var descendant in Controls(child))yield return descendant; } }

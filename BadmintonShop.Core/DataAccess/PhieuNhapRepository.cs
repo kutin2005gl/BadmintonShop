@@ -1,5 +1,6 @@
 using System.Data;
 using BadmintonShop.Core.Models;
+using BadmintonShop.Core.Services;
 using Microsoft.Data.SqlClient;
 
 namespace BadmintonShop.Core.DataAccess;
@@ -81,6 +82,7 @@ public class PhieuNhapRepository
     // TV1: luu phieu nhap + chi tiet trong 1 transaction (loi la rollback het), tra ve MaPN moi
     public int Them(PhieuNhap pn, IReadOnlyList<ChiTietPhieuNhap> chiTiet)
     {
+        KiemTraQuyen.YeuCau(ChucNang.NhaCungCapPhieuNhap);
         if (chiTiet.Count == 0)
             throw new ArgumentException("Phieu nhap phai co it nhat 1 san pham.", nameof(chiTiet));
         if (chiTiet.GroupBy(c => c.MaSP).Any(g => g.Count() > 1))
