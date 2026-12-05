@@ -129,6 +129,7 @@ public class SanPhamController : Controller
     }
 
     // GET: /SanPham/ChiTiet/5
+    // TV1: trang chi tiết sản phẩm kèm đánh giá đã duyệt và đánh giá của chính khách (nếu có)
     [HttpGet]
     public IActionResult ChiTiet(int id)
     {
@@ -148,6 +149,12 @@ public class SanPhamController : Controller
         ViewBag.SaoTrungBinh = danhSachDanhGia.Count > 0
             ? danhSachDanhGia.Average(dg => dg.SoSao)
             : 0.0;
+
+        // Đánh giá của chính khách đang đăng nhập (nếu có) để hiện form "Sửa đánh giá"
+        var maKH = User.LayMaKH();
+        ViewBag.DanhGiaCuaToi = maKH == null
+            ? null
+            : _danhGiaRepository.LayCuaKhach(maKH.Value, id);
 
         return View(sanPham);
     }
@@ -214,6 +221,48 @@ public class SanPhamController : Controller
             "ChiTiet",
             new { id = model.MaSP }
         );
+    }
+
+    // POST: /SanPham/SuaDanhGia
+    // TV1: khách sửa đánh giá của chính mình; MaKH lấy từ phiên đăng nhập, sửa xong về "Chờ duyệt"
+    [HttpPost]
+    [Authorize]
+    [ValidateAntiForgeryToken]
+    public IActionResult SuaDanhGia(DanhGiaViewModel model)
+    {
+        var maKH = User.LayMaKH();
+
+        if (maKH == null)
+        {
+            return Challenge();
+        }
+
+        if (!ModelState.IsValid)
+        {
+            TempData["LoiDanhGia"] =
+                "Vui lòng kiểm tra số sao và nội dung đánh giá.";
+
+            return RedirectToAction("ChiTiet", new { id = model.MaSP });
+        }
+
+        try
+        {
+            _danhGiaRepository.SuaDanhGia(
+                model.MaSP,
+                maKH.Value,
+                model.SoSao,
+                model.NoiDung
+            );
+
+            TempData["ThanhCongDanhGia"] =
+                "Đánh giá đã cập nhật và đang chờ duyệt.";
+        }
+        catch (ArgumentException ex)
+        {
+            TempData["LoiDanhGia"] = ex.Message;
+        }
+
+        return RedirectToAction("ChiTiet", new { id = model.MaSP });
     }
 
 }

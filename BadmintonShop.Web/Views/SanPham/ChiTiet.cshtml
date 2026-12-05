@@ -7,6 +7,8 @@
     bool daDangNhap = User.Identity?.IsAuthenticated == true;
 
     var danhGia = ViewBag.DanhSachDanhGia as List<DanhGia> ?? new List<DanhGia>();
+    var danhGiaCuaToi = ViewBag.DanhGiaCuaToi as DanhGia;
+    bool dangSua = danhGiaCuaToi != null;
     int tongDanhGia = danhGia.Count;
     double saoTrungBinh = tongDanhGia > 0 ? danhGia.Average(dg => dg.SoSao) : 0;
     int saoLamTron = (int)Math.Round(saoTrungBinh, MidpointRounding.AwayFromZero);
@@ -150,11 +152,15 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16">
             <div class="lg:col-span-5">
                 <div class="bg-gray-50 p-6 md:p-8">
-                    <h3 class="text-sm font-bold uppercase tracking-wider mb-5">Viết đánh giá của bạn</h3>
+                    <h3 class="text-sm font-bold uppercase tracking-wider mb-5">@(dangSua ? "Sửa đánh giá của bạn" : "Viết đánh giá của bạn")</h3>
+                    @if (dangSua)
+                    {
+                        <p class="text-xs text-gray-500 mb-4">Trạng thái hiện tại: <strong>@danhGiaCuaToi!.TrangThai</strong>. Sau khi sửa, đánh giá sẽ chờ quản trị viên duyệt lại.</p>
+                    }
 
                     @if (daDangNhap)
                     {
-                        <form asp-controller="SanPham" asp-action="GuiDanhGia" method="post" id="formDanhGia">
+                        <form asp-controller="SanPham" asp-action="@(dangSua ? "SuaDanhGia" : "GuiDanhGia")" method="post" id="formDanhGia">
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="MaSP" value="@Model.MaSP" />
 
@@ -166,20 +172,20 @@
                                         <button type="button" class="nut-sao" data-sao="@i" aria-label="Đánh giá @i sao">★</button>
                                     }
                                 </div>
-                                <input type="hidden" id="SoSao" name="SoSao" value="0" />
-                                <span id="thongBaoSoSao" class="field-help" aria-live="polite">Chưa chọn số sao</span>
+                                <input type="hidden" id="SoSao" name="SoSao" value="@(danhGiaCuaToi?.SoSao ?? 0)" />
+                                <span id="thongBaoSoSao" class="field-help" aria-live="polite">@(dangSua ? "Bạn đã chọn " + danhGiaCuaToi!.SoSao + "/5 sao" : "Chưa chọn số sao")</span>
                             </div>
 
                             <div class="field">
                                 <label for="NoiDung" class="field-label">Nội dung nhận xét</label>
                                 <textarea id="NoiDung" name="NoiDung" class="input-box" rows="5" maxlength="1000" required
-                                          placeholder="Chia sẻ trải nghiệm của bạn về sản phẩm..."></textarea>
+                                          placeholder="Chia sẻ trải nghiệm của bạn về sản phẩm...">@danhGiaCuaToi?.NoiDung</textarea>
                                 <span class="field-help">Tối đa 1000 ký tự.</span>
                             </div>
 
                             <div id="loiDanhGia" class="alert-err hidden" role="alert"></div>
 
-                            <button type="submit" class="btn-dark w-full">Gửi đánh giá</button>
+                            <button type="submit" class="btn-dark w-full">@(dangSua ? "Sửa đánh giá" : "Gửi đánh giá")</button>
                             <p class="text-xs text-gray-500 mt-4">Đánh giá sẽ hiển thị sau khi quản trị viên duyệt.</p>
                         </form>
                     }
@@ -235,6 +241,7 @@
             const hopLoi = document.getElementById("loiDanhGia");
 
             if (!inputSoSao || !form) return;
+            capNhatSao(Number(inputSoSao.value));
 
             function capNhatSao(soSao) {
                 cacNutSao.forEach(function (nut) {
