@@ -23,8 +23,14 @@ BadmintonShop.Core.Services.EmailService.CauHinh =
 // Add services to the container.
 builder.Services.AddControllersWithViews(o => ThongBaoMvcTiengViet.Ap(o.ModelBindingMessageProvider));
 
+// SEC-02: ngoài Development cookie đăng nhập / session / antiforgery chỉ gửi qua HTTPS
+bool cookieChiHttps = !builder.Environment.IsDevelopment();
+
 // Xác thực khách hàng
-builder.Services.AddXacThucKhachHang();
+builder.Services.AddXacThucKhachHang(cookieChiHttps);
+
+// SEC-01: giới hạn số lần POST đăng nhập / đăng ký / OTP theo IP (429 + thông báo tiếng Việt)
+builder.Services.AddGioiHanXacThuc();
 
 // Session
 builder.Services.AddDistributedMemoryCache();
@@ -35,9 +41,17 @@ builder.Services.AddSession(o =>
     o.Cookie.Name = "BadmintonShop.Session";
     o.Cookie.HttpOnly = true;
     o.Cookie.IsEssential = true;
+    o.Cookie.SameSite = SameSiteMode.Lax;
+    o.Cookie.SecurePolicy = cookieChiHttps ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest;
 });
 
 var app = builder.Build();
+
+// CDX-15: lỗi CSDL không rõ nguyên nhân chỉ ghi chi tiết vào nhật ký máy chủ, người dùng chỉ thấy thông báo chung + mã lỗi
+LoiCsdl.GhiNhatKy = (ex, maLoi) => app.Logger.LogError(ex, "Loi CSDL ma {MaLoi}", maLoi);
+
+// SEC-02: header bảo mật cho mọi phản hồi (đặt đầu pipeline để cả file tĩnh / trang lỗi đều có)
+app.UseHeaderBaoMat(app.Environment.IsDevelopment());
 
 // Xử lý lỗi
 if (!app.Environment.IsDevelopment())
@@ -74,6 +88,8 @@ app.UseStaticFiles(new StaticFileOptions
 });
 
 app.UseRouting();
+
+app.UseRateLimiter();
 
 app.UseSession();
 

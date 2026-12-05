@@ -19,10 +19,12 @@ public static class XacThucKhachHang
     public const string ClaimMaKH  = "MaKH";
     public const string ClaimHoTen = ClaimTypes.Name;   // => User.Identity.Name = ho ten
     public const string ClaimEmail = ClaimTypes.Email;
+    public const string ClaimDauBaoMat = "DauBaoMat";   // SEC-06: doi khi doi/dat lai mat khau, cookie mang dau cu bi tu choi
 
-    // TV1: dang ky Cookie Authentication cho Web (goi trong Program.cs)
-    public static IServiceCollection AddXacThucKhachHang(this IServiceCollection services)
+    // TV1: dang ky Cookie Authentication cho Web (goi trong Program.cs); cookieChiHttps = true (moi truong khong phai Development) thi cookie dang nhap / session chi gui qua HTTPS (SEC-02)
+    public static IServiceCollection AddXacThucKhachHang(this IServiceCollection services, bool cookieChiHttps = false)
     {
+        var secure = cookieChiHttps ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest;
         services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
             .AddCookie(o =>
             {
@@ -31,10 +33,14 @@ public static class XacThucKhachHang
                 o.AccessDeniedPath  = "/TaiKhoan/DangNhap";
                 o.Cookie.Name       = "BadmintonShop.Auth";
                 o.Cookie.HttpOnly   = true;
+                o.Cookie.SameSite   = SameSiteMode.Lax;
+                o.Cookie.SecurePolicy = secure;
                 o.ExpireTimeSpan    = TimeSpan.FromDays(7);
                 o.SlidingExpiration = true;
                 o.Events.OnValidatePrincipal = KiemTraConHoatDongAsync;
             });
+        // cookie chong gia mao (antiforgery) cung chi qua HTTPS khi trien khai that
+        services.AddAntiforgery(o => o.Cookie.SecurePolicy = secure);
         return services;
     }
 
@@ -46,6 +52,7 @@ public static class XacThucKhachHang
             new(ClaimMaKH,  kh.MaKH.ToString()),
             new(ClaimHoTen, kh.HoTen),
             new(ClaimEmail, kh.Email),
+            new(ClaimDauBaoMat, kh.DauBaoMat.ToString("N")),
         };
         var nguoiDung = new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme));
         return http.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, nguoiDung,
@@ -66,12 +73,12 @@ public static class XacThucKhachHang
     // TV1: lay email khach dang dang nhap
     public static string? LayEmail(this ClaimsPrincipal user) => user.FindFirstValue(ClaimEmail);
 
-    // TV1: moi request kiem lai khach con ton tai va chua bi khoa, bi khoa thi dang xuat ngay
+    // TV1: moi request kiem lai khach con ton tai, chua bi khoa va dau bao mat trong cookie con khop CSDL (SEC-06: doi / dat lai mat khau thi cookie cu bi tu choi), sai thi dang xuat ngay
     private static async Task KiemTraConHoatDongAsync(CookieValidatePrincipalContext ctx)
     {
         var maKH = ctx.Principal?.LayMaKH();
         var kh = maKH == null ? null : new KhachHangRepository().LayTheoMa(maKH.Value);
-        if (kh is { TrangThai: true }) return;
+        if (kh is { TrangThai: true } && ctx.Principal!.FindFirstValue(ClaimDauBaoMat) == kh.DauBaoMat.ToString("N")) return;
         ctx.RejectPrincipal();
         await ctx.HttpContext.DangXuatKhachHangAsync();
     }
