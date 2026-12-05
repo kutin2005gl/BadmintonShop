@@ -11,7 +11,17 @@ internal static class LuoiTrang
 
     // TV1: chiều cao một dòng chữ đo bằng chính Graphics đang vẽ; Font.Height có thể tính theo DPI khác DPI vẽ nên khung hụt, cắt chân chữ
     public static int CaoChu(IDeviceContext g, Font f)
-        => Math.Max(f.Height, TextRenderer.MeasureText(g, "ÁẦgyp", f, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine).Height);
+    {
+        // Nhớ theo (font, DPI) để không đo lại mỗi lần vẽ ô khi cuộn lưới (font lấy từ ShopTheme.Face nên dùng lại cùng đối tượng)
+        var khoa = (f, (g as Graphics)?.DpiY ?? 0f);
+        lock (caoChu)
+        {
+            if (!caoChu.TryGetValue(khoa, out int cao))
+                caoChu[khoa] = cao = Math.Max(f.Height, TextRenderer.MeasureText(g, "ÁẦgyp", f, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine).Height);
+            return cao;
+        }
+    }
+    private static readonly Dictionary<(Font, float), int> caoChu = new();
 
     public static DataGridView Tao()
     {
