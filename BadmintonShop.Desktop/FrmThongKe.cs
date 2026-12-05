@@ -199,6 +199,7 @@ public class FrmThongKe : Form, ITrangCoTieuDe
         finally { dangSapXep = false; }
     }
 
+    // TV1: xếp các khối theo hàng và chừa chỗ cho thanh cuộn ngang của bảng
     private void DatHang((Control Khoi, float TiLe, int Cao)[] o, int x, int rong, ref int y)
     {
         int khe = S(16), conLai = rong - khe * (o.Length - 1), caoHang = 0;
@@ -207,7 +208,12 @@ public class FrmThongKe : Form, ITrangCoTieuDe
         {
             int w = i == o.Length - 1 && o.Length > 1 ? Math.Max(0, rong - (x - S(32))) : (int)(conLai * o[i].TiLe / tong);
             if (o.Length == 1) w = rong;
-            int cao = o[i].Cao > 0 ? S(o[i].Cao) : o[i].Khoi is BangVe b ? b.CaoCan : o[i].Khoi.Height;
+            int cao = o[i].Cao > 0 ? S(o[i].Cao) : o[i].Khoi switch
+            {
+                BangVe bang => bang.CaoCan,
+                BangCuonNgang bang => bang.CaoCan(w),
+                _ => o[i].Khoi.Height
+            };
             o[i].Khoi.SetBounds(x, y, w, cao);
             caoHang = Math.Max(caoHang, cao);
             x += w + khe;
@@ -698,10 +704,11 @@ public class FrmThongKe : Form, ITrangCoTieuDe
     }
 
     // ---- tab Nhân viên ----
-    // TV1: tab Nhân viên; "Tổng của đội" và TB/người chỉ tính đơn có nhân viên, đơn chưa gán nhân viên hiện ở thẻ riêng (DSK-09)
+    // TV1: hiện cột năm của nhân viên và tách đơn chưa gán khỏi tổng đội (DSK-09)
     private void TabNhanVien(KetQuaBaoCao kq)
     {
-        var tatCa = Nhom(kq, "Theo nhân viên");
+        const string tenBang = "Theo nhân viên";
+        var tatCa = Nhom(kq, tenBang);
         decimal tong = tatCa.Sum(x => x.Tong);                              // tổng doanh thu cả kỳ (mẫu số của tỷ trọng)
         var (tongDoi, chuaGan, soNguoi, trungBinh) = TongDoiNhanVien(kq);   // tổng/TB chỉ tính đơn có nhân viên
         var coTen = tatCa.Where(x => x.Ma != null && x.Tong > 0).ToArray();
@@ -756,15 +763,21 @@ public class FrmThongKe : Form, ITrangCoTieuDe
         var veThanh = tatCa.Where(x => x.Tong > 0).Take(10).ToArray();
         Them((VeThanhNgang("Doanh thu theo nhân viên", veThanh.Length < tatCa.Count(x => x.Tong > 0) ? "10 người cao nhất" : "Cả kỳ lọc",
             veThanh.Select(x => (x.Ten, x.Tong, MauThongKe.Tien(x.Tong), MauThongKe.Thu)).ToArray()), 1f, Math.Max(150, 80 + veThanh.Length * 34)));
-        Them((BangNhom(kq, "Nhân viên", "Chi tiết theo nhân viên", tatCa, tong), 1f, 0));
+        Them((BangNhom(kq.Bang[tenBang], "Nhân viên", "Chi tiết theo nhân viên", tatCa, tong), 1f, 0));
     }
 
-    // Bảng xếp hạng nhân viên / khách hàng: ảnh chữ tắt, doanh thu từng năm (khi có nhiều năm), tổng, tỷ trọng
-    private BangVe BangNhom(KetQuaBaoCao kq, string cotTen, string ten, (int? Ma, string Ten, DataRow Dong, decimal Tong)[] tatCa, decimal tong)
+    // TV1: lấy các cột doanh thu từng năm theo thứ tự của bảng xuất Excel
+    private static string[] LayCotNam(DataTable bang)
+        => bang.Columns.Cast<DataColumn>()
+            .Where(c => c.DataType == typeof(decimal) && int.TryParse(c.ColumnName, out _))
+            .Select(c => c.ColumnName).ToArray();
+
+    // TV1: dựng bảng xếp hạng có đủ cột năm và cuộn ngang khi cần
+    private BangCuonNgang BangNhom(DataTable duLieu, string cotTen, string ten, (int? Ma, string Ten, DataRow Dong, decimal Tong)[] tatCa, decimal tong)
     {
         var hien = tatCa.Take(ToiDaDong).ToArray();
         decimal lonNhat = hien.Length == 0 ? 0 : hien.Max(x => x.Tong);
-        int soNam = kq.DenNgay.Year - kq.TuNgay.Year + 1;
+        var cotNam = LayCotNam(duLieu);
         var cot = new List<CotVe>
         {
             BangVe.Chu("#", r => (r + 1).ToString(), rong: 44),
@@ -775,24 +788,26 @@ public class FrmThongKe : Form, ITrangCoTieuDe
                 Ve.Chu(g, hien[r].Ten, ShopTheme.Face("Segoe UI Semibold", 10), new Rectangle(o.X + d + S(10), o.Y, o.Width - d - S(10), o.Height), ShopTheme.Ink);
             })
         };
-        if (soNam is > 1 and <= 3)
-            foreach (var n in Enumerable.Range(kq.TuNgay.Year, soNam))
-                cot.Add(BangVe.Chu(n.ToString(), r => MauThongKe.RutGon(hien[r].Dong.Field<decimal>(n.ToString(System.Globalization.CultureInfo.InvariantCulture))), co: 0.8f, phai: true));
+        foreach (var nam in cotNam)
+            cot.Add(BangVe.Chu(nam, r => MauThongKe.RutGon(hien[r].Dong.Field<decimal>(nam)), co: 0.8f, phai: true));
         cot.Add(BangVe.Chu("Doanh thu", r => MauThongKe.Tien(hien[r].Tong), co: 1.2f, phai: true, dam: true));
         cot.Add(BangVe.TyTrong("Tỷ trọng", r => hien[r].Tong, () => tong, () => lonNhat, co: 1.4f));
-        return new BangVe(cot.ToArray())
+        var bang = new BangVe(cot.ToArray())
         {
             Ten = ten, Phu = hien.Length < tatCa.Length ? $"Hiện {hien.Length} dòng đầu trong {tatCa.Length}; xuất Excel để xem đủ" : null,
             SoDong = hien.Length, CaoDong = 48
         };
+        return new BangCuonNgang(bang, S(500 + 80 * cotNam.Length));
     }
 
-    // ---- tab Khách hàng ----
+    // TV1: hiện thống kê khách hàng và các cột năm từ bảng báo cáo
     private void TabKhachHang(KetQuaBaoCao kq)
     {
-        var tatCa = Nhom(kq, "Theo khách hàng");
+        const string tenBang = "Theo khách hàng";
+        var tatCa = Nhom(kq, tenBang);
         var khach = tatCa.Where(x => x.Ma != null && x.Tong > 0).ToArray();
         decimal tong = tatCa.Sum(x => x.Tong), coTaiKhoan = khach.Sum(x => x.Tong), vangLai = tong - coTaiKhoan;
+        // TV1: dựng thẻ chỉ số cho tab khách hàng
         KhoiVe The(string icon, string ten, string so, string ghiChu, Color mau, Color nen)
         {
             var k = new KhoiVe(); VeThe(k, icon, ten, so, ghiChu, mau, nen, ShopTheme.Ink); return k;
@@ -812,7 +827,7 @@ public class FrmThongKe : Form, ITrangCoTieuDe
         ];
         var phanKhuc = VeThanhNgang("Phân khúc khách hàng", "Theo tổng chi tiêu trong kỳ", muc.Select(x => (x.Ten, (decimal)x.So, x.So.ToString("N0"), x.Mau)).ToArray());
         Them((topThanh, 1.3f, 290), (phanKhuc, 1f, 290));
-        Them((BangNhom(kq, "Khách hàng", "Top khách hàng", khach, tong), 1f, 0));
+        Them((BangNhom(kq.Bang[tenBang], "Khách hàng", "Top khách hàng", khach, tong), 1f, 0));
     }
 
     // TV1: mo danh sach day du san pham da ban trong ky

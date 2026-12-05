@@ -37,12 +37,11 @@ public static class GioHangSession
 
     public static int DemSoLuong(this ISession s) => s.LayGio().Sum(d => d.SoLuong);
 
-    // TV3: tinh gio tu Session, dong bo lai Session (bo san pham ngung ban); voucher sai thi bo khoi Session
+    // TV1: đồng bộ sản phẩm trong Session và giữ mã lỗi để khách sửa hoặc bỏ mã
     public static KetQuaGioHang TinhTuSession(this GioHangService svc, ISession s)
     {
         var kq = svc.Tinh(s.LayGio().Select(d => (d.MaSP, d.SoLuong)), s.LayVoucher());
         s.LuuGio(kq.Dong.Select(d => new DongGioLuu(d.MaSP, d.SoLuong)));
-        if (kq.LoiVoucher != null) s.LuuVoucher(null);
         return kq;
     }
 }

@@ -1,5 +1,6 @@
 using BadmintonShop.Core.DataAccess;
 using BadmintonShop.Core.Services;
+using Microsoft.Data.SqlClient;
 
 namespace BadmintonShop.Desktop;
 
@@ -58,7 +59,7 @@ public partial class FrmSaoLuu : Form
         finally { DangXuLy(false, ""); }
     }
 
-    // TV1: phuc hoi CSDL tu file .bak (ghi de toan bo du lieu), xong thi bat dang nhap lai
+    // TV1: phục hồi CSDL, kiểm tra cột đăng nhập rồi yêu cầu đăng nhập lại
     private async void btnPhucHoi_Click(object? sender, EventArgs e)
     {
         if (!QuyenForm.DuQuyen(ChucNang.SaoLuuPhucHoi)) return;   // CDX-03: doi chieu lai tai khoan / vai tro tai thao tac ghi
@@ -71,12 +72,34 @@ public partial class FrmSaoLuu : Form
         try
         {
             await Task.Run(() => _repo.PhucHoi(file));
-            MessageBox.Show("Phục hồi thành công. Vui lòng đăng nhập lại.", "Phục hồi", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            await BaoKetQuaPhucHoi();
             (Owner as FrmMain)?.DangXuatBatBuoc();   // tai khoan / quyen co the da khac sau khi phuc hoi
             Close();
         }
-        catch (Exception ex) { BaoLoi("Phục hồi thất bại, dữ liệu hiện tại được giữ nguyên:\n" + LoiCsdl.ThongBao(ex)); }
+        catch (Exception ex) { BaoLoi("Không hoàn tất quy trình phục hồi:\n" + LoiCsdl.ThongBao(ex)); }
         finally { if (!IsDisposed) DangXuLy(false, ""); }
+    }
+
+    // TV1: báo kết quả phục hồi và cảnh báo nếu thiếu cột hoặc không đọc được metadata
+    private async Task BaoKetQuaPhucHoi()
+    {
+        string thongBao;
+        MessageBoxIcon bieuTuong;
+        try
+        {
+            bool duCot = await Task.Run(_repo.CoCotDangNhapMigration17);
+            thongBao = duCot
+                ? "Phục hồi thành công. Vui lòng đăng nhập lại."
+                : "Bản sao lưu cũ chưa có migration 17_KhoaDangNhap.sql - chạy migration rồi đăng nhập lại.";
+            bieuTuong = duCot ? MessageBoxIcon.Information : MessageBoxIcon.Warning;
+        }
+        catch (SqlException ex)
+        {
+            thongBao = "Đã phục hồi CSDL nhưng chưa kiểm tra được migration 17. Hãy kiểm tra CSDL trước khi đăng nhập lại.\n"
+                + LoiCsdl.ThongBao(ex);
+            bieuTuong = MessageBoxIcon.Warning;
+        }
+        MessageBox.Show(this, thongBao, "Phục hồi", MessageBoxButtons.OK, bieuTuong);
     }
 
     // TV1: khoa cac nut + doi con tro trong luc dang sao luu / phuc hoi

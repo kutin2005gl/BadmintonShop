@@ -194,6 +194,7 @@ internal static partial class Program
         });
     }
     private static IEnumerable<Form> Forms() => [new FrmDanhMuc(),new FrmSanPham(),new FrmSanPhamSua(),new FrmDonHang(),new FrmPOS(),new FrmThongKe()];
+    // TV1: tạo CSDL kiểm thử riêng và kiểm tra cột đăng nhập trước và sau migration 17
     private static void TaoCsdlTest(string server)
     {
         string name="BadmintonShop_SV4_Test_"+DateTime.Now.ToString("yyyyMMddHHmmss")+"_"+Guid.NewGuid().ToString("N")[..8];
@@ -201,7 +202,14 @@ internal static partial class Program
         using(var c=new SqlConnection(b.ConnectionString)) { c.Open();using var cmd=new SqlCommand($"CREATE DATABASE [{name}]",c) { CommandTimeout=120 };cmd.ExecuteNonQuery(); }
         b.InitialCatalog=name;DbHelper.ConnectionString=b.ConnectionString;dbTamDaTao.Add((server,name));Ghi("Isolated test database: "+name);
         var schema=File.ReadAllText(Path.Combine(root,"database/01_CreateDatabase.sql"));schema=schema[schema.IndexOf("-- ====== DANH MUC",StringComparison.Ordinal)..];Batches(schema);
-        foreach(var file in new[]{"02_Triggers.sql","04_SV4_Migration.sql","04_SV4_Migration.sql","06_SV4_POS_Request.sql","06_SV4_POS_Request.sql","07_SV2_DanhGiaSanPham.sql","07_SV2_DanhGiaSanPham.sql","12_SV3_KhuyenMaiNhieuLoai.sql","12_SV3_KhuyenMaiNhieuLoai.sql","13_VaiTroKho.sql","13_VaiTroKho.sql","14_HoanLuotVoucher.sql","14_HoanLuotVoucher.sql","15_RangBuocChiMuc.sql","15_RangBuocChiMuc.sql","17_KhoaDangNhap.sql","17_KhoaDangNhap.sql"})Batches(File.ReadAllText(Path.Combine(root,"database",file)).Replace("USE BadmintonShop;",$"USE [{name}];",StringComparison.Ordinal));
+        foreach(var file in new[]{"02_Triggers.sql","04_SV4_Migration.sql","04_SV4_Migration.sql","06_SV4_POS_Request.sql","06_SV4_POS_Request.sql","07_SV2_DanhGiaSanPham.sql","07_SV2_DanhGiaSanPham.sql","12_SV3_KhuyenMaiNhieuLoai.sql","12_SV3_KhuyenMaiNhieuLoai.sql","13_VaiTroKho.sql","13_VaiTroKho.sql","14_HoanLuotVoucher.sql","14_HoanLuotVoucher.sql","15_RangBuocChiMuc.sql","15_RangBuocChiMuc.sql"})Batches(File.ReadAllText(Path.Combine(root,"database",file)).Replace("USE BadmintonShop;",$"USE [{name}];",StringComparison.Ordinal));
+        var saoLuu = new SaoLuuRepository();
+        Test("DB-MIG17-01 restore check detects missing login columns", () => True(!saoLuu.CoCotDangNhapMigration17()));
+        var migration17 = File.ReadAllText(Path.Combine(root, "database", "17_KhoaDangNhap.sql"))
+            .Replace("USE BadmintonShop;", $"USE [{name}];", StringComparison.Ordinal);
+        Batches(migration17);
+        Batches(migration17);
+        Test("DB-MIG17-02 restore check accepts the upgraded schema", () => True(saoLuu.CoCotDangNhapMigration17()));
         nv=ScalarInt("INSERT NhanVien(HoTen,ChucVu) VALUES(N'SV4 TEST',N'Nhân viên bán hàng');SELECT CAST(SCOPE_IDENTITY() AS int)");
         DbHelper.ExecuteNonQuery("INSERT TaiKhoan(TenDangNhap,MatKhau,VaiTro,MaNV) VALUES('sv4test',@hash,'ADMIN',@nv)",new SqlParameter("@hash",MatKhauHelper.BamMatKhau("TestOnly@123")),new SqlParameter("@nv",nv));
         ncc=ScalarInt("INSERT NhaCungCap(TenNCC) VALUES(N'SV4 TEST');SELECT CAST(SCOPE_IDENTITY() AS int)");

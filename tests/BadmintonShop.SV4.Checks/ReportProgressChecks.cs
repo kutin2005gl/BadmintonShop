@@ -1,4 +1,5 @@
 using System.Data;
+using System.Reflection;
 using BadmintonShop.Core.Models;
 using BadmintonShop.Core.Services;
 using BadmintonShop.Desktop;
@@ -36,6 +37,7 @@ internal static partial class Program
         return new DuLieuBaoCao(t,chi);
     }
 
+    // TV1: kiểm tra dữ liệu báo cáo, cột năm của lưới và tệp xuất
     private static void ReportProgressChecks()
     {
         var tu=new DateTime(2025,1,1);var den=new DateTime(2026,12,31);
@@ -62,6 +64,26 @@ internal static partial class Program
             Eq(90m,kh.AsEnumerable().Single(r=>r.Field<string>("Tên")=="Khách vãng lai").Field<decimal>("Tổng"));
             foreach(var dt in new[]{nv,kh})
             { Eq(411m,dt.Rows[^1].Field<decimal>("2025"));Eq(100m,dt.Rows[^1].Field<decimal>("2026"));Eq(511m,dt.Rows[^1].Field<decimal>("Tổng")); }
+        });
+        Test("R02B employee / customer grid columns match Excel for one, four, and six years", () =>
+        {
+            var layCotNam = typeof(FrmThongKe).GetMethod("LayCotNam", BindingFlags.Static | BindingFlags.NonPublic)!;
+            foreach (int soNam in new[] { 1, 4, 6 })
+            {
+                int namDau = 2027 - soNam;
+                var k = BaoCaoService.Tao(ReportProgressFixture(), new DateTime(namDau, 1, 1), den, null);
+                foreach (var tenBang in new[] { "Theo nhân viên", "Theo khách hàng" })
+                {
+                    var dt = k.Bang[tenBang];
+                    var cotLuoi = (string[])layCotNam.Invoke(null, [dt])!;
+                    var cotExcel = dt.Columns.Cast<DataColumn>().Skip(2).Take(soNam).Select(c => c.ColumnName);
+                    Eq(soNam, cotLuoi.Length);
+                    True(cotLuoi.SequenceEqual(cotExcel));
+                    Eq(namDau.ToString(), cotLuoi[0]);
+                    Eq("2026", cotLuoi[^1]);
+                    if (soNam > 2) Eq(0m, dt.Rows[^1].Field<decimal>(cotLuoi[0]));
+                }
+            }
         });
         Test("R03 purchase cash out / separate datasets / negative difference / channel scope",()=>
         {

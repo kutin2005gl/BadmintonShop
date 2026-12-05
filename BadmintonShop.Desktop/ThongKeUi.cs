@@ -91,6 +91,34 @@ internal class KhoiVe : Control
 // TV1: một cột của bảng tự vẽ. Co > 0: chia phần bề rộng còn lại; Rong > 0: cố định (đơn vị 96 dpi)
 internal sealed record CotVe(string Ten, int Rong, float Co, bool Phai, Action<Graphics, Rectangle, int> VeO);
 
+internal sealed class BangCuonNgang : Panel
+{
+    private readonly BangVe bang;
+    private readonly int rongToiThieu;
+
+    // TV1: bọc bảng trong vùng cuộn để các cột năm luôn đủ rộng
+    public BangCuonNgang(BangVe bang, int rongToiThieu)
+    {
+        this.bang = bang;
+        this.rongToiThieu = rongToiThieu;
+        AutoScroll = true;
+        Controls.Add(bang);
+    }
+
+    // TV1: tính chiều cao bảng và thanh cuộn ngang khi cần
+    public int CaoCan(int rong) => bang.CaoCan + (rong < rongToiThieu ? SystemInformation.HorizontalScrollBarHeight : 0);
+
+    // TV1: giữ chiều rộng tối thiểu của bảng khi vùng nhìn đổi kích thước
+    protected override void OnLayout(LayoutEventArgs e)
+    {
+        if (bang != null)
+        {
+            bang.SetBounds(AutoScrollPosition.X, 0, Math.Max(Width, rongToiThieu), bang.CaoCan);
+        }
+        base.OnLayout(e);
+    }
+}
+
 // TV1: bảng trong thẻ trắng: tiêu đề tùy chọn, hàng đầu xám, dòng cao, dòng tổng; bấm hoặc dùng mũi tên để chọn dòng
 internal sealed class BangVe : KhoiVe
 {
