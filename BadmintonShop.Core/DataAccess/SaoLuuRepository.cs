@@ -81,6 +81,8 @@ public class SaoLuuRepository
                      new SqlParameter("@ten", ten));
         }
         SqlConnection.ClearAllPools();
+        // Dữ liệu đã thay toàn bộ: đổi dấu hiệu để mọi bộ nhớ phiên (Tổng quan, Đơn hàng, Thống kê...) tải lại
+        DbHelper.BaoDuLieuThayDoi();
     }
 
     // TV1: đọc metadata của CSDL ứng dụng để kiểm tra cột đăng nhập sau phục hồi
