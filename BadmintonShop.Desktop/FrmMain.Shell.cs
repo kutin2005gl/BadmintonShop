@@ -32,7 +32,7 @@ public partial class FrmMain
 
         void Add(string group, string glyph, string text, Action action, Type? type = null) => navItems.Add(new NavItem(group, glyph, text, action, type));
         // Mã icon: Segoe MDL2 Assets (Home, Shop, Bullets, Tag, Cart, Document, People, Download, Package, Chart, Star, Contact, Lock, Restore, Power)
-        Add("CỬA HÀNG", "", "Tổng quan", () => HienTrang(typeof(FrmTongQuan), () => new FrmTongQuan()), typeof(FrmTongQuan));
+        if (PhienDangNhap.CoQuyen(ChucNang.DonHangPOS)) Add("CỬA HÀNG", "", "Tổng quan", () => HienTrang(typeof(FrmTongQuan), () => new FrmTongQuan()), typeof(FrmTongQuan));
         if (PhienDangNhap.CoQuyen(ChucNang.SanPhamDanhMucKhuyenMai))
         {
             Add("CỬA HÀNG", "", "Sản phẩm", () => mnuDsSanPham_Click(this, EventArgs.Empty), typeof(FrmSanPham));
@@ -60,7 +60,8 @@ public partial class FrmMain
         Add("HỆ THỐNG", "", "Đổi mật khẩu", () => mnuDoiMatKhau_Click(this, EventArgs.Empty));
         if (PhienDangNhap.CoQuyen(ChucNang.SaoLuuPhucHoi)) Add("HỆ THỐNG", "", "Sao lưu & phục hồi", () => mnuSaoLuu_Click(this, EventArgs.Empty));
 
-        Shown += (_, _) => HienTrang(typeof(FrmTongQuan), () => new FrmTongQuan());
+        // Trang đầu: mục điều hướng đầu tiên mà vai trò được phép (Tổng quan nếu có quyền, thủ kho thì Phiếu nhập)
+        Shown += (_, _) => navItems.FirstOrDefault(n => n.Page != null)?.Action();
         FormClosing += (_, e) => { if (!daXacNhanDong && !ChoPhepDong()) e.Cancel = true; };
         DungKhung();
     }

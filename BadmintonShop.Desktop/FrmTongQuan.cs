@@ -182,7 +182,7 @@ public class FrmTongQuan : Form, ITrangCoTieuDe
     private async void Tai(bool lamMoiBatBuoc = false)
     {
         // Đối chiếu lại tài khoản/vai trò với CSDL mỗi lần tự tải khi màn hiện lại (quyền có thể bị hạ ở máy khác)
-        if (ShopTheme.IsBusy(this) || !QuyenForm.DuQuyen(ChucNang.DonHangPOS)) return;
+        if (ShopTheme.IsBusy(this) || !PhienDangNhap.CoQuyen(ChucNang.DonHangPOS) || !QuyenForm.DuQuyen(ChucNang.DonHangPOS)) return;
         bool report = PhienDangNhap.CoQuyen(ChucNang.ThongKeBinhLuan), product = PhienDangNhap.CoQuyen(ChucNang.SanPhamDanhMucKhuyenMai);
         var today = DateTime.Today; int soNgay = SoNgay(today); var ky = TenKyChon();
         lamMoi.Enabled = kyXem.Enabled = false;

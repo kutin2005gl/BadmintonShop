@@ -56,6 +56,16 @@ public class SaoLuuRepository
         return file;
     }
 
+    // TV1: doc ten CSDL goc ghi trong file .bak (RESTORE HEADERONLY, bo sao luu dau tien) de doi chieu truoc khi phuc hoi
+    public string? LayTenCsdlTrongBanSaoLuu(string fileBak)
+    {
+        using var conn = KetNoiMaster();
+        using var cmd = new SqlCommand("RESTORE HEADERONLY FROM DISK = @file", conn) { CommandTimeout = 0 };
+        cmd.Parameters.AddWithValue("@file", fileBak);
+        using var r = cmd.ExecuteReader();
+        return r.Read() ? r["DatabaseName"] as string : null;
+    }
+
     // TV1: phuc hoi CSDL tu file .bak: kiem tra file -> SINGLE_USER -> RESTORE WITH REPLACE (+MOVE) -> MULTI_USER
     public void PhucHoi(string fileBak)
     {
@@ -65,6 +75,9 @@ public class SaoLuuRepository
         using var conn = KetNoiMaster();
 
         ChayLenh(conn, "RESTORE VERIFYONLY FROM DISK = @file", new SqlParameter("@file", fileBak));
+        var tenTrongBak = LayTenCsdlTrongBanSaoLuu(fileBak);
+        if (!string.Equals(tenTrongBak, ten, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException($"File sao lưu thuộc CSDL \"{tenTrongBak ?? "không xác định"}\", không phải CSDL hiện tại \"{ten}\". Không thể phục hồi để tránh ghi đè nhầm dữ liệu.");
         var move = TaoMenhDeMove(conn, ten, fileBak);
 
         ChayLenh(conn, $"IF DB_ID(@ten) IS NOT NULL ALTER DATABASE {QuoteName(ten)} SET SINGLE_USER WITH ROLLBACK IMMEDIATE",
