@@ -36,6 +36,7 @@ public class FrmPOS : Form, IUnsavedWork
     public FrmPOS() { InitializeComponent(); }
     private int S(int v)=>LogicalToDeviceUnits(v);
 
+    // TV1: dựng màn bán tại quầy và nối thao tác giỏ hàng với nghiệp vụ.
     private void InitializeComponent()
     {
         Text="Bán tại quầy";Size=new Size(1200,820);MinimumSize=new Size(900,540);AutoScaleMode=AutoScaleMode.Font;
@@ -87,28 +88,11 @@ public class FrmPOS : Form, IUnsavedWork
             TextRenderer.DrawText(g,"Hóa đơn tại quầy không gắn hồ sơ khách",f2,new Rectangle(S(48),y+LuoiTrang.CaoChu(g, f1),r.Width-S(56),LuoiTrang.CaoChu(g, f2)),t.Muted,TextFormatFlags.NoPadding|TextFormatFlags.EndEllipsis);
         };
 
-        gioLuoi=new DataGridView { Dock=DockStyle.Top,ReadOnly=true,AutoGenerateColumns=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,ColumnHeadersVisible=false,
-            SelectionMode=DataGridViewSelectionMode.FullRowSelect,MultiSelect=false,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill,ScrollBars=ScrollBars.Vertical,AccessibleName="Giỏ hàng" };
-        ShopTheme.StyleGrid(gioLuoi);
-        gioLuoi.CellBorderStyle=DataGridViewCellBorderStyle.None;gioLuoi.AutoSizeRowsMode=DataGridViewAutoSizeRowsMode.None;gioLuoi.RowTemplate.Height=VeGioPOS.Cao(this);
-        gioLuoi.DefaultCellStyle.SelectionBackColor=t.Surface;gioLuoi.DefaultCellStyle.SelectionForeColor=t.Ink;
-        gioLuoi.DataSource=gio;
-        void CartColumns()
-        {
-            foreach(DataGridViewColumn column in gioLuoi.Columns)column.Visible=column.Name=="TenSP";
-            foreach(DataGridViewRow r in gioLuoi.Rows)r.Height=VeGioPOS.Cao(this);
-            gioLuoi.Height=Math.Clamp(gio.Count,1,4)*VeGioPOS.Cao(this)+2;
-        }
-        gioLuoi.DataBindingComplete+=(_,_)=>CartColumns();CartColumns();
-        gioLuoi.CellPainting+=(_,e)=>
-        {
-            if(e.RowIndex<0 || e.Graphics==null || gioLuoi.Rows[e.RowIndex].DataBoundItem is not DongPOS d)return;
-            e.PaintBackground(e.CellBounds,false);VeGioPOS.Ve(gioLuoi,e.Graphics,e.CellBounds,d);e.Handled=true;
-        };
+        gioLuoi=new LuoiGioPOS { DataSource=gio };
         gioLuoi.CellMouseClick+=(_,e)=>
         {
             if(e.RowIndex<0 || gioLuoi.Rows[e.RowIndex].DataBoundItem is not DongPOS d)return;
-            var cell=gioLuoi.GetCellDisplayRectangle(e.ColumnIndex,e.RowIndex,false);var (tru,cong)=VeGioPOS.VungNut(gioLuoi,cell);
+            var cell=gioLuoi.GetCellDisplayRectangle(e.ColumnIndex,e.RowIndex,false);var (tru,cong)=VeGioPOS.VungNut(gioLuoi.LogicalToDeviceUnits,cell);
             var p=new Point(cell.X+e.X,cell.Y+e.Y);
             if(tru.Contains(p))Chay(()=>DoiSoLuong(d,d.SoLuong-1));else if(cong.Contains(p))Chay(()=>DoiSoLuong(d,d.SoLuong+1));
         };
@@ -119,9 +103,6 @@ public class FrmPOS : Form, IUnsavedWork
             else if(e.KeyCode is Keys.Add or Keys.Oemplus) { Chay(()=>DoiSoLuong(d,d.SoLuong+1));e.Handled=true; }
             else if(e.KeyCode is Keys.Subtract or Keys.OemMinus) { Chay(()=>DoiSoLuong(d,d.SoLuong-1));e.Handled=true; }
         };
-        var gioTrong=new Label { Dock=DockStyle.Fill,Text="Giỏ trống — bấm vào thẻ sản phẩm để thêm",TextAlign=ContentAlignment.MiddleCenter,ForeColor=t.Muted,BackColor=t.Surface };
-        gioLuoi.Controls.Add(gioTrong);gio.ListChanged+=(_,_)=>gioTrong.Visible=gio.Count==0;
-
         // voucher
         voucher=new TextBox { MaxLength=30,PlaceholderText="Nhập mã voucher",AccessibleName="Mã voucher" };
         var oVoucher=new OTimKiem("Nhập mã voucher","") { Dock=DockStyle.Fill,Margin=Padding.Empty };
@@ -147,7 +128,9 @@ public class FrmPOS : Form, IUnsavedWork
         // tổng tiền
         var khoiTong=new TableLayoutPanel { Dock=DockStyle.Top,AutoSize=true,ColumnCount=2,BackColor=t.SurfaceAlt,Padding=new Padding(S(16),S(12),S(16),S(10)),Margin=Padding.Empty };
         khoiTong.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));khoiTong.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        // TV1: tạo nhãn cho phần tổng tiền.
         Label Nhan(string s)=>new() { Text=s,AutoSize=true,ForeColor=t.Muted,BackColor=t.SurfaceAlt,Margin=new Padding(0,S(3),S(8),S(3)),UseMnemonic=false };
+        // TV1: tạo ô hiển thị số tiền.
         Label GiaTri(string ten)=>new() { AutoSize=true,ForeColor=t.Ink,BackColor=t.SurfaceAlt,Margin=new Padding(0,S(3),0,S(3)),AccessibleName=ten,Anchor=AnchorStyles.Right,UseMnemonic=false };
         tamTinh=GiaTri("Tạm tính");giamSP=GiaTri("Giảm theo sản phẩm");giamHD=GiaTri("Voucher / ưu đãi hóa đơn");nhanGiamHD=Nhan("Voucher / ưu đãi hóa đơn");
         nhanGiamHD.MaximumSize=new Size(S(220),0);
@@ -181,6 +164,7 @@ public class FrmPOS : Form, IUnsavedWork
             LinkColor=t.Accent,ActiveLinkColor=t.Accent,BackColor=t.Surface,Font=ShopTheme.Face("Segoe UI Semibold",10f) };
         inLai.LinkClicked+=(_,_)=>Chay(Xuat);
 
+        // TV1: tạo khoảng cách dọc giữa các phần của giỏ.
         Control Cach(int h)=>new Panel { Dock=DockStyle.Top,Height=S(h),BackColor=t.Surface };
         var vachGio=new Panel { Dock=DockStyle.Top,Height=1,BackColor=t.Line };
         // Dock=Top: thêm theo thứ tự ngược (cái thêm sau nằm trên)

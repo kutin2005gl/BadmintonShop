@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\BadmintonShop.Core\BadmintonShop.Core.csproj" />
+    <InternalsVisibleTo Include="BadmintonShop.SV4.Checks" />
   </ItemGroup>
 
   <ItemGroup>
