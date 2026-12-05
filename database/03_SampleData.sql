@@ -378,13 +378,14 @@ GO
    PHAN SV4: HoaDon tai quay (LoaiBan = N'Tại quầy') trai deu 6-12 thang cho bieu do
    --------------------------------------------------------------------- */
 -- DB-04: 30 hoa don "Tại quầy" (POS) co MaNV, trai 11 thang cua nam 2026 (du 4 quy). Lan luot: nhan vien ban hang (2 nguoi),
--- thinh thoang quan ly. Di qua trigger: tru ton, tinh TongTien; neu thieu ton thi them 1 phieu nhap TRUOC ngay ban dau tien.
--- Chay lai an toan: dau hieu la HoaDon.GhiChu = N'[MAU_SV4]'; da co thi bo qua.
+-- thinh thoang quan ly. Di qua trigger: tru ton, tinh TongTien; nhap bo sung TRUOC ngay ban dau tien neu can.
+-- Da co HoaDon.GhiChu = N'[MAU_SV4]' thi chi cap nhat KM hoa don neu ket qua thay doi.
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
-IF NOT EXISTS (SELECT 1 FROM HoaDon WHERE GhiChu = N'[MAU_SV4]')
+BEGIN TRANSACTION;
+
+IF NOT EXISTS (SELECT 1 FROM HoaDon WITH (UPDLOCK, HOLDLOCK) WHERE GhiChu = N'[MAU_SV4]')
 BEGIN
-    BEGIN TRANSACTION;
 
     DECLARE @nvBan1 INT = (SELECT MIN(MaNV) FROM NhanVien WHERE Email = 'nhanvien@shopcaulong.vn');
     DECLARE @nvBan2 INT = (SELECT MIN(MaNV) FROM NhanVien WHERE Email = 'nghi@shopcaulong.vn');
@@ -444,13 +445,31 @@ BEGIN
     IF EXISTS (SELECT 1 FROM @ctpos c WHERE NOT EXISTS (SELECT 1 FROM SanPham s WHERE s.MaSP = c.MaSP AND s.TrangThai = N'Đang bán'))
         THROW 51031, N'Thiếu sản phẩm mẫu (MaSP 1-13, 19, 21, 28, 36, 39, 40 đang bán) để tạo hóa đơn tại quầy mẫu.', 1;
 
-    -- Thieu ton: nhap bo sung 1 phieu TRUOC ngay ban dau tien cua cac san pham thieu (khong sua SoLuongTon truc tiep)
+    -- Nhap bo sung neu thieu ton hoac chua co phieu nhap vao ngay ban dau tien.
     DECLARE @thieu TABLE (MaSP INT PRIMARY KEY, Can INT NOT NULL, NgayDau DATETIME NOT NULL);
+    ;WITH NhuCau AS (
+        SELECT c.MaSP, SUM(c.SL) AS SL, MIN(p.NgayLap) AS NgayDau
+        FROM @ctpos c JOIN @pos p ON p.stt = c.stt
+        GROUP BY c.MaSP
+    )
     INSERT INTO @thieu (MaSP, Can, NgayDau)
-    SELECT c.MaSP, SUM(c.SL) - s.SoLuongTon + 3, MIN(p.NgayLap)
-    FROM @ctpos c JOIN @pos p ON p.stt = c.stt JOIN SanPham s ON s.MaSP = c.MaSP
-    GROUP BY c.MaSP, s.SoLuongTon
-    HAVING SUM(c.SL) > s.SoLuongTon - 3;
+    SELECT c.MaSP, CASE WHEN n.NgayNhap IS NULL OR n.NgayNhap > d.NgayDau THEN c.SL + 3
+                        ELSE c.SL - s.SoLuongTon + 3 END,
+           d.NgayDau
+    FROM NhuCau c
+    JOIN SanPham s ON s.MaSP = c.MaSP
+    OUTER APPLY (
+        SELECT MIN(h.NgayLap) AS NgayLap
+        FROM ChiTietHoaDon ct JOIN HoaDon h ON h.MaHD = ct.MaHD
+        WHERE ct.MaSP = c.MaSP
+    ) b
+    CROSS APPLY (VALUES (CASE WHEN b.NgayLap < c.NgayDau THEN b.NgayLap ELSE c.NgayDau END)) d(NgayDau)
+    OUTER APPLY (
+        SELECT MIN(p.NgayNhap) AS NgayNhap
+        FROM ChiTietPhieuNhap ct JOIN PhieuNhap p ON p.MaPN = ct.MaPN
+        WHERE ct.MaSP = c.MaSP
+    ) n
+    WHERE c.SL > s.SoLuongTon - 3 OR n.NgayNhap IS NULL OR n.NgayNhap > d.NgayDau;
     IF EXISTS (SELECT 1 FROM @thieu)
     BEGIN
         DECLARE @ncc INT = (SELECT MIN(MaNCC) FROM NhaCungCap), @pnBS INT;
@@ -472,19 +491,46 @@ BEGIN
         FROM @pos WHERE stt = @s;
         SET @hd = SCOPE_IDENTITY();
 
-        -- trigger tru ton kho + tinh TongTien; giam theo SP (Yonex 10%) chi tu 01/10/2026 khi CTKM bat dau (giong don online)
+        -- Ap % giam theo SP cao nhat con hieu luc vao ngay lap; trigger tru ton va tinh tien hang.
         INSERT INTO ChiTietHoaDon (MaHD, MaSP, SoLuong, DonGia, GiamGia)
-        SELECT @hd, c.MaSP, c.SL, sp.DonGiaBan,
-               CASE WHEN sp.ThuongHieu = N'Yonex' AND p.NgayLap >= '20261001' THEN 10 ELSE 0 END
+        SELECT @hd, c.MaSP, c.SL, sp.DonGiaBan, ISNULL(km.PhanTramGG, 0)
         FROM @ctpos c
         JOIN SanPham sp ON sp.MaSP = c.MaSP
         JOIN @pos p ON p.stt = c.stt
+        OUTER APPLY (
+            SELECT MAX(t.PhanTramGG) AS PhanTramGG
+            FROM KM_TheoSP t JOIN CTKM k ON k.MaCTKM = t.MaCTKM
+            WHERE t.MaSP = c.MaSP AND k.TrangThai = 1
+              AND CAST(p.NgayLap AS DATE) BETWEEN k.NgayBatDau AND k.NgayKetThuc
+        ) km
         WHERE c.stt = @s;
 
         SET @s += 1;
     END
-    COMMIT TRANSACTION;
 END
+
+-- Lay tong ThanhTien da giam theo SP. ROUND cua SQL lam tron nua dong ra xa 0 nhu TienGiamTu;
+-- PhanTramGG tu 0 den 100 nen tien giam khong vuot tong. Trigger tu tinh lai TongTien khi UPDATE.
+UPDATE h
+SET h.MaCTKM = b.MaCTKM, h.TienGiamGia = g.TienGiamGia
+FROM HoaDon h
+CROSS APPLY (
+    SELECT CAST(ISNULL(SUM(c.ThanhTien), 0) AS DECIMAL(18,0)) AS TongTienHang
+    FROM ChiTietHoaDon c WHERE c.MaHD = h.MaHD
+) t
+OUTER APPLY (
+    SELECT TOP (1) b.MaCTKM, b.PhanTramGG
+    FROM KM_TheoHD b JOIN CTKM k ON k.MaCTKM = b.MaCTKM
+    WHERE k.TrangThai = 1 AND CAST(h.NgayLap AS DATE) BETWEEN k.NgayBatDau AND k.NgayKetThuc
+      AND b.TongTienToiThieu <= t.TongTienHang
+    ORDER BY b.PhanTramGG DESC, b.TongTienToiThieu DESC, b.MaCTKM
+) b
+CROSS APPLY (VALUES (CAST(ROUND(t.TongTienHang * ISNULL(b.PhanTramGG, 0) / 100.0, 0) AS DECIMAL(18,0)))) g(TienGiamGia)
+WHERE h.GhiChu = N'[MAU_SV4]' AND h.LoaiBan = N'Tại quầy'
+  AND (EXISTS (SELECT h.MaCTKM, h.TienGiamGia EXCEPT SELECT b.MaCTKM, g.TienGiamGia)
+       OR h.TongTien <> t.TongTienHang - g.TienGiamGia);
+
+COMMIT TRANSACTION;
 GO
 
 -- Kiem tra nhanh
