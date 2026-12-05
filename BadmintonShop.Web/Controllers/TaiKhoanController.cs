@@ -131,12 +131,12 @@ public class TaiKhoanController : Controller
     private const string ThongBaoDangKyTrung =
         "Không thể đăng ký bằng thông tin này. Nếu bạn đã có tài khoản, hãy đăng nhập hoặc dùng \"Quên mật khẩu\"; nếu chưa, hãy kiểm tra lại email và số điện thoại.";
 
-    // TV1: SEC-03 dang ky khach hang moi, email / SDT trung chi bao thong diep chung; gioi han theo IP
     // POST: /TaiKhoan/DangKy
     [HttpPost]
     [AllowAnonymous]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting(BaoMatWeb.ChinhSachXacThuc)]
+    // TV1: SEC-05 tao tai khoan rieng, chi kiem trung SDT giua cac tai khoan that
     public async Task<IActionResult> DangKy(DangKyViewModel model)
     {
         if (!ModelState.IsValid)
@@ -150,6 +150,12 @@ public class TaiKhoanController : Controller
             return View(model);
         }
 
+        if (KhachHangRepository.LaEmailVangLai(model.Email))
+        {
+            ModelState.AddModelError(nameof(model.Email), "Email không hợp lệ.");
+            return View(model);
+        }
+
         if (_khachHangRepository.EmailDaTonTai(model.Email))
         {
             ModelState.AddModelError(string.Empty, ThongBaoDangKyTrung);
@@ -159,18 +165,6 @@ public class TaiKhoanController : Controller
 
         if (_khachHangRepository.SdtDaTonTai(model.SDT))
         {
-            // Khach da mua vang lai bang SDT nay: cho nang cap len tai khoan that sau khi xac thuc OTP (chi demo/Development)
-            var vangLai = _environment.IsDevelopment() ? _khachHangRepository.LayKhachVangLaiTheoSdt(model.SDT) : null;
-            if (vangLai != null)
-            {
-                var s = HttpContext.Session;
-                s.SetInt32(DkMaKHKey, vangLai.MaKH);
-                s.SetString(DkEmailKey, model.Email.Trim().ToLowerInvariant());
-                s.SetString(DkMatKhauKey, MatKhauHelper.BamMatKhau(model.MatKhau));
-                s.Remove(DkDaXacThucKey);
-                PhatOtpDangKy(vangLai.MaKH);
-                return RedirectToAction(nameof(XacThucSdt));
-            }
             ModelState.AddModelError(string.Empty, ThongBaoDangKyTrung);
             return View(model);
         }
@@ -222,126 +216,6 @@ public class TaiKhoanController : Controller
         }
     }
 
-    private const string DkMaKHKey = "DangKy.MaKH";
-    private const string DkEmailKey = "DangKy.Email";
-    private const string DkMatKhauKey = "DangKy.MatKhauBam";
-    private const string DkDaXacThucKey = "DangKy.DaXacThuc";
-
-    private const string DkOtpDemoKey = "DangKy.OtpDemo";
-    private const string DkGuiLucKey = "DangKy.GuiLuc";
-    private const int GiayChoGuiLai = 60;
-
-    private static string DkOtpKhoa(int maKH) => "dangky:" + maKH;
-
-    // TV1: sinh OTP moi cho khach vang lai, luu ma demo + thoi diem gui trong session (de hien lai khi nhap sai va tinh 60s gui lai)
-    private void PhatOtpDangKy(int maKH)
-    {
-        var s = HttpContext.Session;
-        s.SetString(DkOtpDemoKey, _otpService.TaoOtp(DkOtpKhoa(maKH)));
-        s.SetString(DkGuiLucKey, DateTime.UtcNow.Ticks.ToString());
-    }
-
-    // TV1: so giay con phai cho truoc khi duoc gui lai OTP (0 = duoc gui)
-    private int GiayConChoGuiLai()
-    {
-        if (!long.TryParse(HttpContext.Session.GetString(DkGuiLucKey), out var ticks)) return 0;
-        var da = DateTime.UtcNow - new DateTime(ticks, DateTimeKind.Utc);
-        return Math.Max(0, (int)Math.Ceiling(GiayChoGuiLai - da.TotalSeconds));
-    }
-
-    // TV1: nap du lieu hien thi cho man hinh OTP (ma demo + dem nguoc gui lai)
-    private void NapDuLieuOtp()
-    {
-        ViewData["OtpDemo"] = HttpContext.Session.GetString(DkOtpDemoKey);
-        ViewData["GiayCho"] = GiayConChoGuiLai();
-    }
-
-    // GET: /TaiKhoan/XacThucSdt
-    // TV1: man hinh nhap OTP xac nhan quyen so huu SDT cua khach vang lai dang muon dang ky
-    [HttpGet]
-    [AllowAnonymous]
-    public IActionResult XacThucSdt()
-    {
-        if (!_environment.IsDevelopment() || HttpContext.Session.GetInt32(DkMaKHKey) == null)
-            return RedirectToAction(nameof(DangKy));
-        NapDuLieuOtp();
-        return View(new XacThucOtpViewModel());
-    }
-
-    // POST: /TaiKhoan/GuiLaiOtpSdt
-    // TV1: gui lai OTP, chi cho phep sau khi het 60 giay ke tu lan gui truoc (kiem o server)
-    [HttpPost]
-    [AllowAnonymous]
-    [ValidateAntiForgeryToken]
-    [EnableRateLimiting(BaoMatWeb.ChinhSachXacThuc)]
-    public IActionResult GuiLaiOtpSdt()
-    {
-        if (!_environment.IsDevelopment() || HttpContext.Session.GetInt32(DkMaKHKey) is not int maKH)
-            return RedirectToAction(nameof(DangKy));
-
-        var cho = GiayConChoGuiLai();
-        if (cho > 0)
-            TempData["OtpLoi"] = $"Vui lòng đợi {cho} giây nữa để gửi lại mã.";
-        else
-        {
-            PhatOtpDangKy(maKH);
-            TempData["OtpThongBao"] = "Đã gửi mã OTP mới. Mã cũ không còn hiệu lực.";
-        }
-        return RedirectToAction(nameof(XacThucSdt));
-    }
-
-    // POST: /TaiKhoan/XacThucSdt
-    // TV1: dung OTP -> nang cap khach vang lai thanh tai khoan that (email + mat khau da nhap) va dang nhap luon
-    [HttpPost]
-    [AllowAnonymous]
-    [ValidateAntiForgeryToken]
-    [EnableRateLimiting(BaoMatWeb.ChinhSachXacThuc)]
-    public async Task<IActionResult> XacThucSdt(XacThucOtpViewModel model)
-    {
-        var s = HttpContext.Session;
-        if (!_environment.IsDevelopment() || s.GetInt32(DkMaKHKey) is not int maKH
-            || s.GetString(DkEmailKey) is not string email || s.GetString(DkMatKhauKey) is not string matKhauBam)
-            return RedirectToAction(nameof(DangKy));
-
-        NapDuLieuOtp();
-        if (!ModelState.IsValid)
-            return View(model);
-
-        if (!_otpService.XacThucOtp(DkOtpKhoa(maKH), model.MaOtp))
-        {
-            ModelState.Remove(nameof(model.MaOtp));
-            model.MaOtp = "";
-            ModelState.AddModelError(nameof(model.MaOtp), "Mã OTP không chính xác, đã hết hạn hoặc vượt quá số lần thử. Hãy kiểm tra lại hoặc gửi lại mã mới.");
-            return View(model);
-        }
-
-        string? loi = null;
-        try
-        {
-            if (_khachHangRepository.EmailDaTonTai(email))
-                loi = "Không thể hoàn tất đăng ký bằng thông tin này.";
-            else if (!_khachHangRepository.NangCapKhachVangLaiDaBam(maKH, email, matKhauBam))
-                loi = "Không thể tạo tài khoản cho số điện thoại này. Vui lòng liên hệ cửa hàng.";
-        }
-        catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 2627 or 2601)
-        {
-            loi = "Không thể hoàn tất đăng ký bằng thông tin này.";
-        }
-
-        foreach (var k in new[] { DkMaKHKey, DkEmailKey, DkMatKhauKey, DkDaXacThucKey, DkOtpDemoKey, DkGuiLucKey }) s.Remove(k);
-
-        if (loi != null)
-        {
-            ModelState.AddModelError(string.Empty, loi + " Vui lòng đăng ký lại.");
-            return View("DangKy", new DangKyViewModel());
-        }
-
-        var khachHang = _khachHangRepository.LayTheoMa(maKH)!;
-        await HttpContext.DangNhapKhachHangAsync(khachHang, false);
-        TempData["ThongBao"] = "Đã tạo tài khoản. Các đơn bạn đã đặt bằng số điện thoại này nay nằm trong lịch sử đơn hàng của tài khoản.";
-        return RedirectToAction("Index", "Home");
-    }
-
     // GET: /TaiKhoan/HoSo
     [HttpGet]
     [Authorize]
@@ -372,6 +246,7 @@ public class TaiKhoanController : Controller
     [HttpPost]
     [Authorize]
     [ValidateAntiForgeryToken]
+    // TV1: SEC-05 cap nhat ho so va chi kiem trung SDT voi tai khoan that khac
     public IActionResult HoSo(HoSoViewModel model)
     {
         var maKH = User.LayMaKH();
@@ -390,7 +265,7 @@ public class TaiKhoanController : Controller
         if (!ModelState.IsValid)
             return View(model);
 
-        // SE-04/LOG-05: lưu SDT dạng chuẩn 0xxxxxxxxx (rỗng thì null) và không cho trùng SDT của khách khác
+        // SEC-05: lưu SĐT dạng chuẩn và chỉ kiểm trùng với tài khoản thật khác
         var sdtChuan = KhachHangRepository.ChuanHoaSDT(model.SDT);
         if (sdtChuan != null && _khachHangRepository.SdtThuocKhachKhac(sdtChuan, maKH.Value))
         {
@@ -517,12 +392,12 @@ public class TaiKhoanController : Controller
         return View(new QuenMatKhauViewModel());
     }
 
-    // TV1: SEC-03 quen mat khau: email co that hay khong deu di cung 1 luong (chuyen sang man OTP), khong tiet lo email co ton tai
     // POST: /TaiKhoan/QuenMatKhau
     [HttpPost]
     [AllowAnonymous]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting(BaoMatWeb.ChinhSachXacThuc)]
+    // TV1: phat OTP khoi phuc cho tai khoan that dang hoat dong, giu phan hoi chung theo SEC-03
     public IActionResult QuenMatKhau(QuenMatKhauViewModel model)
     {
         if (!_environment.IsDevelopment())
@@ -534,9 +409,8 @@ public class TaiKhoanController : Controller
         var email = model.Email.Trim().ToLowerInvariant();
         var khachHang = _khachHangRepository.LayTheoEmail(email);
 
-        // Tao OTP va luu tam thoi trong OtpService; email khong co that / bi khoa thi KHONG tao OTP that,
-        // chi hien mot ma gia (khong bao gio dung duoc) de phan hoi giong het email co that
-        var otp = khachHang is { TrangThai: true }
+        // Chi luu OTP cua tai khoan that dang hoat dong; cac truong hop con lai hien ma gia.
+        var otp = khachHang is { TrangThai: true } && !KhachHangRepository.LaEmailVangLai(khachHang.Email)
             ? _otpService.TaoOtp(email)
             : System.Security.Cryptography.RandomNumberGenerator.GetInt32(0, 1000000).ToString("D6");
 
@@ -629,12 +503,12 @@ public class TaiKhoanController : Controller
         return View(new DatLaiMatKhauViewModel());
     }
 
-    // TV1: dat lai mat khau sau khi xac thuc OTP; DatMatKhau doi DauBaoMat nen cookie cu cua khach het hieu luc (SEC-06)
     // POST: /TaiKhoan/DatLaiMatKhau
     [HttpPost]
     [AllowAnonymous]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting(BaoMatWeb.ChinhSachXacThuc)]
+    // TV1: dat lai mat khau tai khoan that sau khi xac thuc OTP, doi DauBaoMat de huy cookie cu
     public IActionResult DatLaiMatKhau(DatLaiMatKhauViewModel model)
     {
         if (!_environment.IsDevelopment())
@@ -653,7 +527,7 @@ public class TaiKhoanController : Controller
 
         var khachHang = _khachHangRepository.LayTheoEmail(email);
 
-        if (khachHang == null || !khachHang.TrangThai)
+        if (khachHang == null || !khachHang.TrangThai || KhachHangRepository.LaEmailVangLai(khachHang.Email))
         {
             ModelState.AddModelError(
                 string.Empty,

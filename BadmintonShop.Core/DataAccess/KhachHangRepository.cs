@@ -27,7 +27,7 @@ public class KhachHangRepository
         => (int)DbHelper.ExecuteScalar("SELECT COUNT(*) FROM KhachHang WHERE Email = @email",
                                        new SqlParameter("@email", ChuanHoaEmail(email)))! > 0;
 
-    // TV1: true khi SDT (so sanh theo dang chuan hoa) dang thuoc ve khach hang KHAC maKH; chi doc, dung khi doi SDT o Ho so
+    // TV1: kiem SDT da chuan hoa cua tai khoan that, bo qua tai khoan dang sua ho so
     public bool SdtThuocKhachKhac(string? sdt, int maKH)
     {
         var so = ChuanHoaSDT(sdt);
@@ -35,28 +35,17 @@ public class KhachHangRepository
         return (int)DbHelper.ExecuteScalar(@"
             SELECT COUNT(*) FROM KhachHang
             WHERE MaKH <> @ma
+              AND LOWER(Email) NOT LIKE N'%' + @duoi
               AND REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(SDT,' ',''),'-',''),'.',''),'+',''),'(',''),')','') IN (@a, @b)",
             new SqlParameter("@ma", maKH),
+            new SqlParameter("@duoi", DuoiEmailVangLai),
             new SqlParameter("@a", so),
             new SqlParameter("@b", "84" + so[1..]))! > 0;
     }
 
-    // SV2: kiểm tra số điện thoại đã được đăng ký chưa
+    // TV1: kiem SDT da duoc tai khoan that dang ky, bat ke trang thai khoa
     public bool SdtDaTonTai(string? sdt)
-    {
-        if (string.IsNullOrWhiteSpace(sdt)) return false;
-        // So sanh theo dang chuan hoa: +84333..., 84333..., 0333... la CUNG MOT so (khach vang lai luu dang 0xxx)
-        var so = ChuanHoaSDT(sdt);
-        if (so == null)
-            return (int)DbHelper.ExecuteScalar(
-                "SELECT COUNT(*) FROM KhachHang WHERE SDT = @sdt",
-                new SqlParameter("@sdt", sdt.Trim()))! > 0;
-        return (int)DbHelper.ExecuteScalar(@"
-            SELECT COUNT(*) FROM KhachHang
-            WHERE REPLACE(REPLACE(REPLACE(REPLACE(SDT,' ',''),'-',''),'.',''),'+','') IN (@a, @b)",
-            new SqlParameter("@a", so),
-            new SqlParameter("@b", "84" + so[1..]))! > 0;
-    }
+        => SdtThuocKhachKhac(sdt, maKH: 0);
 
     // TV1: dang ky khach hang moi (bam mat khau), tra ve MaKH. Goi EmailDaTonTai truoc de bao loi dep
     public int DangKy(KhachHang kh, string matKhauTho)
@@ -79,13 +68,13 @@ public class KhachHangRepository
     public KetQuaDangNhap DangNhap(string email, string matKhau, out KhachHang? kh)
         => DangNhap(email, matKhau, out kh, out _);
 
-    // TV1: dang nhap Web bang email + mat khau; SEC-01 sai du 5 lan lien tiep thi tam khoa 15 phut (khoaDenUtc), dang khoa thi mat khau dung cung bi tu choi; dung thi dat lai bo dem; chan khach bi khoa; thanh cong tra khach qua 'kh'
+    // TV1: dang nhap tai khoan that bang email va mat khau, gioi han so lan sai theo SEC-01
     public KetQuaDangNhap DangNhap(string email, string matKhau, out KhachHang? kh, out DateTime? khoaDenUtc)
     {
         kh = null;
         khoaDenUtc = null;
         var tim = LayTheoEmail(email);
-        if (tim == null)
+        if (tim == null || LaEmailVangLai(tim.Email))
         {
             MatKhauHelper.KiemTra(matKhau, HashGia.Value);
             return KetQuaDangNhap.SaiThongTin;
@@ -149,8 +138,9 @@ public class KhachHangRepository
     /// <summary>Duoi email gia cho khach vang lai (.invalid = ten mien du phong, khong bao gio gui duoc thu).</summary>
     public const string DuoiEmailVangLai = "@khach.invalid";
 
+    // TV1: nhan dien mien email noi bo danh cho ho so vang lai
     public static bool LaEmailVangLai(string? email)
-        => email != null && email.EndsWith(DuoiEmailVangLai, StringComparison.OrdinalIgnoreCase);
+        => email?.Trim().EndsWith(DuoiEmailVangLai, StringComparison.OrdinalIgnoreCase) == true;
 
     // TV1: chuan hoa SDT ve 0xxxxxxxxx; uy quyen cho KiemTraDuLieu.ChuanHoaSdtDiDong (quy tac duy nhat cho Dang ky, Ho so, Dat hang, tra cuu). Khong hop le tra ve null
     public static string? ChuanHoaSDT(string? sdt) => KiemTraDuLieu.ChuanHoaSdtDiDong(sdt);
@@ -166,27 +156,30 @@ public class KhachHangRepository
     }
 
     /// <summary>
-    /// Dat hang khong can dang nhap: tim khach theo SDT, chua co thi tao khach moi (email gia, mat khau ngau nhien
-    /// nen khong dang nhap duoc cho toi khi khach tu dang ky/quen mat khau). Khong ghi de ho so khach da co.
+    /// Dat hang khong can dang nhap: tim ho so vang lai theo SDT, chua co thi tao ho so moi voi email noi bo.
     /// Tra ve MaKH. Loi nhap lieu nem ArgumentException, khach bi khoa nem InvalidOperationException.
     /// </summary>
+    // TV1: SEC-05 chi lay hoac tao ho so vang lai rieng cho don khong dang nhap
     public int LayHoacTaoKhachVangLai(string? hoTen, string? sdt, string? diaChi)
     {
         hoTen = (hoTen ?? "").Trim();
         if (hoTen.Length == 0 || hoTen.Length > 100) throw new ArgumentException("Vui lòng nhập họ tên (tối đa 100 ký tự).");
         var so = ChuanHoaSDT(sdt) ?? throw new ArgumentException(KiemTraDuLieu.ThongBaoSdtKhongHopLe);
 
+        // TV1: tim MaKH vang lai khop SDT, uu tien ho so dang hoat dong
         int? Tim()
         {
             // SDT co the da luu o dang +84..., 84..., co dau cach/cham
             var dt = DbHelper.ExecuteQuery(@"
                 SELECT TOP 1 MaKH, TrangThai FROM KhachHang
-                WHERE REPLACE(REPLACE(REPLACE(REPLACE(SDT,' ',''),'-',''),'.',''),'+','') IN (@a, @b)
+                WHERE LOWER(Email) LIKE N'%' + @duoi
+                  AND REPLACE(REPLACE(REPLACE(REPLACE(SDT,' ',''),'-',''),'.',''),'+','') IN (@a, @b)
                 ORDER BY TrangThai DESC, MaKH",
+                new SqlParameter("@duoi", DuoiEmailVangLai),
                 new SqlParameter("@a", so), new SqlParameter("@b", "84" + so[1..]));
             if (dt.Rows.Count == 0) return null;
             if (!dt.Rows[0].Field<bool>("TrangThai"))
-                throw new InvalidOperationException("Số điện thoại này thuộc tài khoản đang bị khóa. Vui lòng liên hệ cửa hàng.");
+                throw new InvalidOperationException("Hồ sơ vãng lai của số điện thoại này đang bị khóa. Vui lòng liên hệ cửa hàng.");
             return dt.Rows[0].Field<int>("MaKH");
         }
 
@@ -211,33 +204,6 @@ public class KhachHangRepository
             return vuaTao.Value;
         }
     }
-
-    // TV1: nang cap khach vang lai (email gia @khach.invalid) thanh tai khoan that: dat email + mat khau cho CHINH khach do
-    public bool NangCapKhachVangLai(int maKH, string email, string matKhauTho)
-        => NangCapKhachVangLaiDaBam(maKH, email, MatKhauHelper.BamMatKhau(matKhauTho));
-
-    // TV1: tim khach vang lai (con hoat dong, email gia) theo SDT da chuan hoa; khong co tra ve null
-    public KhachHang? LayKhachVangLaiTheoSdt(string? sdt)
-    {
-        var so = ChuanHoaSDT(sdt);
-        if (so == null) return null;
-        var dt = DbHelper.ExecuteQuery($@"
-            SELECT TOP 1 {Cot} FROM KhachHang
-            WHERE REPLACE(REPLACE(REPLACE(REPLACE(SDT,' ',''),'-',''),'.',''),'+','') IN (@a, @b)
-                  AND TrangThai = 1 AND Email LIKE N'%' + @duoi
-            ORDER BY MaKH",
-            new SqlParameter("@a", so), new SqlParameter("@b", "84" + so[1..]), new SqlParameter("@duoi", DuoiEmailVangLai));
-        return dt.Rows.Count == 0 ? null : LayTheoMa(dt.Rows[0].Field<int>("MaKH"));
-    }
-
-    // TV1: nhu NangCapKhachVangLai nhung nhan mat khau DA bam (de khong phai giu mat khau tho trong session)
-    public bool NangCapKhachVangLaiDaBam(int maKH, string email, string matKhauDaBam)
-        => DbHelper.ExecuteNonQuery(@"UPDATE KhachHang SET Email = @email, MatKhau = @mk, DauBaoMat = NEWID()
-                                      WHERE MaKH = @ma AND TrangThai = 1 AND Email LIKE N'%' + @duoi",
-                                    new SqlParameter("@email", ChuanHoaEmail(email)),
-                                    new SqlParameter("@mk", matKhauDaBam),
-                                    new SqlParameter("@ma", maKH),
-                                    new SqlParameter("@duoi", DuoiEmailVangLai)) > 0;
 
     // Danh sach khach hang cho man hinh quan ly (khong tra mat khau): loc theo ten/SDT/email,
     // kem so don va tong tien da mua (khong tinh don huy)

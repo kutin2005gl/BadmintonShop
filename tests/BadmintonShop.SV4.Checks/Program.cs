@@ -60,6 +60,7 @@ internal static partial class Program
         DatabaseP2Unit();
         SecurityP5Unit();
         PhanQuyenP8Unit();
+        SecurityP6Unit();
         ReportProgressChecks();
         CacheChecks();
         AdvancedSearchChecks();
@@ -88,7 +89,7 @@ internal static partial class Program
         {
             int index=Array.IndexOf(args,"--server");
             if(index<0 || index+1>=args.Length)throw new ArgumentException("Integration yêu cầu --server <SQL Server>; luôn tạo CSDL test mới.");
-            try { TaoCsdlTest(args[index+1]);Integration();PromotionIntegration();MultiPromotionChecks();PromotionFixChecks();WebHttpChecks();GiaoDienWebChecks();DanhGiaChecks();Render();UiReadOnly(true);FinalIntegrationChecks();FinalReconciliation();DatabaseP2Checks();SecurityP5Checks();PhanQuyenP8Checks();CaiMoiChecks(args[index+1]); }
+            try { TaoCsdlTest(args[index+1]);Integration();PromotionIntegration();MultiPromotionChecks();PromotionFixChecks();WebHttpChecks();GiaoDienWebChecks();DanhGiaChecks();Render();UiReadOnly(true);FinalIntegrationChecks();FinalReconciliation();DatabaseP2Checks();SecurityP5Checks();PhanQuyenP8Checks();SecurityP6Checks();CaiMoiChecks(args[index+1]); }
             catch(Exception ex) { failed++;Ghi("FAIL SETUP: "+ex); }
         }
         Ghi($"RESULT: {passed} passed, {failed} failed. Output: {output}");

@@ -73,12 +73,13 @@ public static class XacThucKhachHang
     // TV1: lay email khach dang dang nhap
     public static string? LayEmail(this ClaimsPrincipal user) => user.FindFirstValue(ClaimEmail);
 
-    // TV1: moi request kiem lai khach con ton tai, chua bi khoa va dau bao mat trong cookie con khop CSDL (SEC-06: doi / dat lai mat khau thi cookie cu bi tu choi), sai thi dang xuat ngay
+    // TV1: kiem cookie thuoc tai khoan that con hoat dong va co dau bao mat hop le
     private static async Task KiemTraConHoatDongAsync(CookieValidatePrincipalContext ctx)
     {
         var maKH = ctx.Principal?.LayMaKH();
         var kh = maKH == null ? null : new KhachHangRepository().LayTheoMa(maKH.Value);
-        if (kh is { TrangThai: true } && ctx.Principal!.FindFirstValue(ClaimDauBaoMat) == kh.DauBaoMat.ToString("N")) return;
+        if (kh is { TrangThai: true } && !KhachHangRepository.LaEmailVangLai(kh.Email)
+            && ctx.Principal!.FindFirstValue(ClaimDauBaoMat) == kh.DauBaoMat.ToString("N")) return;
         ctx.RejectPrincipal();
         await ctx.HttpContext.DangXuatKhachHangAsync();
     }
