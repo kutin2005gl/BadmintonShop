@@ -301,10 +301,10 @@ public class FrmKhuyenMai : Form, IUnsavedWork, ITrangCoTieuDe
             using (var p = ShopTheme.BoGoc(oIcon, S(10))) using (var b = new SolidBrush(nen)) g.FillPath(b, p);
             LuoiTrang.BieuTuong(g, icon, oIcon, mau, 13f);
             var f1 = ShopTheme.Face("Segoe UI Semibold", 10.5f); var f2 = ShopTheme.Face("Segoe UI", 9.5f);
-            int x = oIcon.Right + S(14), w = cb.Right - x - S(6), y = cb.Y + (cb.Height - f1.Height - f2.Height - S(4)) / 2;
-            TextRenderer.DrawText(g, Convert.ToString(r["TenCTKM"]), f1, new Rectangle(x, y, w, f1.Height), t.Ink, LuoiTrang.Chu);
+            int x = oIcon.Right + S(14), w = cb.Right - x - S(6), y = cb.Y + (cb.Height - LuoiTrang.CaoChu(g, f1) - LuoiTrang.CaoChu(g, f2) - S(4)) / 2;
+            TextRenderer.DrawText(g, Convert.ToString(r["TenCTKM"]), f1, new Rectangle(x, y, w, LuoiTrang.CaoChu(g, f1)), t.Ink, LuoiTrang.Chu);
             TextRenderer.DrawText(g, $"{(loai.Length == 0 ? "Chưa có ưu đãi" : loai)} · {r["TuNgay"]} – {r["DenNgay"]} · {r["SoMuc"]} mục", f2,
-                new Rectangle(x, y + f1.Height + S(4), w, f2.Height), t.Muted, LuoiTrang.Chu);
+                new Rectangle(x, y + LuoiTrang.CaoChu(g, f1) + S(4), w, LuoiTrang.CaoChu(g, f2)), t.Muted, LuoiTrang.Chu);
         }
         else if (cot == "TrangThai")
             LuoiTrang.Vien(g, luoi, new Rectangle(cb.X + S(4), cb.Y, cb.Width - S(6), cb.Height), NhanTrangThai(trangThai));

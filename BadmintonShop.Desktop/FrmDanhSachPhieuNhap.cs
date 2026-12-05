@@ -126,9 +126,9 @@ public class FrmDanhSachPhieuNhap : Form, ITrangCoTieuDe
         else if (cot == "TenNCC")
         {
             var f1 = ShopTheme.Face("Segoe UI", 10.5f); var f2 = ShopTheme.Face("Segoe UI", 9.5f);
-            int x = cb.X + S(8), w = cb.Width - S(14), y = cb.Y + (cb.Height - f1.Height - f2.Height) / 2;
-            TextRenderer.DrawText(g, r.Field<string>("TenNCC"), f1, new Rectangle(x, y, w, f1.Height), t.Ink, LuoiTrang.Chu);
-            TextRenderer.DrawText(g, $"{r.Field<DateTime>("NgayNhap"):dd/MM/yyyy HH:mm}", f2, new Rectangle(x, y + f1.Height, w, f2.Height), t.Muted, LuoiTrang.Chu);
+            int x = cb.X + S(8), w = cb.Width - S(14), y = cb.Y + (cb.Height - LuoiTrang.CaoChu(g, f1) - LuoiTrang.CaoChu(g, f2)) / 2;
+            TextRenderer.DrawText(g, r.Field<string>("TenNCC"), f1, new Rectangle(x, y, w, LuoiTrang.CaoChu(g, f1)), t.Ink, LuoiTrang.Chu);
+            TextRenderer.DrawText(g, $"{r.Field<DateTime>("NgayNhap"):dd/MM/yyyy HH:mm}", f2, new Rectangle(x, y + LuoiTrang.CaoChu(g, f1), w, LuoiTrang.CaoChu(g, f2)), t.Muted, LuoiTrang.Chu);
         }
         else
             TextRenderer.DrawText(g, DinhDang.Tien(r["TongTien"]), dam, new Rectangle(cb.X, cb.Y, cb.Width - S(8), cb.Height), t.Ink,

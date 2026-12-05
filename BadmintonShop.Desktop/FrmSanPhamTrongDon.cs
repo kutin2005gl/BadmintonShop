@@ -63,10 +63,10 @@ internal sealed class FrmSanPhamTrongDon : Form
             VeChung.AnhGiuCho(e.Graphics, new Rectangle(x, e.CellBounds.Y + (e.CellBounds.Height - o) / 2, o, o), ma, S(8));
             var cb = e.CellBounds;
             var f1 = ShopTheme.Face("Segoe UI", 10.5f); var f2 = ShopTheme.Face("Segoe UI", 9.5f);
-            int tx = x + o + S(14), y = cb.Y + (cb.Height - f1.Height - f2.Height) / 2, w = cb.Right - tx - S(6);
+            int tx = x + o + S(14), y = cb.Y + (cb.Height - LuoiTrang.CaoChu(e.Graphics!, f1) - LuoiTrang.CaoChu(e.Graphics!, f2)) / 2, w = cb.Right - tx - S(6);
             var flags = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis;
-            TextRenderer.DrawText(e.Graphics, Convert.ToString(r["TenSP"]), f1, new Rectangle(tx, y, w, f1.Height), t.Ink, flags);
-            TextRenderer.DrawText(e.Graphics, $"Mã SP {ma}", f2, new Rectangle(tx, y + f1.Height, w, f2.Height), t.Muted, flags);
+            TextRenderer.DrawText(e.Graphics, Convert.ToString(r["TenSP"]), f1, new Rectangle(tx, y, w, LuoiTrang.CaoChu(e.Graphics!, f1)), t.Ink, flags);
+            TextRenderer.DrawText(e.Graphics, $"Mã SP {ma}", f2, new Rectangle(tx, y + LuoiTrang.CaoChu(e.Graphics!, f1), w, LuoiTrang.CaoChu(e.Graphics!, f2)), t.Muted, flags);
             e.Handled = true;
         };
         grid.SelectionChanged += (_, _) => grid.ClearSelection();

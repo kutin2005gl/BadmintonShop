@@ -114,9 +114,9 @@ public partial class FrmNhaCungCap : Form, ITrangCoTieuDe
         void HaiDong(int x, int w, string chinh, string? phu, Font fChinh)
         {
             bool co = !string.IsNullOrWhiteSpace(phu);
-            int y = cb.Y + (cb.Height - fChinh.Height - (co ? f2.Height : 0)) / 2;
-            TextRenderer.DrawText(g, chinh, fChinh, new Rectangle(x, y, w, fChinh.Height), t.Ink, LuoiTrang.Chu);
-            if (co) TextRenderer.DrawText(g, phu, f2, new Rectangle(x, y + fChinh.Height, w, f2.Height), t.Muted, LuoiTrang.Chu);
+            int y = cb.Y + (cb.Height - LuoiTrang.CaoChu(g, fChinh) - (co ? LuoiTrang.CaoChu(g, f2) : 0)) / 2;
+            TextRenderer.DrawText(g, chinh, fChinh, new Rectangle(x, y, w, LuoiTrang.CaoChu(g, fChinh)), t.Ink, LuoiTrang.Chu);
+            if (co) TextRenderer.DrawText(g, phu, f2, new Rectangle(x, y + LuoiTrang.CaoChu(g, fChinh), w, LuoiTrang.CaoChu(g, f2)), t.Muted, LuoiTrang.Chu);
         }
         switch (cot)
         {

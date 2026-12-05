@@ -200,9 +200,9 @@ internal static class VeChung
             TextRenderer.DrawText(g, icon, ShopTheme.IconFace(11f), new Rectangle(x, cb.Y, 20, cb.Height / 2 + (phu == null ? cb.Height / 2 : 6)), t.Muted, TextFormatFlags.NoPadding | TextFormatFlags.VerticalCenter);
             x += 26; w -= 26;
         }
-        int h1 = fChinh.Height + 3, h2 = phu == null ? 0 : fPhu.Height + 5, y = cb.Y + (cb.Height - h1 - h2) / 2;
+        int h1 = LuoiTrang.CaoChu(g, fChinh) + 3, h2 = phu == null ? 0 : LuoiTrang.CaoChu(g, fPhu) + 5, y = cb.Y + (cb.Height - h1 - h2) / 2;
         TextRenderer.DrawText(g, chinh, fChinh, new Rectangle(x, y, w, h1), mauChinh, flags);
-        if (phu != null) TextRenderer.DrawText(g, phu, fPhu, new Rectangle(x, y + h1 + 2, w, fPhu.Height + 3), mauPhu ?? t.Muted, flags);
+        if (phu != null) TextRenderer.DrawText(g, phu, fPhu, new Rectangle(x, y + h1 + 2, w, LuoiTrang.CaoChu(g, fPhu) + 3), mauPhu ?? t.Muted, flags);
     }
 }
 
