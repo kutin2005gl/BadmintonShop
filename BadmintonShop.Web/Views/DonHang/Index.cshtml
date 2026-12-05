@@ -7,6 +7,21 @@
 @if (TempData["ThongBao"] is string tb) { <div class="alert-ok">@tb</div> }
 @if (TempData["Loi"] is string loi) { <div class="alert-err">@loi</div> }
 
+<section class="border border-gray-200 p-6 mb-8">
+    <h2 class="font-bold mb-2">Đơn mua khi chưa đăng nhập</h2>
+    @if (ViewData["CoSdtLienKet"] is true)
+    {
+        <p class="text-sm text-gray-600 mb-4">Xác thực số điện thoại trong hồ sơ để đưa các đơn đã mua bằng số này vào tài khoản.</p>
+        <form asp-action="BatDauLienKet" method="post">
+            <button type="submit" class="btn-dark">Liên kết đơn cũ</button>
+        </form>
+    }
+    else
+    {
+        <p class="text-sm text-gray-600">Vui lòng bổ sung số điện thoại hợp lệ trong <a asp-controller="TaiKhoan" asp-action="HoSo" class="link-sub">hồ sơ cá nhân</a> trước khi liên kết đơn.</p>
+    }
+</section>
+
 @if (Model.Rows.Count == 0)
 {
     <div class="flex flex-col items-center text-center py-16">

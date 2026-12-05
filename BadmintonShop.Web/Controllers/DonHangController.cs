@@ -30,10 +30,10 @@ public class DonHangController : Controller
         s.SetString(PhienXemDon.GuiLucKey, DateTime.UtcNow.Ticks.ToString());
     }
 
-    // TV1: so giay con phai cho truoc khi duoc gui lai OTP (0 = duoc gui)
-    private int GiayConChoGuiLai()
+    // TV1: Tính số giây còn lại trước khi được gửi lại OTP
+    private int GiayConChoGuiLai(string guiLucKey = PhienXemDon.GuiLucKey)
     {
-        if (!long.TryParse(HttpContext.Session.GetString(PhienXemDon.GuiLucKey), out var ticks)) return 0;
+        if (!long.TryParse(HttpContext.Session.GetString(guiLucKey), out var ticks)) return 0;
         var da = DateTime.UtcNow - new DateTime(ticks, DateTimeKind.Utc);
         return Math.Max(0, (int)Math.Ceiling(GiayChoGuiLai - da.TotalSeconds));
     }
@@ -205,17 +205,154 @@ public class DonHangController : Controller
         });
     }
 
-    // TV1: so phut con bi khoa tra cuu trong phien nay (0 = khong khoa)
-    private int PhutConKhoa()
+    // TV1: Tính số phút còn bị khóa và xóa khóa khi hết hạn
+    private int PhutConKhoa(string khoaDenKey = PhienXemDon.KhoaDenKey)
     {
-        if (!long.TryParse(HttpContext.Session.GetString(PhienXemDon.KhoaDenKey), out var ticks)) return 0;
+        if (!long.TryParse(HttpContext.Session.GetString(khoaDenKey), out var ticks)) return 0;
         var con = new DateTime(ticks, DateTimeKind.Utc) - DateTime.UtcNow;
-        if (con <= TimeSpan.Zero) { HttpContext.Session.Remove(PhienXemDon.KhoaDenKey); return 0; }
+        if (con <= TimeSpan.Zero) { HttpContext.Session.Remove(khoaDenKey); return 0; }
         return (int)Math.Ceiling(con.TotalMinutes);
     }
 
     // TV3: danh sach don cua toi
-    public IActionResult Index() => View(_donHang.LayLichSu(MaKH));
+    public IActionResult Index()
+    {
+        ViewData["CoSdtLienKet"] = SdtHoSoLienKet() != null;
+        return View(_donHang.LayLichSu(MaKH));
+    }
+
+    // TV1: Lấy số điện thoại hợp lệ từ hồ sơ tài khoản đang hoạt động
+    private string? SdtHoSoLienKet()
+    {
+        var kh = _khachHang.LayTheoMa(MaKH);
+        return kh is { TrangThai: true } && !KhachHangRepository.LaEmailVangLai(kh.Email)
+            ? KhachHangRepository.ChuanHoaSDT(kh.SDT)
+            : null;
+    }
+
+    // TV1: Tạo khóa OTP liên kết theo phiên, tài khoản và số điện thoại
+    private string KhoaOtpLienKet(string so) => $"lienket:{HttpContext.Session.Id}:{MaKH}:{so}";
+
+    // TV1: Phát hoặc gửi lại OTP liên kết cho số điện thoại đang lưu trong hồ sơ
+    [HttpPost, ValidateAntiForgeryToken]
+    public IActionResult BatDauLienKet()
+    {
+        var so = SdtHoSoLienKet();
+        if (so == null)
+        {
+            PhienXemDon.XoaOtpLienKet(HttpContext.Session);
+            TempData["Loi"] = "Vui lòng bổ sung số điện thoại hợp lệ trong hồ sơ trước khi liên kết đơn.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var conKhoa = PhutConKhoa(PhienXemDon.LienKetKhoaDenKey);
+        if (conKhoa > 0)
+        {
+            TempData["Loi"] = $"Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau {conKhoa} phút.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var s = HttpContext.Session;
+        if (s.GetString(PhienXemDon.LienKetSdtKey) == so &&
+            s.GetInt32(PhienXemDon.LienKetMaKHKey) == MaKH)
+        {
+            var cho = GiayConChoGuiLai(PhienXemDon.LienKetGuiLucKey);
+            if (cho > 0)
+            {
+                TempData["LienKetOtpLoi"] = $"Vui lòng đợi {cho} giây nữa để gửi lại mã.";
+                return RedirectToAction(nameof(NhapOtpLienKet));
+            }
+            TempData["LienKetOtpThongBao"] = "Đã gửi mã OTP mới. Mã cũ không còn hiệu lực.";
+        }
+
+        s.SetInt32(PhienXemDon.LienKetMaKHKey, MaKH);
+        s.SetString(PhienXemDon.LienKetSdtKey, so);
+        s.SetString(PhienXemDon.LienKetOtpDemoKey, _otpService.TaoOtp(KhoaOtpLienKet(so)));
+        s.SetString(PhienXemDon.LienKetGuiLucKey, DateTime.UtcNow.Ticks.ToString());
+        return RedirectToAction(nameof(NhapOtpLienKet));
+    }
+
+    // TV1: Kiểm tra tài khoản và số điện thoại còn khớp khi mở hoặc xác nhận OTP
+    private string? SdtDangLienKet()
+    {
+        var s = HttpContext.Session;
+        var so = s.GetString(PhienXemDon.LienKetSdtKey);
+        if (so == null) return null;
+        if (s.GetInt32(PhienXemDon.LienKetMaKHKey) == MaKH && SdtHoSoLienKet() == so) return so;
+
+        PhienXemDon.XoaOtpLienKet(s);
+        TempData["Loi"] = "Thông tin hồ sơ đã thay đổi. Vui lòng bắt đầu liên kết lại.";
+        return null;
+    }
+
+    // TV1: Hiển thị mã OTP demo liên kết hoặc thời gian còn bị khóa
+    private IActionResult HienThiOtpLienKet(string so, string? loi = null)
+    {
+        var conKhoa = PhutConKhoa(PhienXemDon.LienKetKhoaDenKey);
+        ViewData["LienKet"] = true;
+        ViewData["LienKetBiKhoa"] = conKhoa > 0;
+        ViewData["GiayCho"] = GiayConChoGuiLai(PhienXemDon.LienKetGuiLucKey);
+        ViewData["OtpDemo"] = conKhoa > 0 ? null : HttpContext.Session.GetString(PhienXemDon.LienKetOtpDemoKey);
+        return View(nameof(NhapOtp), new TraCuuDonViewModel
+        {
+            SDT = DinhDang.CheSDT(so),
+            Loi = conKhoa > 0 ? $"Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau {conKhoa} phút." : loi
+        });
+    }
+
+    // TV1: Mở trang nhập OTP liên kết của phiên đang đăng nhập
+    [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public IActionResult NhapOtpLienKet()
+    {
+        var so = SdtDangLienKet();
+        return so == null ? RedirectToAction(nameof(Index)) : HienThiOtpLienKet(so);
+    }
+
+    // TV1: Xác nhận OTP rồi chuyển đơn vãng lai vào tài khoản hiện tại
+    [HttpPost, ValidateAntiForgeryToken, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public IActionResult NhapOtpLienKet(string? otp)
+    {
+        var so = SdtDangLienKet();
+        if (so == null) return RedirectToAction(nameof(Index));
+        if (PhutConKhoa(PhienXemDon.LienKetKhoaDenKey) > 0) return HienThiOtpLienKet(so);
+
+        otp = otp?.Trim() ?? "";
+        if (otp.Length != 6 || !otp.All(char.IsDigit))
+            return HienThiOtpLienKet(so, "Mã OTP gồm 6 chữ số.");
+
+        var s = HttpContext.Session;
+        if (!_otpService.XacThucOtp(KhoaOtpLienKet(so), otp))
+        {
+            var sai = (s.GetInt32(PhienXemDon.LienKetSoLanSaiKey) ?? 0) + 1;
+            if (sai >= SoLanSaiToiDa)
+            {
+                s.Remove(PhienXemDon.LienKetSoLanSaiKey);
+                s.Remove(PhienXemDon.LienKetOtpDemoKey);
+                s.SetString(PhienXemDon.LienKetKhoaDenKey, DateTime.UtcNow.Add(ThoiGianKhoa).Ticks.ToString());
+            }
+            else s.SetInt32(PhienXemDon.LienKetSoLanSaiKey, sai);
+            return HienThiOtpLienKet(so, "Mã OTP không chính xác hoặc đã hết hạn. Hãy kiểm tra lại hoặc gửi lại mã mới.");
+        }
+
+        PhienXemDon.XoaOtpLienKet(s);
+        s.Remove(PhienXemDon.LienKetSoLanSaiKey);
+        try
+        {
+            var soDon = _donHang.LienKetDonVangLai(MaKH, so);
+            TempData["ThongBao"] = soDon > 0
+                ? $"Đã liên kết {soDon} đơn vào tài khoản"
+                : "Không tìm thấy đơn nào mua bằng số điện thoại này";
+        }
+        catch (InvalidOperationException ex)
+        {
+            TempData["Loi"] = ex.Message;
+        }
+        catch (SqlException ex)
+        {
+            TempData["Loi"] = LoiCsdl.ThongBao(ex);
+        }
+        return RedirectToAction(nameof(Index));
+    }
 
     // TV3: chi tiet + trang thai 1 don
     [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]

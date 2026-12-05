@@ -15,6 +15,9 @@ public class DonHangOnlineRepository
     public static readonly string[] HinhThucHopLe = { "COD", "Online" };
     public const int GhiChuToiDa = 500;
 
+    private const string DieuKienSdtVangLai = @"LOWER(k.Email) LIKE N'%' + @duoi
+              AND REPLACE(REPLACE(REPLACE(REPLACE(k.SDT,' ',''),'-',''),'.',''),'+','') IN (@a, @b)";
+
     // TV3: tao HoaDon + ChiTietHoaDon trong 1 transaction, tra ve MaHD; gio phai la ket qua cua GioHangService.Tinh
     public int TaoDon(int maKH, string diaChiGiao, string hinhThucTT, KetQuaGioHang gio, string? ghiChu = null)
     {
@@ -82,18 +85,68 @@ public class DonHangOnlineRepository
         return kq is int ma ? ma : null;
     }
 
-    // TV1: danh sach don ONLINE cua (cac) khach VANG LAI co SDT nay (da chuan hoa 0xxx), moi nhat truoc - dung sau khi xac thuc OTP
+    // TV1: Lấy danh sách đơn online vãng lai của số điện thoại đã xác thực OTP
     public DataTable LayDonTheoSDT(string sdtChuanHoa)
-        => DbHelper.ExecuteQuery(@"
+        => DbHelper.ExecuteQuery($@"
             SELECT h.MaHD, h.NgayLap, h.HinhThucTT, h.TongTien, h.TrangThai
             FROM HoaDon h JOIN KhachHang k ON k.MaKH = h.MaKH
             WHERE h.LoaiBan = N'Online'
-              AND LOWER(k.Email) LIKE N'%' + @duoi
-              AND REPLACE(REPLACE(REPLACE(REPLACE(k.SDT,' ',''),'-',''),'.',''),'+','') IN (@a, @b)
+              AND {DieuKienSdtVangLai}
             ORDER BY h.NgayLap DESC, h.MaHD DESC",
             new SqlParameter("@duoi", KhachHangRepository.DuoiEmailVangLai),
             new SqlParameter("@a", sdtChuanHoa),
             new SqlParameter("@b", "84" + sdtChuanHoa[1..]));
+
+    // TV1: Đếm đơn online của hồ sơ vãng lai đang hoạt động theo số điện thoại
+    public int DemDonVangLaiTheoSDT(string sdtChuanHoa)
+    {
+        if (string.IsNullOrEmpty(sdtChuanHoa)) return 0;
+
+        return (int)DbHelper.ExecuteScalar($@"
+            SELECT COUNT(*) FROM HoaDon h JOIN KhachHang k ON k.MaKH = h.MaKH
+            WHERE h.LoaiBan = N'Online' AND k.TrangThai = 1
+              AND {DieuKienSdtVangLai}",
+            new SqlParameter("@duoi", KhachHangRepository.DuoiEmailVangLai),
+            new SqlParameter("@a", sdtChuanHoa),
+            new SqlParameter("@b", "84" + sdtChuanHoa[1..]))!;
+    }
+
+    // TV1: Khóa và kiểm tra tài khoản rồi chuyển các đơn online vãng lai khớp số điện thoại
+    public int LienKetDonVangLai(int maKHTaiKhoan, string sdtChuanHoa)
+    {
+        var soDon = DbHelper.ExecuteTransaction((c, t) =>
+        {
+            using var taiKhoan = new SqlCommand(@"
+                SELECT Email, SDT FROM KhachHang WITH (UPDLOCK, HOLDLOCK)
+                WHERE MaKH = @tk AND TrangThai = 1", c, t);
+            taiKhoan.Parameters.AddWithValue("@tk", maKHTaiKhoan);
+            using (var doc = taiKhoan.ExecuteReader())
+            {
+                if (!doc.Read() || KhachHangRepository.LaEmailVangLai(doc.GetString(0)))
+                    throw new InvalidOperationException("Tài khoản không hợp lệ hoặc đã bị khóa.");
+
+                var sdtHoSo = KhachHangRepository.ChuanHoaSDT(doc.IsDBNull(1) ? null : doc.GetString(1));
+                if (sdtHoSo == null || sdtHoSo != sdtChuanHoa)
+                    throw new InvalidOperationException("Số điện thoại xác thực không khớp với hồ sơ. Vui lòng bắt đầu lại.");
+            }
+
+            using var chuyenDon = new SqlCommand($@"
+                UPDATE HoaDon SET MaKH = @tk
+                WHERE LoaiBan = N'Online' AND MaKH IN (
+                    SELECT k.MaKH FROM KhachHang k WITH (HOLDLOCK)
+                    WHERE k.TrangThai = 1 AND {DieuKienSdtVangLai}
+                );
+                SELECT @@ROWCOUNT;", c, t);
+            chuyenDon.Parameters.AddWithValue("@tk", maKHTaiKhoan);
+            chuyenDon.Parameters.AddWithValue("@duoi", KhachHangRepository.DuoiEmailVangLai);
+            chuyenDon.Parameters.AddWithValue("@a", sdtChuanHoa);
+            chuyenDon.Parameters.AddWithValue("@b", "84" + sdtChuanHoa[1..]);
+            return (int)chuyenDon.ExecuteScalar()!;
+        }, thayDoiDuLieu: false);
+
+        if (soDon > 0) DbHelper.BaoDuLieuThayDoi();
+        return soDon;
+    }
 
     // TV3: chi tiet don kem ten san pham (gia, giam la gia LUC DAT, khong phai gia hien tai)
     public DataTable LayChiTietHienThi(int maHD, int? maKH = null)

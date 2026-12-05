@@ -4,12 +4,25 @@
     var otpDemo = ViewData["OtpDemo"] as string;
     var giayCho = ViewData["GiayCho"] is int g ? g : 0;
     var coLoi = Model.Loi != null;
+    var lienKet = ViewData["LienKet"] is true;
+    var biKhoa = ViewData["LienKetBiKhoa"] is true;
+    var xacNhanAction = lienKet ? "NhapOtpLienKet" : "NhapOtp";
+    var guiLaiAction = lienKet ? "BatDauLienKet" : "GuiLaiOtp";
+    var thongBaoKey = lienKet ? "LienKetOtpThongBao" : "OtpThongBao";
+    var loiKey = lienKet ? "LienKetOtpLoi" : "OtpLoi";
 }
 
 <div class="auth-khung">
     <div class="auth-card">
         <h1 class="auth-title">Nhập mã OTP</h1>
-        <p class="auth-sub">Nhập mã xác thực 6 chữ số để xem đơn của số <strong>@Model.SDT</strong>. Mã có hiệu lực trong 5 phút.</p>
+        @if (lienKet)
+        {
+            <p class="auth-sub">Nhập mã xác thực 6 chữ số của số điện thoại <strong>@Model.SDT</strong> để liên kết đơn mua khi chưa đăng nhập. Mã có hiệu lực trong 5 phút.</p>
+        }
+        else
+        {
+            <p class="auth-sub">Nhập mã xác thực 6 chữ số để xem đơn của số <strong>@Model.SDT</strong>. Mã có hiệu lực trong 5 phút.</p>
+        }
 
         @if (!string.IsNullOrEmpty(otpDemo))
         {
@@ -20,42 +33,55 @@
             </div>
         }
 
-        @if (TempData["OtpThongBao"] is string tb)
+        @if (TempData[thongBaoKey] is string tb)
         {
             <div class="otp-note otp-ok" role="status">@tb</div>
         }
-        @if (TempData["OtpLoi"] is string loiCho)
+        @if (TempData[loiKey] is string loiCho)
         {
             <div class="otp-note otp-bad" role="alert">@loiCho</div>
         }
         @if (coLoi)
         {
             <div class="otp-note otp-bad" role="alert">
-                <strong>Mã OTP chưa đúng.</strong>
+                @if (!biKhoa)
+                {
+                    <strong>Mã OTP chưa đúng.</strong>
+                }
                 <span>@Model.Loi</span>
             </div>
         }
 
-        <form asp-controller="DonHang" asp-action="NhapOtp" method="post" autocomplete="off">
-            <div class="field">
-                <label for="otp" class="field-label">Mã OTP</label>
-                <input id="otp" name="otp" class="input-box otp-input @(coLoi ? "otp-input-bad" : "")" inputmode="numeric" autocomplete="one-time-code"
-                       pattern="\d{6}" maxlength="6" placeholder="000000" required autofocus />
-            </div>
+        @if (!biKhoa)
+        {
+            <form asp-controller="DonHang" asp-action="@xacNhanAction" method="post" autocomplete="off">
+                <div class="field">
+                    <label for="otp" class="field-label">Mã OTP</label>
+                    <input id="otp" name="otp" class="input-box otp-input @(coLoi ? "otp-input-bad" : "")" inputmode="numeric" autocomplete="one-time-code"
+                           pattern="\d{6}" maxlength="6" placeholder="000000" required autofocus />
+                </div>
 
-            <button type="submit" class="btn-dark w-full mt-2">Xác nhận</button>
-        </form>
+                <button type="submit" class="btn-dark w-full mt-2">Xác nhận</button>
+            </form>
 
-        <form asp-controller="DonHang" asp-action="GuiLaiOtp" method="post" class="otp-resend">
-            <span class="otp-resend-text">Chưa thấy mã?</span>
-            <button type="submit" id="btnGuiLai" class="otp-resend-btn" data-giay="@giayCho" @(giayCho > 0 ? "disabled" : "")>
-                Gửi lại mã
-            </button>
-        </form>
+            <form asp-controller="DonHang" asp-action="@guiLaiAction" method="post" class="otp-resend">
+                <span class="otp-resend-text">Chưa thấy mã?</span>
+                <button type="submit" id="btnGuiLai" class="otp-resend-btn" data-giay="@giayCho" @(giayCho > 0 ? "disabled" : "")>
+                    Gửi lại mã
+                </button>
+            </form>
+        }
 
         <div class="border-t border-gray-200 mt-6 pt-6 text-sm text-gray-600 text-center">
-            Sai số điện thoại?
-            <a asp-action="TraCuu" class="link-sub ml-1">Nhập lại</a>
+            @if (lienKet)
+            {
+                <a asp-action="Index" class="link-sub">Về đơn hàng của tôi</a>
+            }
+            else
+            {
+                <span>Sai số điện thoại?</span>
+                <a asp-action="TraCuu" class="link-sub ml-1">Nhập lại</a>
+            }
         </div>
     </div>
 </div>
