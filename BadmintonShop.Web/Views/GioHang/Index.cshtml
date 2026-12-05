@@ -2,12 +2,20 @@
 @using BadmintonShop.Core.Models
 @{ ViewData["Title"] = "Giỏ hàng"; }
 
-<div class="container mx-auto px-4 py-12">
-<h1 class="page-title">Giỏ hàng</h1>
+<div class="mx-auto w-full max-w-[1390px] px-4 pb-16 pt-8 sm:px-6">
+<div class="mb-6 flex items-center gap-4">
+    <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gray-100">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.2a1.5 1.5 0 0 0 1.5 1.2h8.7a1.5 1.5 0 0 0 1.5-1.2L21 7H6"/></svg>
+    </span>
+    <div>
+        <h1 class="text-3xl font-extrabold tracking-tight">Giỏ hàng</h1>
+        <p class="mt-1 text-sm text-gray-600">Bạn đang có @Model.TongSoLuong sản phẩm trong giỏ hàng</p>
+    </div>
+</div>
 
-@if (TempData["ThongBao"] is string tb) { <div class="alert-ok">@tb</div> }
-@if (TempData["Loi"] is string loi) { <div class="alert-err">@loi</div> }
-@foreach (var cb in Model.CanhBao) { <div class="alert-warn">@cb</div> }
+@if (TempData["ThongBao"] is string tb) { <div class="alert-ok rounded-lg">@tb</div> }
+@if (TempData["Loi"] is string loi) { <div class="alert-err rounded-lg">@loi</div> }
+@foreach (var cb in Model.CanhBao) { <div class="alert-warn rounded-lg">@cb</div> }
 
 @if (Model.Dong.Count == 0)
 {
@@ -18,93 +26,155 @@
 }
 else
 {
-    <div class="mb-6">
-        <a asp-controller="SanPham" asp-action="Index" data-cart-return class="btn-outline">Tiếp tục chọn hàng</a>
-    </div>
-    <div class="flex flex-col lg:flex-row gap-12">
-        <div class="w-full lg:w-2/3">
-            <div class="hidden md:grid grid-cols-12 gap-4 pb-4 border-b border-black mb-6 text-sm font-bold uppercase tracking-wider text-gray-500">
-                <div class="col-span-5">Sản phẩm</div>
-                <div class="col-span-3 text-center">Số lượng</div>
-                <div class="col-span-3 text-right">Thành tiền</div>
-                <div class="col-span-1"></div>
-            </div>
+    <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] lg:gap-8">
+        <div>
+            <div class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+                <div class="hidden md:grid grid-cols-12 gap-4 border-b border-gray-200 pb-3 text-sm font-semibold text-gray-500">
+                    <div class="col-span-5">Sản phẩm</div>
+                    <div class="col-span-2">Đơn giá</div>
+                    <div class="col-span-2 text-center">Số lượng</div>
+                    <div class="col-span-2 text-right">Thành tiền</div>
+                    <div class="col-span-1"></div>
+                </div>
 
-            <div class="space-y-6">
-            @foreach (var d in Model.Dong)
-            {
-                <div class="flex flex-col md:grid md:grid-cols-12 gap-4 md:items-center border-b border-gray-200 pb-6">
-                    <div class="col-span-5 flex gap-4">
-                      <div class="w-20 h-20 bg-gray-50 shrink-0 flex items-center justify-center text-2xl font-extrabold text-gray-200">@d.TenSP.Substring(0, 1)</div>
-                      <div>
-                        <div class="font-bold uppercase text-sm mb-1">@d.TenSP</div>
-                        @if (d.PhanTramGiam > 0)
-                        {
-                            <div class="text-sm">
-                                <span class="badge bg-red-500 text-white">-@d.PhanTramGiam.ToString("0.##")%</span>
-                                <span class="text-gray-400 line-through ml-1">@d.DonGia.Dong()</span>
+                <div class="divide-y divide-gray-200">
+                @foreach (var d in Model.Dong)
+                {
+                    <div class="flex flex-col gap-3 py-4 md:grid md:grid-cols-12 md:items-center md:gap-4">
+                        <div class="col-span-5 flex min-w-0 gap-4">
+                            <a asp-controller="SanPham" asp-action="ChiTiet" asp-route-id="@d.MaSP" class="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-gray-100" tabindex="-1" aria-hidden="true">
+                                <img src="@AnhMinhHoa.CuaSanPham(d.HinhAnh, null)" alt="" data-chu="@d.TenSP.Substring(0, 1)" class="h-full w-full object-cover" />
+                            </a>
+                            <div class="min-w-0">
+                                <div class="mb-1 text-sm font-bold uppercase leading-snug">@d.TenSP</div>
+                                @if (d.PhanTramGiam > 0)
+                                {
+                                    <div class="flex flex-wrap items-center gap-1 text-sm md:hidden">
+                                        <span class="badge rounded bg-red-500 text-white">-@d.PhanTramGiam.ToString("0.##")%</span>
+                                        <span class="text-gray-400 line-through">@d.DonGia.Dong()</span>
+                                    </div>
+                                }
+                                <div class="text-sm font-semibold text-gray-700 md:hidden">@d.DonGiaSauGiam.Dong()</div>
+                                @if (d.HetHang) { <span class="badge mt-1 rounded bg-red-500 text-white">Đã hết hàng — hãy xóa sản phẩm khỏi giỏ</span> }
+                                else if (!d.DuHang) { <span class="badge mt-1 rounded bg-red-500 text-white">Chỉ còn @d.TonKho</span> }
                             </div>
-                        }
-                        <div class="text-sm text-gray-600">@d.DonGiaSauGiam.Dong()</div>
-                        @if (d.HetHang) { <span class="badge bg-red-500 text-white mt-1">Đã hết hàng — hãy xóa sản phẩm khỏi giỏ</span> }
-                        else if (!d.DuHang) { <span class="badge bg-red-500 text-white mt-1">Chỉ còn @d.TonKho</span> }
-                      </div>
-                    </div>
+                        </div>
 
-                    <div class="col-span-3 flex md:justify-center">
-                        <div class="flex items-center border border-black">
-                            <form asp-action="CapNhat" method="post">
-                                <input type="hidden" name="maSP" value="@d.MaSP" /><input type="hidden" name="soLuong" value="@(d.SoLuong - 1)" />
-                                <button type="submit" class="w-10 h-10 hover:bg-gray-100 font-bold" aria-label="Giảm">&minus;</button>
-                            </form>
-                            <span class="w-12 text-center font-bold">@d.SoLuong</span>
-                            <form asp-action="CapNhat" method="post">
-                                <input type="hidden" name="maSP" value="@d.MaSP" /><input type="hidden" name="soLuong" value="@(d.SoLuong + 1)" />
-                                <button type="submit" class="w-10 h-10 hover:bg-gray-100 font-bold disabled:cursor-not-allowed disabled:opacity-50" disabled="@d.DatGioiHan" title="@d.TieuDeNutTang" aria-label="Tăng">+</button>
+                        <div class="col-span-2 hidden text-sm md:block">
+                            @if (d.PhanTramGiam > 0)
+                            {
+                                <span class="badge rounded bg-red-500 text-white">-@d.PhanTramGiam.ToString("0.##")%</span>
+                                <div class="text-gray-400 line-through">@d.DonGia.Dong()</div>
+                            }
+                            <div class="font-semibold text-gray-800">@d.DonGiaSauGiam.Dong()</div>
+                        </div>
+
+                        <div class="col-span-2 flex md:justify-center">
+                            <div class="flex items-center rounded-lg border border-gray-300">
+                                <form asp-action="CapNhat" method="post">
+                                    <input type="hidden" name="maSP" value="@d.MaSP" /><input type="hidden" name="soLuong" value="@(d.SoLuong - 1)" />
+                                    <button type="submit" class="h-10 w-10 rounded-l-lg font-bold hover:bg-gray-100" aria-label="Giảm">&minus;</button>
+                                </form>
+                                <span class="w-10 text-center font-bold tabular-nums">@d.SoLuong</span>
+                                <form asp-action="CapNhat" method="post">
+                                    <input type="hidden" name="maSP" value="@d.MaSP" /><input type="hidden" name="soLuong" value="@(d.SoLuong + 1)" />
+                                    <button type="submit" class="h-10 w-10 rounded-r-lg font-bold hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50" disabled="@d.DatGioiHan" title="@d.TieuDeNutTang" aria-label="Tăng">+</button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <div class="col-span-2 flex justify-between text-base font-extrabold tabular-nums md:justify-end">
+                            <span class="text-sm font-medium text-gray-500 md:hidden">Thành tiền:</span>
+                            @d.ThanhTien.Dong()
+                        </div>
+
+                        <div class="col-span-1 flex md:justify-end">
+                            <form asp-action="Xoa" method="post">
+                                <input type="hidden" name="maSP" value="@d.MaSP" />
+                                <button type="submit" class="flex h-9 min-w-[36px] items-center justify-center rounded-full bg-gray-100 px-2 text-gray-600 transition-colors hover:bg-red-50 hover:text-red-600" aria-label="Xóa @d.TenSP khỏi giỏ">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                                </button>
                             </form>
                         </div>
                     </div>
+                }
+                </div>
+            </div>
+            <div class="mt-4">
+                <a asp-controller="SanPham" asp-action="Index" data-cart-return class="inline-flex items-center gap-2 py-2 text-sm font-semibold hover:text-primary transition-colors">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                    Tiếp tục chọn hàng
+                </a>
+            </div>
+        </div>
 
-                    <div class="col-span-3 flex justify-between md:justify-end font-extrabold text-lg">
-                        <span class="md:hidden text-gray-500 font-medium text-sm">Thành tiền:</span>
-                        @d.ThanhTien.Dong()
-                    </div>
+        <aside class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm lg:sticky lg:top-28" aria-labelledby="gh-tom-tat">
+            <div class="bg-black px-6 py-5 text-white">
+                <h2 id="gh-tom-tat" class="text-xl font-extrabold tracking-tight">Tóm tắt đơn hàng</h2>
+                <p class="mt-1 text-sm text-gray-300">@Model.TongSoLuong sản phẩm</p>
+            </div>
+            <div class="p-6">
+                <dl class="space-y-3 text-sm tabular-nums">
+                    <div class="flex justify-between gap-4"><dt class="text-gray-600">Tiền hàng (@Model.TongSoLuong sản phẩm)</dt><dd class="whitespace-nowrap font-semibold">@Model.TienHangTruocGiam.Dong()</dd></div>
+                    <div class="flex justify-between gap-4 text-green-700"><dt>Giảm sản phẩm</dt><dd class="whitespace-nowrap font-semibold">-@Model.TienGiamSanPham.Dong()</dd></div>
+                    @if (Model.TienGiamHoaDon != 0)
+                    {
+                        <div class="flex justify-between gap-4 text-green-700">
+                            <dt>Giảm hóa đơn/voucher@(Model.TenGiamHoaDon != null ? " — " + Model.TenGiamHoaDon : "")</dt><dd class="whitespace-nowrap font-semibold">-@Model.TienGiamHoaDon.Dong()</dd>
+                        </div>
+                    }
+                    <div class="flex justify-between gap-4 border-t border-gray-200 pt-3 font-bold"><dt>Tổng giảm giá</dt><dd class="whitespace-nowrap">-@Model.TongGiamGia.Dong()</dd></div>
+                </dl>
 
-                    <div class="col-span-1 flex md:justify-end">
-                        <form asp-action="Xoa" method="post">
-                            <input type="hidden" name="maSP" value="@d.MaSP" />
-                            <button type="submit" class="flex min-h-[44px] min-w-[44px] items-center justify-center text-gray-500 hover:text-red-500 transition-colors text-xs uppercase font-bold">Xóa</button>
+                <div class="mt-4 flex items-baseline justify-between gap-4 border-t border-gray-200 pt-5">
+                    <span class="font-bold">Tổng thanh toán</span>
+                    <span class="whitespace-nowrap text-2xl font-extrabold tracking-tight tabular-nums">@Model.TongThanhToan.Dong()</span>
+                </div>
+
+                <div class="mt-5">
+                    @if (Model.LoiVoucher != null)
+                    {
+                        <div class="alert-err rounded-lg">@Model.LoiVoucher</div>
+                    }
+                    else if (Model.MaVoucher != null)
+                    {
+                        <p class="mb-2 text-sm">Đang áp dụng mã <strong>@Model.MaVoucher</strong>.</p>
+                    }
+                    else if (Model.VoucherHopLeNhungThua)
+                    {
+                        <div class="alert-warn rounded-lg">Mã <strong>@Model.VoucherYeuCau</strong> hợp lệ nhưng chưa được dùng: đơn đang áp dụng giảm theo ngưỡng đơn hàng có lợi bằng hoặc hơn. Mã không bị trừ lượt.</div>
+                    }
+                    @* WEB-05: voucher loi thi van giu o nhap (dien san ma vua nhap) de sua ngay *@
+                    @if (Model.VoucherYeuCau != null || Model.LoiVoucher != null)
+                    {
+                        <form asp-controller="GioHang" asp-action="BoVoucher" method="post" asp-antiforgery="true" class="mb-2 giu-thong-tin">
+                            <button type="submit" class="text-xs font-bold uppercase underline hover:text-primary">Bỏ mã</button>
                         </form>
-                    </div>
+                    }
+                    @if (Model.VoucherYeuCau == null || Model.LoiVoucher != null)
+                    {
+                        <form asp-controller="GioHang" asp-action="ApDungVoucher" method="post" class="flex gap-2 giu-thong-tin">
+                            <input type="text" name="maVoucher" class="h-11 min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-4 text-sm placeholder:text-gray-400 focus:border-black focus:outline-none" placeholder="Nhập mã giảm giá" maxlength="30" value="@Model.VoucherYeuCau" aria-label="Mã giảm giá" />
+                            <button type="submit" class="h-11 shrink-0 rounded-lg bg-black px-5 text-sm font-bold text-white transition-colors hover:bg-gray-800">Áp dụng</button>
+                        </form>
+                    }
                 </div>
-            }
-            </div>
-        </div>
 
-        <div class="w-full lg:w-1/3">
-            <div class="bg-gray-50 p-6 md:p-8">
-                <h2 class="text-xl font-extrabold uppercase mb-6 tracking-tight border-b border-gray-200 pb-4">Tóm tắt đơn hàng</h2>
-                <div class="space-y-4 mb-6 text-sm font-medium">
-                    <partial name="_TomTatGiamGia" model="Model" />
+                <div class="mt-5">
+                    @if (Model.CoTheDatHang)
+                    {
+                        <a asp-controller="DatHang" asp-action="Index" class="flex h-14 w-full items-center justify-center gap-3 rounded-xl bg-black text-base font-bold text-white transition-colors hover:bg-gray-800">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                            Tiến hành đặt hàng
+                        </a>
+                    }
+                    else
+                    {
+                        <button class="flex min-h-[56px] w-full items-center justify-center rounded-xl bg-black px-4 text-center text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50" disabled>Vui lòng chỉnh số lượng hoặc xóa sản phẩm hết hàng</button>
+                    }
                 </div>
-                <div class="flex justify-between items-end border-t border-gray-200 pt-6 mb-8">
-                    <span class="font-bold uppercase tracking-wider text-sm">Tổng thanh toán</span>
-                    <span class="text-2xl font-extrabold tracking-tight whitespace-nowrap">@Model.TongThanhToan.Dong()</span>
-                </div>
-                @if (Model.CoTheDatHang)
-                {
-                    <a asp-controller="DatHang" asp-action="Index" class="btn-dark w-full">Tiến hành đặt hàng</a>
-                }
-                else
-                {
-                    <button class="btn-dark w-full" disabled>Vui lòng chỉnh số lượng hoặc xóa sản phẩm hết hàng</button>
-                }
             </div>
-
-            <div class="mt-6 border border-gray-200 p-6">
-                <partial name="_VoucherBox" model="Model" />
-            </div>
-        </div>
+        </aside>
     </div>
 }
 </div>

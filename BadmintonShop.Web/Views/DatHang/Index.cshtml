@@ -147,13 +147,13 @@
             </fieldset>
         </form>
 
-        <aside class="dh-the" aria-labelledby="dh-don-hang">
+        <aside class="dh-the lg:sticky lg:top-28" aria-labelledby="dh-don-hang">
             <div class="flex items-center justify-between gap-3 border-b border-gray-200 pb-4">
                 <h2 id="dh-don-hang" class="dh-tieu-de mb-0">@Icon("gio", 24) Đơn hàng của bạn</h2>
                 <span class="flex h-7 min-w-[1.75rem] items-center justify-center rounded-full bg-black px-2 text-xs font-bold text-white" title="Số loại sản phẩm">@g.Dong.Count</span>
             </div>
 
-            <ul class="divide-y divide-gray-200">
+            <ul class="max-h-[50vh] divide-y divide-gray-200 overflow-y-auto pr-1">
                 @foreach (var d in g.Dong)
                 {
                     var tt = Model.ThongTinSP.GetValueOrDefault(d.MaSP);

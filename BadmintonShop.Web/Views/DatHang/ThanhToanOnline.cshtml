@@ -21,7 +21,7 @@
     <p class="text-xs uppercase tracking-wider text-gray-500 mb-1">Tổng thanh toán</p>
     <p class="text-3xl font-extrabold tracking-tight mb-8">@Model.Don.TongTien.Dong()</p>
     <form asp-action="ThanhToanOnline" asp-route-id="@Model.Don.MaHD" method="post" class="flex flex-col gap-3">
-        <button type="submit" class="btn-accent w-full">Xác nhận đã thanh toán</button>
+        <button type="submit" class="btn-dark w-full">Xác nhận đã thanh toán</button>
         <a asp-action="ThanhCong" asp-route-id="@Model.Don.MaHD" class="text-sm font-bold uppercase underline hover:text-primary">Thanh toán sau</a>
     </form>
 </div>
