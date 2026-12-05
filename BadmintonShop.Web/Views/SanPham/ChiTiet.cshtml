@@ -179,6 +179,7 @@
                             <div class="field">
                                 <label for="NoiDung" class="field-label">Nội dung nhận xét</label>
                                 <textarea id="NoiDung" name="NoiDung" class="input-box" rows="5" maxlength="1000" required
+                                          oninvalid="this.setCustomValidity('Vui lòng nhập nội dung nhận xét.')" oninput="this.setCustomValidity('')"
                                           placeholder="Chia sẻ trải nghiệm của bạn về sản phẩm...">@danhGiaCuaToi?.NoiDung</textarea>
                                 <span class="field-help">Tối đa 1000 ký tự.</span>
                             </div>
