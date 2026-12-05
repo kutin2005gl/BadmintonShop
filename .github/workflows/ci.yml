@@ -38,10 +38,25 @@ jobs:
       - name: Vulnerable packages (fail on High/Critical)
         shell: pwsh
         run: |
-          $out = dotnet list BadmintonShop.sln package --vulnerable --include-transitive 2>&1 | Out-String
-          Write-Host $out
-          # Mỗi gói có lỗ hổng được in trên một dòng kèm mức độ: "> Package  Version  Severity  URL"
-          $bad = $out -split "`r?`n" | Where-Object { $_ -match '^\s*>\s+\S+.*\s(High|Critical)\s' }
+          $json = dotnet list BadmintonShop.sln package --vulnerable --include-transitive --format json
+          $scanExitCode = $LASTEXITCODE
+          if ($scanExitCode -ne 0) {
+            Write-Host "::error::Quét lỗ hổng NuGet thất bại (mã thoát $scanExitCode)."
+            exit $scanExitCode
+          }
+
+          $report = ($json -join "`n") | ConvertFrom-Json -ErrorAction Stop
+          $bad = foreach ($project in $report.projects) {
+            foreach ($framework in $project.frameworks) {
+              foreach ($package in @($framework.topLevelPackages; $framework.transitivePackages)) {
+                foreach ($vulnerability in $package.vulnerabilities) {
+                  if ($vulnerability.severity -in @('High', 'Critical')) {
+                    "$($project.path) [$($framework.framework)] $($package.id) $($package.resolvedVersion) $($vulnerability.severity) $($vulnerability.advisoryurl)"
+                  }
+                }
+              }
+            }
+          }
           if ($bad) {
             Write-Host "::error::Phát hiện gói có lỗ hổng High/Critical:"
             $bad | ForEach-Object { Write-Host $_ }
