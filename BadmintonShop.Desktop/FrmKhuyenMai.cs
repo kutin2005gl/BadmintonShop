@@ -188,16 +188,20 @@ public class FrmKhuyenMai : Form, IUnsavedWork, ITrangCoTieuDe
         hangSinh.Controls.Add(btnSinh);
         the.SizeChanged += (_, _) => nhanChiTiet.MaximumSize = new Size(Math.Max(120, the.ClientSize.Width - the.Padding.Horizontal), 0);
 
-        btnXoa = ShopTheme.Nut(new Button { Text = "Xóa", Dock = DockStyle.Left }, ShopTheme.KieuNut.Nguy, "\uE74D");
+        btnXoa = ShopTheme.Nut(new Button { Text = "Xóa" }, ShopTheme.KieuNut.Nguy, "\uE74D");
         btnXoa.Click += (_, _) => Chay(Xoa);
         btnBatTat = ShopTheme.Nut(new Button { Text = "Tạm dừng", Margin = new Padding(0, 0, S(10), 0) }, ShopTheme.KieuNut.Phu);
         btnBatTat.Click += (_, _) => Chay(BatTat);
         var luu = ShopTheme.Nut(new Button { Text = "Lưu thay đổi", Margin = Padding.Empty }, ShopTheme.KieuNut.Chinh);
         luu.Click += (_, _) => Chay(Luu);
-        var phaiNut = new FlowLayoutPanel { Dock = DockStyle.Right, AutoSize = true, WrapContents = false, BackColor = ShopTheme.Surface };
-        phaiNut.Controls.Add(btnBatTat); phaiNut.Controls.Add(luu);
-        var chan = new Panel { Dock = DockStyle.Bottom, Height = ShopTheme.CaoNut + S(22), Padding = new Padding(0, S(10), 0, 0), BackColor = ShopTheme.Surface };
-        chan.Controls.Add(btnXoa); chan.Controls.Add(phaiNut);
+        // DSK-10: hàng nút tự xuống dòng khi panel phải hẹp (scale 150%) thay vì nhóm Lưu đè lên nút Xóa.
+        var chan = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = true,
+            FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(0, S(10), 0, 0), BackColor = ShopTheme.Surface };
+        foreach (var nut in new Control[] { luu, btnBatTat, btnXoa })
+        {
+            nut.Margin = new Padding(nut == luu ? 0 : S(10), 0, 0, S(6));
+            chan.Controls.Add(nut);
+        }
 
         // DSK-10: một bảng gốc xếp dọc các khối (hàng AutoSize, riêng hàng tab chiếm phần còn lại) thay cho nhiều control Dock=Top,
         // nên chiều cao các khối luôn được tính lại đúng ở mọi mức DPI và không đè lên nhau.
@@ -380,6 +384,8 @@ public class FrmKhuyenMai : Form, IUnsavedWork, ITrangCoTieuDe
         var nhom = CacNhom[Math.Max(0, tabs.SelectedIndex)];
         nhanChiTiet.Text = MoTaNhom[nhom];
         btnSinh.Visible = nhom == "VOUCHER";
+        // DSK-10: ẩn cả hàng chứa nút để hàng rỗng không chiếm 1px đè lên vùng tab
+        if (btnSinh.Parent != null) btnSinh.Parent.Visible = nhom == "VOUCHER";
     }
 
     private void CapNhatTieuDeTab()
