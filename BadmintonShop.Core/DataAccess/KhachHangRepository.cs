@@ -205,13 +205,13 @@ public class KhachHangRepository
         }
     }
 
-    // Danh sach khach hang cho man hinh quan ly (khong tra mat khau): loc theo ten/SDT/email,
-    // kem so don va tong tien da mua (khong tinh don huy)
+    // TV1: Lấy danh sách khách, đếm đơn chưa hủy và cộng tiền đơn hoàn thành.
     public DataTable LayDanhSach(string? tuKhoa = null)
     {
         const string sql = @"
             SELECT kh.MaKH, kh.HoTen, kh.SDT, kh.Email, kh.DiaChi, kh.NgayDangKy, kh.TrangThai,
-                   COUNT(hd.MaHD) AS SoDon, ISNULL(SUM(hd.TongTien), 0) AS TongMua
+                   COUNT(hd.MaHD) AS SoDon,
+                   ISNULL(SUM(CASE WHEN hd.TrangThai = N'Hoàn thành' THEN hd.TongTien END), 0) AS TongMua
             FROM KhachHang kh
             LEFT JOIN HoaDon hd ON hd.MaKH = kh.MaKH AND hd.TrangThai <> N'Đã hủy'
             WHERE @tk = N'' OR kh.HoTen LIKE N'%' + @tk + N'%'

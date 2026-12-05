@@ -162,7 +162,8 @@ internal static partial class Program
         Test("U53 SEC-01 thong bao khoa ghi dung so phut con lai (lam tron len, toi thieu 1)", () => VoiGio(new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc), () =>
         {
             var bg = ChinhSachKhoaDangNhap.BayGioUtc();
-            True(ChinhSachKhoaDangNhap.ThongBaoKhoa(null).Contains("15 phút"));
+            Eq("Bạn đã nhập sai 5 lần liên tiếp nên tài khoản bị tạm khóa. Vui lòng thử lại sau 15 phút.",
+                ChinhSachKhoaDangNhap.ThongBaoKhoa(null));
             True(ChinhSachKhoaDangNhap.ThongBaoKhoa(bg.AddMinutes(14).AddSeconds(30)).Contains("15 phút"));
             True(ChinhSachKhoaDangNhap.ThongBaoKhoa(bg.AddSeconds(5)).Contains("1 phút"));
             True(ChinhSachKhoaDangNhap.ThongBaoKhoa(bg.AddMinutes(7)).Contains("7 phút"));

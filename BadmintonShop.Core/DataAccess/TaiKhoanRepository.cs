@@ -81,11 +81,11 @@ public class TaiKhoanRepository
         return GhiMatKhau(maTK, matKhauMoiTho);
     }
 
-    // TV1: ghi mat khau da bam va dat lai bo dem khoa; khi tu doi, chi ghi neu hash cu chua thay doi
+    // TV1: Lưu mật khẩu; khi tự đổi chỉ cập nhật tài khoản hoạt động có mật khẩu cũ khớp.
     private static bool GhiMatKhau(int maTK, string matKhauMoiTho, string? hashCu = null)
     {
         const string sql = @"UPDATE TaiKhoan SET MatKhau = @mk, SoLanSaiLienTiep = 0, KhoaDen = NULL
-                             WHERE MaTK = @ma AND (@hashCu IS NULL OR MatKhau COLLATE Latin1_General_100_BIN2 = @hashCu)";
+                             WHERE MaTK = @ma AND (@hashCu IS NULL OR (TrangThai = 1 AND MatKhau COLLATE Latin1_General_100_BIN2 = @hashCu))";
         return DbHelper.ExecuteNonQuery(sql,
             new SqlParameter("@mk", SqlDbType.VarChar, 255) { Value = MatKhauHelper.BamMatKhau(matKhauMoiTho) },
             new SqlParameter("@ma", maTK),
@@ -138,7 +138,7 @@ public class TaiKhoanRepository
         return KetQuaDangNhap.ThanhCong;
     }
 
-    // TV1: doi mat khau cua chinh tai khoan dang dang nhap sau khi kiem tra mat khau cu
+    // TV1: Cho tài khoản nhân viên hoạt động tự đổi mật khẩu sau khi xác minh mật khẩu cũ.
     public bool DoiMatKhau(int maTK, string matKhauCu, string matKhauMoi)
     {
         if (!PhienDangNhap.DaDangNhap)
@@ -149,10 +149,17 @@ public class TaiKhoanRepository
         var tk = LayTheoMa(maTK);
         if (tk == null)
             throw new UnauthorizedAccessException("Tài khoản đang đăng nhập không còn tồn tại.");
+        const string loiBiKhoa = "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.";
+        if (!tk.TrangThai)
+            throw new UnauthorizedAccessException(loiBiKhoa);
         if (!MatKhauHelper.KiemTra(matKhauCu, tk.MatKhau))
             throw new ArgumentException("Mật khẩu hiện tại không đúng.");
 
-        return GhiMatKhau(maTK, matKhauMoi, tk.MatKhau);
+        if (GhiMatKhau(maTK, matKhauMoi, tk.MatKhau))
+            return true;
+        if (LayTheoMa(maTK)?.TrangThai == false)
+            throw new UnauthorizedAccessException(loiBiKhoa);
+        return false;
     }
 
     // TV1: chay cau SELECT tra ve toi da 1 tai khoan theo 1 tham so @gt

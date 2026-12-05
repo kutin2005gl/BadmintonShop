@@ -279,8 +279,9 @@ public class FrmThongKe : Form, ITrangCoTieuDe
     }
 
     // ---- số liệu chung ----
-    private static (string Ky, decimal Thu, decimal Chi)[] ThuChi(KetQuaBaoCao kq) => kq.Bang[BaoCaoService.BangThuChi].AsEnumerable()
-        .Select(r => (r.Field<string>("Kỳ")!, r.Field<decimal>("Thu"), r.Field<decimal>("Chi"))).ToArray();
+    // TV1: Đọc các kỳ thu–chi cho biểu đồ và bảng chi tiết, bỏ dòng tổng cuối.
+    private static (string Ky, decimal Thu, decimal Chi, decimal ChenhLech)[] ThuChi(KetQuaBaoCao kq) => kq.Bang[BaoCaoService.BangThuChi].AsEnumerable()
+        .SkipLast(1).Select(r => (r.Field<string>("Kỳ")!, r.Field<decimal>("Thu"), r.Field<decimal>("Chi"), r.Field<decimal>("Thu − Chi"))).ToArray();
     private static (string Ten, int So)[] TrangThai(KetQuaBaoCao kq) => kq.Bang["Trạng thái đơn"].AsEnumerable()
         .Select(r => (r.Field<string>("Trạng thái")!, r.Field<int>("Số đơn"))).ToArray();
     private static long DaBan(KetQuaBaoCao kq) => kq.Bang["Bán chạy"].AsEnumerable().Sum(r => r.Field<long>("Số lượng"));
@@ -293,16 +294,19 @@ public class FrmThongKe : Form, ITrangCoTieuDe
     private static string[] BangSanPham(KetQuaBaoCao kq) => kq.Bang.Keys.Where(k => k.StartsWith("Theo sản phẩm", StringComparison.Ordinal)).ToArray();
 
     // ---- 4 thẻ tổng hợp ----
+    // TV1: Hiển thị các thẻ tổng hợp từ dòng tổng thu–chi của báo cáo.
     private void GanTongHop(KetQuaBaoCao? kq)
     {
         string thu = "—", chi = "—", chenh = "—", tb = "—", gThu = "Chưa có báo cáo", gChi = gThu, gChenh = gThu, gTb = gThu;
         decimal lech = 0;
         if (kq != null)
         {
-            var tc = ThuChi(kq); decimal tongThu = tc.Sum(x => x.Thu), tongChi = tc.Sum(x => x.Chi); lech = tongThu - tongChi;
+            var tc = ThuChi(kq);
+            var tong = kq.Bang[BaoCaoService.BangThuChi].Rows[^1];
+            lech = tong.Field<decimal>("Thu − Chi");
             var tt = TrangThai(kq); int soDon = tt.Sum(x => x.So), xong = tt.Where(x => x.Ten == "Hoàn thành").Sum(x => x.So), huy = tt.Where(x => x.Ten == "Đã hủy").Sum(x => x.So);
             bool locKenh = kq.LoaiBan != "Tất cả";
-            thu = MauThongKe.Tien(tongThu); chi = MauThongKe.Tien(tongChi); chenh = MauThongKe.Tien(lech);
+            thu = MauThongKe.Tien(tong.Field<decimal>("Thu")); chi = MauThongKe.Tien(tong.Field<decimal>("Chi")); chenh = MauThongKe.Tien(lech);
             tb = xong == 0 ? "—" : MauThongKe.Tien(Math.Round(kq.TongDoanhThu / xong));
             gThu = locKenh ? $"Toàn cửa hàng · {kq.LoaiBan}: {MauThongKe.RutGon(kq.TongDoanhThu)}" : $"{soDon:N0} đơn · {DaBan(kq):N0} sản phẩm đã bán";
             var chiLon = tc.OrderByDescending(x => x.Chi).FirstOrDefault();
@@ -368,15 +372,18 @@ public class FrmThongKe : Form, ITrangCoTieuDe
     }
 
     // ---- tab Thu – chi ----
+    // TV1: Hiển thị thu, chi và chênh lệch theo kỳ cùng dòng tổng báo cáo.
     private void TabThuChi(KetQuaBaoCao kq)
     {
         var tc = ThuChi(kq); var donVi = TenKy(kq);
+        var tongThuChi = kq.Bang[BaoCaoService.BangThuChi].Rows[^1];
+        var chenhLech = tongThuChi.Field<decimal>("Thu − Chi");
         var bieuDo = new BieuDoKy($"Thu và chi theo {donVi}", "Toàn cửa hàng, đơn vị: đồng", tc.Select(x => x.Ky).ToArray(), true,
             ("Thu", MauThongKe.Thu, tc.Select(x => x.Thu).ToArray()), ("Chi", MauThongKe.Chi, tc.Select(x => x.Chi).ToArray()));
         var chiTiet = new BangVe(
             new CotVe("Kỳ", 0, 1f, false, (g, o, r) =>
             {
-                var lech = tc[r].Thu - tc[r].Chi;
+                var lech = tc[r].ChenhLech;
                 Ve.Chu(g, tc[r].Ky, ShopTheme.Face("Segoe UI", 10f), new Rectangle(o.X, o.Y + S(5), o.Width, S(20)), ShopTheme.Ink);
                 Ve.Chu(g, "Chênh " + MauThongKe.RutGon(lech), ShopTheme.Face("Segoe UI", 8.5f), new Rectangle(o.X, o.Y + S(25), o.Width, S(18)), lech < 0 ? ShopTheme.Danger : lech == 0 ? ShopTheme.Muted : MauThongKe.Tang);
             }),
@@ -384,9 +391,9 @@ public class FrmThongKe : Form, ITrangCoTieuDe
             BangVe.Chu("Chi", r => MauThongKe.Tien(tc[r].Chi), co: 1.15f, phai: true))
         {
             Ten = "Chi tiết theo kỳ", SoDong = tc.Length, CaoDong = 50,
-            Tong = ["Tổng", MauThongKe.Tien(tc.Sum(x => x.Thu)), MauThongKe.Tien(tc.Sum(x => x.Chi))],
-            GhiChuTong = "Chênh lệch: " + MauThongKe.Tien(tc.Sum(x => x.Thu - x.Chi)),
-            MauGhiChuTong = tc.Sum(x => x.Thu - x.Chi) < 0 ? ShopTheme.Danger : MauThongKe.Tang
+            Tong = [tongThuChi.Field<string>("Kỳ")!, MauThongKe.Tien(tongThuChi.Field<decimal>("Thu")), MauThongKe.Tien(tongThuChi.Field<decimal>("Chi"))],
+            GhiChuTong = "Chênh lệch: " + MauThongKe.Tien(chenhLech),
+            MauGhiChuTong = chenhLech < 0 ? ShopTheme.Danger : MauThongKe.Tang
         };
         Them((bieuDo, 1.75f, 370), (chiTiet, 1f, 0));
 

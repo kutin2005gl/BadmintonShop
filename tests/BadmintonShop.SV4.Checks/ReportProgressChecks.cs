@@ -65,6 +65,22 @@ internal static partial class Program
             foreach(var dt in new[]{nv,kh})
             { Eq(411m,dt.Rows[^1].Field<decimal>("2025"));Eq(100m,dt.Rows[^1].Field<decimal>("2026"));Eq(511m,dt.Rows[^1].Field<decimal>("Tổng")); }
         });
+        Test("R02C internal guest profiles are included in guest revenue", () =>
+        {
+            var source = ReportProgressFixture();
+            source.BanHang.Columns.Add("LaKhachVangLai", typeof(bool));
+            foreach (DataRow row in source.BanHang.Rows)
+                row["LaKhachVangLai"] = row.Field<int?>("MaKH") == 2;
+
+            var report = BaoCaoService.Tao(source.BanHang, tu, den, null);
+            var customers = report.Bang["Theo khách hàng"];
+            var guest = customers.AsEnumerable().Single(r => r.Field<string>("Tên") == "Khách vãng lai");
+            True(guest.IsNull("Mã"));
+            Eq(250m, guest.Field<decimal>("Tổng"));
+            True(!customers.AsEnumerable().Any(r => r.Field<int?>("Mã") == 2));
+            Eq(511m, customers.Rows[^1].Field<decimal>("Tổng"));
+            Eq(511m, report.TongDoanhThu);
+        });
         Test("R02B employee / customer grid columns match Excel for one, four, and six years", () =>
         {
             var layCotNam = typeof(FrmThongKe).GetMethod("LayCotNam", BindingFlags.Static | BindingFlags.NonPublic)!;
@@ -94,6 +110,28 @@ internal static partial class Program
             Eq(150m,b.Rows[1].Field<decimal>("Q4"));Eq(-50m,b.Rows[2].Field<decimal>("Tổng"));
             var online=BaoCaoService.Tao(source,tu,den,"Online");Eq(451m,online.TongDoanhThu);
             True(!online.Bang.Keys.Any(n=>n.StartsWith("Thu–chi ")));
+        });
+        Test("R03B period differences and annual total are exported to Excel and PDF", () =>
+        {
+            var start = new DateTime(2026, 1, 1);
+            var report = BaoCaoService.TaoTheoKy(ReportProgressFixture(), start, den, "Online", true);
+            var table = report.Bang[BaoCaoService.BangThuChi];
+            True(table.AsEnumerable().Select(r => r.Field<string>("Kỳ")).SequenceEqual(["Q1/2026", "Q2/2026", "Q3/2026", "Q4/2026", "Tổng"]));
+            True(table.AsEnumerable().Select(r => r.Field<decimal>("Thu − Chi")).SequenceEqual([70m, 0m, 30m, -150m, -50m]));
+            Eq(100m, table.Rows[^1].Field<decimal>("Thu"));
+            Eq(150m, table.Rows[^1].Field<decimal>("Chi"));
+
+            var file = Path.Combine(output, "period-report");
+            XuatTaiLieu.Excel(file + ".xlsx", report);
+            using var book = new XLWorkbook(file + ".xlsx");
+            var sheet = book.Worksheet(BaoCaoService.BangThuChi);
+            Eq(100m, sheet.Cell(3, 2).GetValue<decimal>());
+            Eq("Thu − Chi", sheet.Cell(6, 4).GetString());
+            Eq(-50m, sheet.Cell(11, 4).GetValue<decimal>());
+
+            XuatTaiLieu.BaoCaoPdf(file + ".pdf", report);
+            using var pdf = PdfReader.Open(file + ".pdf", PdfDocumentOpenMode.Import);
+            True(pdf.PageCount >= report.Bang.Count);
         });
         Test("R04 date intersection / reversed range / empty year",()=>
         {
