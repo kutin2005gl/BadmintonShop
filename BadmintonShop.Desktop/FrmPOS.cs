@@ -82,9 +82,9 @@ public class FrmPOS : Form, IUnsavedWork
             var g=e.Graphics;g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;var r=new Rectangle(0,S(6),khach.Width-1,khach.Height-S(10));
             using(var p=ShopTheme.BoGoc(r,S(10)))using(var b=new SolidBrush(t.SurfaceAlt))g.FillPath(b,p);
             TextRenderer.DrawText(g,"",ShopTheme.IconFace(13f),new Rectangle(S(14),r.Y,S(24),r.Height),t.Muted,TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding);
-            var f1=ShopTheme.Face("Segoe UI Semibold",10.5f);var f2=ShopTheme.Face("Segoe UI",9f);int y=r.Y+(r.Height-f1.Height-f2.Height)/2;
+            var f1=ShopTheme.Face("Segoe UI Semibold",10.5f);var f2=ShopTheme.Face("Segoe UI",9f);int y=r.Y+(r.Height-LuoiTrang.CaoChu(g, f1)-LuoiTrang.CaoChu(g, f2))/2;
             TextRenderer.DrawText(g,"Khách lẻ",f1,new Point(S(48),y),t.Ink,TextFormatFlags.NoPadding);
-            TextRenderer.DrawText(g,"Hóa đơn tại quầy không gắn hồ sơ khách",f2,new Rectangle(S(48),y+f1.Height,r.Width-S(56),f2.Height),t.Muted,TextFormatFlags.NoPadding|TextFormatFlags.EndEllipsis);
+            TextRenderer.DrawText(g,"Hóa đơn tại quầy không gắn hồ sơ khách",f2,new Rectangle(S(48),y+LuoiTrang.CaoChu(g, f1),r.Width-S(56),LuoiTrang.CaoChu(g, f2)),t.Muted,TextFormatFlags.NoPadding|TextFormatFlags.EndEllipsis);
         };
 
         gioLuoi=new DataGridView { Dock=DockStyle.Top,ReadOnly=true,AutoGenerateColumns=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,ColumnHeadersVisible=false,

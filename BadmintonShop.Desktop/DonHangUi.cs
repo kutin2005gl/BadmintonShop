@@ -128,10 +128,10 @@ internal sealed class TheSP : Panel
         var flags = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis;
         int x = o + s(14), w = Width - x - tw - s(10);
         var f1 = ShopTheme.Face("Segoe UI Semibold", 10.5f); var f2 = ShopTheme.Face("Segoe UI", 9.5f);
-        int y = (Height - f1.Height - f2.Height - s(2)) / 2;
-        TextRenderer.DrawText(g, Convert.ToString(row["TenSP"]), f1, new Rectangle(x, y, w, f1.Height), t.Ink, flags);
+        int y = (Height - LuoiTrang.CaoChu(g, f1) - LuoiTrang.CaoChu(g, f2) - s(2)) / 2;
+        TextRenderer.DrawText(g, Convert.ToString(row["TenSP"]), f1, new Rectangle(x, y, w, LuoiTrang.CaoChu(g, f1)), t.Ink, flags);
         var phu = $"Mã {ma} · SL {row["SoLuong"]} × {DinhDang.Tien(row["DonGia"])}" + (giam > 0 ? $" · −{giam:0.##}%" : "");
-        TextRenderer.DrawText(g, phu, f2, new Rectangle(x, y + f1.Height + s(2), w, f2.Height), t.Muted, flags);
+        TextRenderer.DrawText(g, phu, f2, new Rectangle(x, y + LuoiTrang.CaoChu(g, f1) + s(2), w, LuoiTrang.CaoChu(g, f2)), t.Muted, flags);
         TextRenderer.DrawText(g, tien, fT, new Rectangle(Width - tw, 0, tw, Height), t.Ink, TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
         if (CoVachDuoi) { using var p = new Pen(t.Line); g.DrawLine(p, x, Height - 1, Width, Height - 1); }
     }
@@ -193,10 +193,10 @@ internal sealed class KhoiKhach : Control
         VeChung.AnhDaiDien(g, new Rectangle(0, y, o, o), ten);
         var f1 = ShopTheme.Face("Segoe UI Semibold", 10.5f); var f2 = ShopTheme.Face("Segoe UI", 9.5f);
         int x = o + s(14), w = Width - x;
-        TextRenderer.DrawText(g, ten, f1, new Rectangle(x, y + s(1), w, f1.Height), t.Ink, flags);
-        TextRenderer.DrawText(g, lienHe, f2, new Rectangle(x, y + f1.Height + s(3), w, f2.Height), t.Muted, flags);
+        TextRenderer.DrawText(g, ten, f1, new Rectangle(x, y + s(1), w, LuoiTrang.CaoChu(g, f1)), t.Ink, flags);
+        TextRenderer.DrawText(g, lienHe, f2, new Rectangle(x, y + LuoiTrang.CaoChu(g, f1) + s(3), w, LuoiTrang.CaoChu(g, f2)), t.Muted, flags);
         y += o + s(12);
-        TextRenderer.DrawText(g, "", ShopTheme.IconFace(10.5f), new Rectangle(s(10), y, s(22), f2.Height + s(4)), t.Muted, flags | TextFormatFlags.VerticalCenter);
-        TextRenderer.DrawText(g, diaChi, ShopTheme.Face("Segoe UI", 10f), new Rectangle(s(38), y, Width - s(38), f2.Height + s(4)), t.Ink, flags | TextFormatFlags.VerticalCenter);
+        TextRenderer.DrawText(g, "", ShopTheme.IconFace(10.5f), new Rectangle(s(10), y, s(22), LuoiTrang.CaoChu(g, f2) + s(4)), t.Muted, flags | TextFormatFlags.VerticalCenter);
+        TextRenderer.DrawText(g, diaChi, ShopTheme.Face("Segoe UI", 10f), new Rectangle(s(38), y, Width - s(38), LuoiTrang.CaoChu(g, f2) + s(4)), t.Ink, flags | TextFormatFlags.VerticalCenter);
     }
 }

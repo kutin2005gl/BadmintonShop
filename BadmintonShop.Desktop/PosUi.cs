@@ -60,18 +60,18 @@ internal sealed class ThePOS : Control
         var flags = TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis;
         int y = anh.Bottom + s(10), w2 = Width - 2 * pad;
         var f1 = ShopTheme.Face("Segoe UI", 9f); var f2 = ShopTheme.Face("Segoe UI Semibold", 10.5f);
-        TextRenderer.DrawText(g, DanhMuc, f1, new Rectangle(pad, y, w2, f1.Height), t.Muted, flags | TextFormatFlags.SingleLine); y += f1.Height + s(2);
-        TextRenderer.DrawText(g, SanPham.TenSP, f2, new Rectangle(pad, y, w2, f2.Height * 2), t.Ink, flags | TextFormatFlags.WordBreak);
+        TextRenderer.DrawText(g, DanhMuc, f1, new Rectangle(pad, y, w2, LuoiTrang.CaoChu(g, f1)), t.Muted, flags | TextFormatFlags.SingleLine); y += LuoiTrang.CaoChu(g, f1) + s(2);
+        TextRenderer.DrawText(g, SanPham.TenSP, f2, new Rectangle(pad, y, w2, LuoiTrang.CaoChu(g, f2) * 2), t.Ink, flags | TextFormatFlags.WordBreak);
         // dòng giá + tồn ở đáy thẻ, nút "+" bên phải
         int o = s(36); var nut = new Rectangle(Width - pad - o, Height - pad - o, o, o);
         bool het = SanPham.SoLuongTon <= 0;
         using (var p = ShopTheme.BoGoc(nut, s(8))) using (var b = new SolidBrush(het ? t.SurfaceAlt : trongGio > 0 ? t.Accent : t.AccentSoft)) g.FillPath(b, p);
         TextRenderer.DrawText(g, "", ShopTheme.IconFace(11f), nut, het ? t.Muted : trongGio > 0 ? t.OnAccent : t.Accent, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
         var fg = ShopTheme.Face("Segoe UI", 12f, FontStyle.Bold); var ft = ShopTheme.Face("Segoe UI", 9f);
-        int yt = Height - pad - ft.Height, yg = yt - fg.Height;
-        TextRenderer.DrawText(g, DinhDang.Tien(SanPham.DonGiaBan), fg, new Rectangle(pad, yg, nut.X - pad - s(4), fg.Height), t.Accent, flags | TextFormatFlags.SingleLine);
+        int yt = Height - pad - LuoiTrang.CaoChu(g, ft), yg = yt - LuoiTrang.CaoChu(g, fg);
+        TextRenderer.DrawText(g, DinhDang.Tien(SanPham.DonGiaBan), fg, new Rectangle(pad, yg, nut.X - pad - s(4), LuoiTrang.CaoChu(g, fg)), t.Accent, flags | TextFormatFlags.SingleLine);
         TextRenderer.DrawText(g, het ? "Hết hàng" : trongGio > 0 ? $"Tồn: {SanPham.SoLuongTon} · trong giỏ {trongGio}" : $"Tồn: {SanPham.SoLuongTon}", ft,
-            new Rectangle(pad, yt, nut.X - pad - s(4), ft.Height), het ? t.Danger : t.Muted, flags | TextFormatFlags.SingleLine);
+            new Rectangle(pad, yt, nut.X - pad - s(4), LuoiTrang.CaoChu(g, ft)), het ? t.Danger : t.Muted, flags | TextFormatFlags.SingleLine);
         if (het) { using var b = new SolidBrush(Color.FromArgb(110, t.Surface)); using var p = ShopTheme.BoGoc(r, s(12)); g.FillPath(b, p); }
     }
 }
@@ -109,8 +109,8 @@ internal static class VeGioPOS
         int tx = x + o + s(12), tw = tru.X - tx - s(8);
         var f1 = ShopTheme.Face("Segoe UI Semibold", 10.5f); var f2 = ShopTheme.Face("Segoe UI", 9.5f);
         int y = cell.Y + s(12);
-        TextRenderer.DrawText(g, d.TenSP, f1, new Rectangle(tx, y, tw, f1.Height), t.Ink, flags); y += f1.Height + s(2);
-        TextRenderer.DrawText(g, DinhDang.Tien(d.DonGia), f2, new Rectangle(tx, y, tw, f2.Height), t.Muted, flags); y += f2.Height + s(4);
+        TextRenderer.DrawText(g, d.TenSP, f1, new Rectangle(tx, y, tw, LuoiTrang.CaoChu(g, f1)), t.Ink, flags); y += LuoiTrang.CaoChu(g, f1) + s(2);
+        TextRenderer.DrawText(g, DinhDang.Tien(d.DonGia), f2, new Rectangle(tx, y, tw, LuoiTrang.CaoChu(g, f2)), t.Muted, flags); y += LuoiTrang.CaoChu(g, f2) + s(4);
         if (d.GiamGia > 0)
         {
             var nhan = $"Giảm {d.GiamGia:0.##}%"; var fs = ShopTheme.Face("Segoe UI Semibold", 8.5f);
@@ -121,7 +121,7 @@ internal static class VeGioPOS
         }
         var tien = DinhDang.Tien(d.ThanhTien > 0 ? d.ThanhTien : d.SoLuong * d.DonGia);
         var ft = ShopTheme.Face("Segoe UI", 11f, FontStyle.Bold);
-        TextRenderer.DrawText(g, tien, ft, new Rectangle(cell.X, cong.Bottom + s(8), cell.Width - s(4), ft.Height), t.Ink, TextFormatFlags.Right | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
+        TextRenderer.DrawText(g, tien, ft, new Rectangle(cell.X, cong.Bottom + s(8), cell.Width - s(4), LuoiTrang.CaoChu(g, ft)), t.Ink, TextFormatFlags.Right | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
         using (var pen = new Pen(t.Line)) g.DrawLine(pen, cell.X, cell.Bottom - 1, cell.Right, cell.Bottom - 1);
     }
 }

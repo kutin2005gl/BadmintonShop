@@ -249,9 +249,9 @@ public class FrmNhanVien : Form, ITrangCoTieuDe
             int d = S(38); var avatar = new Rectangle(cb.X + S(16), cb.Y + (cb.Height - d) / 2, d, d);
             VeChung.AnhDaiDien(g, avatar, nv.HoTen);
             var f1 = ShopTheme.Face("Segoe UI Semibold", 10.5f); var f2 = ShopTheme.Face("Segoe UI", 9.5f);
-            int x = avatar.Right + S(12), w = cb.Right - x - S(6), y = cb.Y + (cb.Height - f1.Height - f2.Height) / 2;
-            TextRenderer.DrawText(g, nv.HoTen, f1, new Rectangle(x, y, w, f1.Height), t.Ink, LuoiTrang.Chu);
-            TextRenderer.DrawText(g, nv.ChucVu, f2, new Rectangle(x, y + f1.Height, w, f2.Height), t.Muted, LuoiTrang.Chu);
+            int x = avatar.Right + S(12), w = cb.Right - x - S(6), y = cb.Y + (cb.Height - LuoiTrang.CaoChu(g, f1) - LuoiTrang.CaoChu(g, f2)) / 2;
+            TextRenderer.DrawText(g, nv.HoTen, f1, new Rectangle(x, y, w, LuoiTrang.CaoChu(g, f1)), t.Ink, LuoiTrang.Chu);
+            TextRenderer.DrawText(g, nv.ChucVu, f2, new Rectangle(x, y + LuoiTrang.CaoChu(g, f1), w, LuoiTrang.CaoChu(g, f2)), t.Muted, LuoiTrang.Chu);
         }
         else if (tk == null)
             TextRenderer.DrawText(g, "—", f, o, t.Muted, LuoiTrang.Chu | TextFormatFlags.VerticalCenter);

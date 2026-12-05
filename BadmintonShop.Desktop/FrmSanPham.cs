@@ -208,9 +208,9 @@ public class FrmSanPham : Form, ITrangCoTieuDe
                 }
                 else VeChung.AnhGiuCho(g,o2,ma,S(8));
                 var f1=ShopTheme.Face("Segoe UI Semibold",10.5f);var f2=ShopTheme.Face("Segoe UI",9.5f);
-                int x=o2.Right+S(14),w2=cb.Right-x-S(8),y=cb.Y+(cb.Height-f1.Height-f2.Height-S(2))/2;
-                TextRenderer.DrawText(g,r.Field<string>("TenSP"),f1,new Rectangle(x,y,w2,f1.Height),t.Ink,flags);
-                TextRenderer.DrawText(g,$"Mã SP {ma} · {r["DonViTinh"]}",f2,new Rectangle(x,y+f1.Height+S(2),w2,f2.Height),t.Muted,flags);
+                int x=o2.Right+S(14),w2=cb.Right-x-S(8),y=cb.Y+(cb.Height-LuoiTrang.CaoChu(g, f1)-LuoiTrang.CaoChu(g, f2)-S(2))/2;
+                TextRenderer.DrawText(g,r.Field<string>("TenSP"),f1,new Rectangle(x,y,w2,LuoiTrang.CaoChu(g, f1)),t.Ink,flags);
+                TextRenderer.DrawText(g,$"Mã SP {ma} · {r["DonViTinh"]}",f2,new Rectangle(x,y+LuoiTrang.CaoChu(g, f1)+S(2),w2,LuoiTrang.CaoChu(g, f2)),t.Muted,flags);
                 break;
             }
             case "DonGiaBan":

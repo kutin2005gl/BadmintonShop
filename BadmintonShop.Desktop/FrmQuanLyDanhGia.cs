@@ -181,11 +181,11 @@ namespace BadmintonShop.Desktop
                 case "NoiDung":
                 {
                     var f1 = ShopTheme.Face("Segoe UI", 10.5f); var f2 = ShopTheme.Face("Segoe UI", 9.5f);
-                    int x = cb.X + S(8), w = cb.Width - S(14), y = cb.Y + (cb.Height - f1.Height - f2.Height - S(2)) / 2;
+                    int x = cb.X + S(8), w = cb.Width - S(14), y = cb.Y + (cb.Height - LuoiTrang.CaoChu(g, f1) - LuoiTrang.CaoChu(g, f2) - S(2)) / 2;
                     var noiDung = string.IsNullOrWhiteSpace(d.NoiDung) ? "(Không có nội dung)" : d.NoiDung.ReplaceLineEndings(" ");
-                    TextRenderer.DrawText(g, noiDung, f1, new Rectangle(x, y, w, f1.Height), t.Ink, LuoiTrang.Chu);
+                    TextRenderer.DrawText(g, noiDung, f1, new Rectangle(x, y, w, LuoiTrang.CaoChu(g, f1)), t.Ink, LuoiTrang.Chu);
                     TextRenderer.DrawText(g, $"{tenSP.GetValueOrDefault(d.MaSP, "Mã SP " + d.MaSP)} · {tenKH.GetValueOrDefault(d.MaKH, "Mã KH " + d.MaKH)}", f2,
-                        new Rectangle(x, y + f1.Height + S(2), w, f2.Height), t.Muted, LuoiTrang.Chu);
+                        new Rectangle(x, y + LuoiTrang.CaoChu(g, f1) + S(2), w, LuoiTrang.CaoChu(g, f2)), t.Muted, LuoiTrang.Chu);
                     break;
                 }
                 case "SoSao":

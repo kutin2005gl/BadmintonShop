@@ -136,9 +136,9 @@ public class FrmDanhMuc : Form, IUnsavedWork, ITrangCoTieuDe
                 LuoiTrang.BieuTuong(g,"\uE8FD",icon,t.Accent,12f);
                 var f1=ShopTheme.Face("Segoe UI Semibold",10.5f);var f2=ShopTheme.Face("Segoe UI",9.5f);
                 bool coMoTa=!string.IsNullOrWhiteSpace(d.MoTa);
-                int x=icon.Right+S(14),w=cb.Right-x-S(6),y=cb.Y+(cb.Height-f1.Height-(coMoTa?f2.Height:0))/2;
-                TextRenderer.DrawText(g,d.TenDanhMuc,f1,new Rectangle(x,y,w,f1.Height),t.Ink,LuoiTrang.Chu);
-                if(coMoTa)TextRenderer.DrawText(g,d.MoTa,f2,new Rectangle(x,y+f1.Height,w,f2.Height),t.Muted,LuoiTrang.Chu);
+                int x=icon.Right+S(14),w=cb.Right-x-S(6),y=cb.Y+(cb.Height-LuoiTrang.CaoChu(g, f1)-(coMoTa?LuoiTrang.CaoChu(g, f2):0))/2;
+                TextRenderer.DrawText(g,d.TenDanhMuc,f1,new Rectangle(x,y,w,LuoiTrang.CaoChu(g, f1)),t.Ink,LuoiTrang.Chu);
+                if(coMoTa)TextRenderer.DrawText(g,d.MoTa,f2,new Rectangle(x,y+LuoiTrang.CaoChu(g, f1),w,LuoiTrang.CaoChu(g, f2)),t.Muted,LuoiTrang.Chu);
                 break;
             }
             case "SoSP":

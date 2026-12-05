@@ -6,7 +6,12 @@ namespace BadmintonShop.Desktop;
 // hàng đầu mảnh, ô tự vẽ; và ô nhập bo góc của panel sửa.
 internal static class LuoiTrang
 {
-    public static readonly TextFormatFlags Chu = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
+    // NoClipping: chân chữ (g, y, p) không bị cắt nếu khung dòng hụt vài điểm ảnh
+    public static readonly TextFormatFlags Chu = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoClipping;
+
+    // TV1: chiều cao một dòng chữ đo bằng chính Graphics đang vẽ; Font.Height có thể tính theo DPI khác DPI vẽ nên khung hụt, cắt chân chữ
+    public static int CaoChu(IDeviceContext g, Font f)
+        => Math.Max(f.Height, TextRenderer.MeasureText(g, "ÁẦgyp", f, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine).Height);
 
     public static DataGridView Tao()
     {
