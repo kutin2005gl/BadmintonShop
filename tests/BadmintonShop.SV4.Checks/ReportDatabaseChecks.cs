@@ -52,7 +52,7 @@ internal static partial class Program
             foreach(var name in new[]{"Theo nhân viên","Theo khách hàng"})Eq(511m,k.Bang[name].Rows[^1].Field<decimal>("Tổng"));
             Eq(-89m,k.Bang["Thu–chi 2025"].Rows[2].Field<decimal>("Tổng"));
             Eq(-50m,k.Bang["Thu–chi 2026"].Rows[2].Field<decimal>("Tổng"));
-            Eq(120m,k.Bang["Theo nhân viên"].AsEnumerable().Single(r=>r.Field<string>("Tên")=="Chưa gán nhân viên").Field<decimal>("Tổng"));
+            Eq(120m,k.Bang["Theo nhân viên"].AsEnumerable().Single(r=>r.Field<string>("Tên")=="Mua online").Field<decimal>("Tổng"));
             var customers = k.Bang["Theo khách hàng"];
             Eq(250m,customers.AsEnumerable().Single(r=>r.Field<string>("Tên")=="Khách vãng lai").Field<decimal>("Tổng"));
             True(!customers.AsEnumerable().Any(r => r.Field<int?>("Mã") == kh2));

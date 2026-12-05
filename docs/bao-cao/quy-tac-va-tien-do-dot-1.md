@@ -13,7 +13,7 @@ Nguồn công việc: [Checklist TV1–TV4](checklist-tien-do-4-thanh-vien.md). 
 | Loại bán | Doanh thu lọc Online/Tại quầy như trước; thu–chi chỉ xuất hiện khi chọn Tất cả loại bán | Phiếu nhập không có nguồn phân bổ chi theo kênh |
 | Phân bổ giảm hóa đơn | Chia số tiền sau giảm theo trọng số ThanhTien từng sản phẩm; lấy đồng nguyên, chia phần dư lớn nhất, hòa chọn MaSP tăng dần | Tái sử dụng PhanBo; tổng tiền dòng luôn bằng hóa đơn |
 | Danh mục | Cộng từ tiền sản phẩm đã phân bổ; không phân bổ lại độc lập theo danh mục | Tránh hai cách chia phần dư lệch nhau một đồng |
-| Khách/nhân viên rỗng | Giữ nhóm Khách vãng lai / Chưa gán nhân viên | Không loại giao dịch khỏi tổng |
+| Khách/nhân viên rỗng | Giữ nhóm Khách vãng lai / Mua online | Không loại giao dịch khỏi tổng |
 | Bảng quý | Một bảng mỗi năm trong A–B; chỉ tính giao dịch trong khoảng lọc, quý không phát sinh bằng 0. Nút Xem cả năm đặt A–B về 01/01–31/12 | Không mở rộng ngoài khoảng lọc ngầm định |
 | Danh sách sản phẩm | Sản phẩm xuất hiện trong tập hóa đơn đã lọc; giữ dòng 0 nếu chỉ có đơn hủy/chưa hoàn thành | Chưa thêm toàn bộ sản phẩm chưa từng có giao dịch |
 | Tổng bảng | Hàng Tất cả là tổng; biểu đồ bỏ hàng này nhưng giữ nhóm khách/nhân viên có mã rỗng | Không cộng tổng lần hai |

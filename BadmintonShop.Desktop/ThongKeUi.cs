@@ -33,6 +33,9 @@ internal static class MauThongKe
             : a >= 1000 ? (a / 1000).ToString("0.#", vi) + "k" : a.ToString("0", vi));
     }
 
+    // TV1: số rút gọn có khoảng trắng trước đơn vị: 151,8 tr
+    public static string RutGonCach(decimal v) => RutGon(v).Replace("tr", " tr", StringComparison.Ordinal);
+
     // Phông lớn nhất trong dãy cỡ mà chữ vẫn vừa bề rộng
     public static Font Vua(Graphics g, string chu, int rong, params float[] co)
     {
@@ -262,6 +265,10 @@ internal sealed class BieuDoKy : KhoiVe
     private bool duong;
     public bool Duong { get => duong; set { duong = value; Invalidate(); } }
     public ChonDoan? KieuVe { get; }
+    // TV1: có vẽ số rút gọn trên đầu cột hay không (tắt khi nhiều cột sát nhau, số xem bằng cách rê chuột)
+    public bool HienNhanCot { get; set; } = true;
+    private Control? boChon;
+    private Control? GocPhai => KieuVe ?? boChon;
 
     public BieuDoKy(string ten, string phu, string[] ky, bool chonKieu, params (string Ten, Color Mau, decimal[] So)[] chuoi)
     {
@@ -271,6 +278,12 @@ internal sealed class BieuDoKy : KhoiVe
         KieuVe = new ChonDoan("Cột", "Đường") { BackColor = ShopTheme.Surface };
         KieuVe.DaChon += (_, _) => Duong = KieuVe.Chon == 1;
         Controls.Add(KieuVe); DatGocPhai(KieuVe, S(14));
+    }
+
+    // TV1: đặt một bộ chọn phụ (ví dụ chọn năm) ở góc phải trên của biểu đồ; chú giải dời sang trái bộ chọn
+    public void GanBoChon(Control c)
+    {
+        boChon = c; Controls.Add(c); DatGocPhai(c, S(14)); Invalidate();
     }
 
     protected override void OnMouseMove(MouseEventArgs e)
@@ -290,7 +303,7 @@ internal sealed class BieuDoKy : KhoiVe
         TieuDe(g, ten, phu, S(300));
         var fNho = ShopTheme.Face("Segoe UI", 9f); var fSo = ShopTheme.Face("Segoe UI Semibold", 9f);
         // chú giải bên trái bộ chọn kiểu
-        int xCg = KieuVe == null ? Width - S(20) : KieuVe.Left - S(14);
+        int xCg = GocPhai == null ? Width - S(20) : GocPhai.Left - S(14);
         for (int i = chuoi.Length - 1; i >= 0; i--)
         {
             int w = Ve.Rong(g, chuoi[i].Ten, fNho) + 2; xCg -= w;
@@ -300,7 +313,9 @@ internal sealed class BieuDoKy : KhoiVe
         tam.Clear();
         if (ky.Length == 0) { Ve.Chu(g, "Chưa có dữ liệu trong kỳ", ShopTheme.Face("Segoe UI", 10), new Rectangle(0, S(70), Width, Height - S(70)), t.Muted, TextFormatFlags.HorizontalCenter); return; }
 
-        float trai = S(62), phai = Width - S(20), tren = S(94), duoi = Height - S(40);
+        // nhãn trục dài (tên người) cho xuống hai dòng nên chừa thêm chỗ phía dưới
+        bool haiDong = ky.Any(k => Ve.Rong(g, k, fNho) > S(80));
+        float trai = S(62), phai = Width - S(20), tren = S(94), duoi = Height - S(haiDong ? 54 : 40);
         decimal max = Math.Max(0, chuoi.Max(c => c.So.Length == 0 ? 0 : c.So.Max()));
         double tho = (double)Math.Max(max, 4) / 4, bac = Math.Pow(10, Math.Floor(Math.Log10(tho))), he = tho / bac;
         decimal buoc = (decimal)(bac * (he <= 1 ? 1 : he <= 2 ? 2 : he <= 2.5 ? 2.5 : he <= 5 ? 5 : 10));
@@ -338,13 +353,21 @@ internal sealed class BieuDoKy : KhoiVe
                 {
                     float x = tam[i] - rongNhom / 2 + s * (rongCot + khe), cao = Math.Max(S(2), Cao(chuoi[s].So[i]));
                     Ve.Hop(g, new RectangleF(x, duoi - cao, rongCot, cao), Math.Min(S(5), rongCot / 3), chuoi[s].Mau);
+                    if (!HienNhanCot) continue;
                     var nhan = MauThongKe.RutGon(chuoi[s].So[i]);
                     int wn = Ve.Rong(g, nhan, fSo) + 2;
                     if (wn <= rongCot + khe + S(6) && (chuoi[s].So[i] != 0 || ky.Length <= 6)) Ve.Chu(g, nhan, fSo, new Rectangle((int)(x + rongCot / 2 - wn / 2f), (int)(duoi - cao) - S(20), wn, S(18)), chuoi[s].Mau, TextFormatFlags.HorizontalCenter);
                 }
         }
         for (int i = 0; i < ky.Length; i += cachNhan)
-            Ve.Chu(g, ky[i], fNho, new Rectangle((int)tam[i] - S(40), (int)duoi + S(8), S(80), S(20)), t.Muted, TextFormatFlags.HorizontalCenter);
+            if (Ve.Rong(g, ky[i], fNho) <= S(80))
+                Ve.Chu(g, ky[i], fNho, new Rectangle((int)tam[i] - S(40), (int)duoi + S(8), S(80), S(20)), t.Muted, TextFormatFlags.HorizontalCenter);
+            else
+            {
+                int wNhan = (int)Math.Clamp(buocX - S(6), S(60), S(120));
+                TextRenderer.DrawText(g, ky[i], fNho, new Rectangle((int)tam[i] - wNhan / 2, (int)duoi + S(8), wNhan, S(34)), t.Muted,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+            }
 
         if (dangChi < 0 || dangChi >= ky.Length) return;
         var dong = chuoi.Select(c => $"{c.Ten}   {MauThongKe.Tien(c.So[dangChi])}").ToArray();

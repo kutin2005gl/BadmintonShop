@@ -172,6 +172,71 @@ internal static partial class Program
             }
             Eq(0,FrmThongKe.QuyCuaDong(bang.Clone(),null).Rows.Count);
         });
+        Test("U11d tab Sản phẩm: mở ra biểu đồ quý hiện Top 1, bấm dòng khác trong Top 10 đổi biểu đồ ở 100% và 150% / không còn ô chọn sản phẩm và bảng quý đầy đủ",()=>
+        {
+            var k=BaoCaoService.TaoTheoKy(ReportProgressFixture(),new DateTime(2025,1,1),new DateTime(2026,12,31),null,true);
+            var nb=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+            var banChay=k.Bang["Bán chạy"].AsEnumerable().ToArray();
+            var quy2026=k.Bang["Theo sản phẩm 2026"];
+            decimal[] Quy(DataRow sp)=>Enumerable.Range(1,4).Select(q=>quy2026.AsEnumerable().Single(r=>r.Field<int?>("Mã SP")==sp.Field<int>("Mã SP")).Field<decimal>($"Q{q}")).ToArray();
+            True(banChay.Length>=2 && !Quy(banChay[0]).SequenceEqual(Quy(banChay[1])));
+            foreach(float factor in new[]{1f,1.5f})
+            using(var f=new FrmThongKe())
+            {
+                _=f.Handle;f.PerformLayout();typeof(FrmThongKe).GetField("khoaAnhSP",nb)!.SetValue(f,new Dictionary<int,string?>());   // không truy vấn DB lấy ảnh
+                typeof(FrmThongKe).GetMethod("HienThi",nb)!.Invoke(f,[k]);
+                ((ThanhTab)typeof(FrmThongKe).GetField("tabs",nb)!.GetValue(f)!).Chon=2;
+                if(factor!=1f)f.Scale(new SizeF(factor,factor));   // không DoEvents: nạp DB nền sẽ xóa dữ liệu giả lập
+                True(!Controls(f).OfType<BangVe>().Any(b=>b.Ten!=null && b.Ten.StartsWith("Doanh thu theo quý",StringComparison.Ordinal)));
+                True(!Controls(f).OfType<ChonMuc>().Any(c=>c.AccessibleName!=null && c.AccessibleName.Contains("sản phẩm",StringComparison.OrdinalIgnoreCase)));
+                True(!Controls(f).OfType<Button>().Any(b=>b.Text.StartsWith("Xem tất cả",StringComparison.Ordinal)));
+                var top=Controls(f).OfType<BangVe>().Single(b=>b.AccessibleName=="Top 10 sản phẩm bán chạy");
+                var chart=Controls(f).OfType<BieuDoQuySanPham>().Single();
+                True(top.Width>0 && top.Height>0 && chart.Width>0 && chart.Height>0);
+                Eq(0,top.Chon);True(chart.DuLieu.SequenceEqual(Quy(banChay[0])));   // mở ra: biểu đồ là Top 1
+                top.BamDong!(1);   // bấm dòng thứ hai: biểu đồ chuyển sang sản phẩm đó
+                Eq(1,top.Chon);True(chart.DuLieu.SequenceEqual(Quy(banChay[1])));True(!chart.DuLieu.SequenceEqual(Quy(banChay[0])));
+                foreach(var c in Controls(f).Where(c=>c is KhoiVe or BieuDoQuySanPham))
+                { using var bmp=new Bitmap(Math.Max(1,c.Width),Math.Max(1,c.Height));c.DrawToBitmap(bmp,new Rectangle(Point.Empty,bmp.Size)); }
+            }
+        });
+        Test("U11e bộ chia kỳ Ngày/Tháng/Quý/Năm nằm trên thanh lọc, chỉ hiện ở tab Theo thời gian, đổi là biểu đồ đổi / thanh lọc không chồng nhau / tab Thu–chi chỉ còn biểu đồ và bảng",()=>
+        {
+            var k=BaoCaoService.TaoTheoKy(ReportProgressFixture(),new DateTime(2025,1,1),new DateTime(2026,12,31),null,true);
+            var nb=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+            foreach(float factor in new[]{1f,1.5f})
+            using(var f=new FrmThongKe())
+            {
+                _=f.Handle;f.PerformLayout();typeof(FrmThongKe).GetField("khoaAnhSP",nb)!.SetValue(f,new Dictionary<int,string?>());
+                typeof(FrmThongKe).GetMethod("HienThi",nb)!.Invoke(f,[k]);
+                var tabs=(ThanhTab)typeof(FrmThongKe).GetField("tabs",nb)!.GetValue(f)!;
+                var chonKy=(ChonDoan)typeof(FrmThongKe).GetField("chonKy",nb)!.GetValue(f)!;
+                var theLoc=(Control)typeof(FrmThongKe).GetField("theLoc",nb)!.GetValue(f)!;
+                if(factor!=1f)f.Scale(new SizeF(factor,factor));
+                f.Width=factor==1f?820:1200;f.PerformLayout();
+                bool Hien()=>(bool)typeof(FrmThongKe).GetField("chonKyHien",nb)!.GetValue(f)!;   // form chưa Show nên Visible của control con luôn false
+                tabs.Chon=0;True(!Hien());
+                Eq(2,Controls(f).OfType<KhoiVe>().Count(c=>c is BieuDoKy or BangVe));   // chỉ biểu đồ thu–chi và bảng chi tiết
+                tabs.Chon=1;True(Hien() && chonKy.Parent==theLoc);
+                True(Controls(f).OfType<KhoiVe>().All(c=>c is not BieuDoKy kv || kv.AccessibleName!.StartsWith("Doanh thu theo",StringComparison.Ordinal)));
+                var oKhoang=typeof(FrmThongKe).GetField("oKhoang",nb)!.GetValue(f);   // ô khoảng tháng chỉ xếp khi chọn Tùy chọn
+                var xep=theLoc.Controls.Cast<Control>().Where(c=>c!=oKhoang && (c!=chonKy || Hien())).ToArray();
+                for(int a=0;a<xep.Length;a++)
+                {
+                    True(xep[a].Right<=theLoc.Width && xep[a].Left>=0);
+                    for(int b=a+1;b<xep.Length;b++)True(!xep[a].Bounds.IntersectsWith(xep[b].Bounds));
+                }
+                chonKy.Chon=1;True(Controls(f).OfType<BieuDoKy>().Single().AccessibleName!.StartsWith("Doanh thu theo tháng",StringComparison.Ordinal));
+                chonKy.Chon=3;True(Controls(f).OfType<BieuDoKy>().Single().AccessibleName!.StartsWith("Doanh thu theo năm",StringComparison.Ordinal));
+                tabs.Chon=3;True(!Hien());
+                foreach(int tab in new[]{4,5})
+                {
+                    tabs.Chon=tab;
+                    foreach(var c in Controls(f).Where(c=>c is KhoiVe))
+                    { using var bmp=new Bitmap(Math.Max(1,c.Width),Math.Max(1,c.Height));c.DrawToBitmap(bmp,new Rectangle(Point.Empty,bmp.Size)); }
+                }
+            }
+        });
         Test("U11c DSK-08 chọn tab chi tiết KM theo dữ liệu / DSK-05 file Excel hỏng báo tiếng Việt",()=>
         {
             Eq(0,FrmKhuyenMai.ChonTabCoDuLieu([3,0,0]));Eq(1,FrmKhuyenMai.ChonTabCoDuLieu([0,2,0]));Eq(2,FrmKhuyenMai.ChonTabCoDuLieu([0,0,8]));
