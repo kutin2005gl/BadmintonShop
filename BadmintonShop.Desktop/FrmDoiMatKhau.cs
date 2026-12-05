@@ -50,9 +50,17 @@ public partial class FrmDoiMatKhau : Form
         if (moi != txtXacNhan.Text) { BaoLoi("Nhập lại mật khẩu mới không khớp.", txtXacNhan); return; }
         if (moi == cu) { BaoLoi("Mật khẩu mới phải khác mật khẩu hiện tại.", txtMatKhauMoi); return; }
 
-        if (!_taiKhoanRepo.DoiMatKhau(PhienDangNhap.MaTK, cu, moi))
+        try
         {
-            BaoLoi("Mật khẩu hiện tại không đúng.", txtMatKhauCu);
+            if (!_taiKhoanRepo.DoiMatKhau(PhienDangNhap.MaTK, cu, moi))
+            {
+                BaoLoi("Không thể lưu mật khẩu mới vì tài khoản đã thay đổi. Vui lòng thử lại.", txtMatKhauCu);
+                return;
+            }
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or ArgumentException)
+        {
+            BaoLoi(ex.Message, txtMatKhauCu);
             return;
         }
         MessageBox.Show("Đổi mật khẩu thành công.", "Đổi mật khẩu", MessageBoxButtons.OK, MessageBoxIcon.Information);

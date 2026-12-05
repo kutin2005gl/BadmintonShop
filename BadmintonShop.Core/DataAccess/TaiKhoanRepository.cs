@@ -74,13 +74,22 @@ public class TaiKhoanRepository
                                         new SqlParameter("@tt", hoatDong), new SqlParameter("@ma", maTK)) > 0;
     }
 
-    // TV1: dat mat khau moi (reset / doi mat khau), bam lai bang BCrypt; dat lai bo dem khoa dang nhap; SEC-04 can quyen NhanVienTaiKhoan
+    // TV1: dat lai mat khau tai khoan voi quyen NhanVienTaiKhoan
     public bool DatMatKhau(int maTK, string matKhauMoiTho)
     {
         KiemTraQuyen.YeuCau(ChucNang.NhanVienTaiKhoan);
-        return DbHelper.ExecuteNonQuery("UPDATE TaiKhoan SET MatKhau = @mk, SoLanSaiLienTiep = 0, KhoaDen = NULL WHERE MaTK = @ma",
-                                        new SqlParameter("@mk", MatKhauHelper.BamMatKhau(matKhauMoiTho)),
-                                        new SqlParameter("@ma", maTK)) > 0;
+        return GhiMatKhau(maTK, matKhauMoiTho);
+    }
+
+    // TV1: ghi mat khau da bam va dat lai bo dem khoa; khi tu doi, chi ghi neu hash cu chua thay doi
+    private static bool GhiMatKhau(int maTK, string matKhauMoiTho, string? hashCu = null)
+    {
+        const string sql = @"UPDATE TaiKhoan SET MatKhau = @mk, SoLanSaiLienTiep = 0, KhoaDen = NULL
+                             WHERE MaTK = @ma AND (@hashCu IS NULL OR MatKhau COLLATE Latin1_General_100_BIN2 = @hashCu)";
+        return DbHelper.ExecuteNonQuery(sql,
+            new SqlParameter("@mk", SqlDbType.VarChar, 255) { Value = MatKhauHelper.BamMatKhau(matKhauMoiTho) },
+            new SqlParameter("@ma", maTK),
+            new SqlParameter("@hashCu", SqlDbType.VarChar, 255) { Value = (object?)hashCu ?? DBNull.Value }) > 0;
     }
 
     // Chuoi bam gia de ten dang nhap khong ton tai cung ton thoi gian BCrypt nhu ten co that
@@ -129,12 +138,21 @@ public class TaiKhoanRepository
         return KetQuaDangNhap.ThanhCong;
     }
 
-    // TV1: doi mat khau cua chinh minh - phai nhap dung mat khau cu moi cho dat mat khau moi
+    // TV1: doi mat khau cua chinh tai khoan dang dang nhap sau khi kiem tra mat khau cu
     public bool DoiMatKhau(int maTK, string matKhauCu, string matKhauMoi)
     {
+        if (!PhienDangNhap.DaDangNhap)
+            throw new UnauthorizedAccessException("Bạn cần đăng nhập để đổi mật khẩu.");
+        if (maTK != PhienDangNhap.MaTK)
+            throw new UnauthorizedAccessException("Bạn chỉ có quyền tự đổi mật khẩu của chính mình.");
+
         var tk = LayTheoMa(maTK);
-        if (tk == null || !MatKhauHelper.KiemTra(matKhauCu, tk.MatKhau)) return false;
-        return DatMatKhau(maTK, matKhauMoi);
+        if (tk == null)
+            throw new UnauthorizedAccessException("Tài khoản đang đăng nhập không còn tồn tại.");
+        if (!MatKhauHelper.KiemTra(matKhauCu, tk.MatKhau))
+            throw new ArgumentException("Mật khẩu hiện tại không đúng.");
+
+        return GhiMatKhau(maTK, matKhauMoi, tk.MatKhau);
     }
 
     // TV1: chay cau SELECT tra ve toi da 1 tai khoan theo 1 tham so @gt

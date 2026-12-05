@@ -116,6 +116,18 @@ internal static partial class Program
             True(form.Contains("_repository.CapNhatTrangThai(d.MaDG, trangThaiMoi, d.NgayDanhGia)") && form.Contains("DanhGiaRepository.ThongBaoXungDot"));
             True(form.IndexOf("TaiDanhSach();", form.IndexOf("ThongBaoXungDot", StringComparison.Ordinal), StringComparison.Ordinal) > 0);   // tai lai luoi sau khi bao xung dot
         });
+
+        Test("U74 SEC-04 tu choi tu doi khi thieu phien hoac khac tai khoan; Nhan vien khong duoc dat lai mat khau", () =>
+        {
+            var repo = new TaiKhoanRepository();
+            VoiVaiTroP8(VaiTro.NhanVien, () =>
+            {
+                BiTuChoiQuyen(() => repo.DoiMatKhau(PhienDangNhap.MaTK + 1, "P8@pass123", "P8@pass456"));
+                BiTuChoiQuyen(() => repo.DatMatKhau(PhienDangNhap.MaTK, "P8@pass456"));
+                PhienDangNhap.DangXuat();
+                BiTuChoiQuyen(() => repo.DoiMatKhau(PhienDangNhap.MaTK, "P8@pass123", "P8@pass456"));
+            });
+        });
     }
 
     // TV1: integration (CSDL test rieng): chot quyen tren du lieu that (tu choi thi du lieu khong doi, du quyen thi chay) + duyet danh gia voi phien ban cu
@@ -273,6 +285,46 @@ internal static partial class Program
                 int kh3 = KhachMoi("DG p8 3"); var (ma3, ngay3) = Seed(kh3, "nv khong duoc duyet");
                 BiTuChoiQuyen(() => repo.CapNhatTrangThai(ma3, "Đã duyệt", ngay3));
                 Eq("Chờ duyệt", TrangThai(ma3));
+            });
+        });
+
+        Test("S75 SEC-04 Nhan vien, Quan ly va Kho tu doi mat khau va dang nhap lai; khong duoc doi ho tai khoan khac", () =>
+        {
+            const string matKhauCu = "P8@pass123", matKhauMoi = "P8@pass456";
+            var repo = new TaiKhoanRepository();
+            VoiAdminTest(() =>
+            {
+                int maKhac = TaiKhoanMoi(NhanVienMoi("P8 tai khoan khac"), VaiTro.NhanVien);
+                var hashKhac = repo.LayTheoMa(maKhac)!.MatKhau;
+                var taiKhoan = new[] { VaiTro.NhanVien, VaiTro.QuanLy, VaiTro.Kho }
+                    .Select(vaiTro => repo.LayTheoMa(TaiKhoanMoi(NhanVienMoi("P8 " + vaiTro), vaiTro))!)
+                    .ToArray();
+
+                foreach (var tk in taiKhoan)
+                {
+                    Eq(KetQuaDangNhap.ThanhCong, repo.DangNhap(tk.TenDangNhap, matKhauCu));
+                    Eq(tk.MaTK, PhienDangNhap.MaTK);
+                    Eq(tk.VaiTro, PhienDangNhap.VaiTro);
+                    BiTuChoiQuyen(() => repo.DoiMatKhau(maKhac, matKhauCu, matKhauMoi));
+                    if (tk.VaiTro == VaiTro.NhanVien)
+                        BiTuChoiQuyen(() => repo.DatMatKhau(maKhac, matKhauMoi));
+
+                    try
+                    {
+                        repo.DoiMatKhau(tk.MaTK, "P8@sai123", matKhauMoi);
+                        throw new InvalidOperationException("Expected ArgumentException for incorrect current password");
+                    }
+                    catch (ArgumentException ex) { Eq("Mật khẩu hiện tại không đúng.", ex.Message); }
+                    Eq(tk.MatKhau, repo.LayTheoMa(tk.MaTK)!.MatKhau);
+
+                    True(repo.DoiMatKhau(tk.MaTK, matKhauCu, matKhauMoi));
+                    PhienDangNhap.DangXuat();
+                    Eq(KetQuaDangNhap.SaiThongTin, repo.DangNhap(tk.TenDangNhap, matKhauCu));
+                    Eq(KetQuaDangNhap.ThanhCong, repo.DangNhap(tk.TenDangNhap, matKhauMoi));
+                    Eq(tk.MaTK, PhienDangNhap.MaTK);
+                }
+
+                Eq(hashKhac, repo.LayTheoMa(maKhac)!.MatKhau);
             });
         });
     }
