@@ -236,7 +236,7 @@ internal static class VeGioPOS
         {
             var nhan = $"Giảm {d.GiamGia:0.##}%";
             var br = v.Giam;
-            br.Width = Math.Min(br.Width, TextRenderer.MeasureText(g, nhan, GiamFont, Size.Empty, Chu).Width + s(20));
+            br.Width = Math.Min(br.Width, TextRenderer.MeasureText(g, nhan, GiamFont, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine).Width + s(20)); // đo không kèm EndEllipsis (đo với Size.Empty + EndEllipsis trả bề rộng gần 0)
             using (var p = ShopTheme.BoGoc(br, br.Height / 2))
             using (var b = new SolidBrush(t.DangerBg)) g.FillPath(b, p);
             using (var b = new SolidBrush(t.Danger)) g.FillEllipse(b, br.X + s(7), br.Y + br.Height / 2 - s(2), s(5), s(5));
