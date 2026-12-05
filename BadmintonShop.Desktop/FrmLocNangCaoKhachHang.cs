@@ -6,7 +6,7 @@ namespace BadmintonShop.Desktop;
 internal sealed class FrmLocNangCaoKhachHang : Form
 {
     private static readonly string[] Truong = ["DiaChi", "NgayDangKy", "TongMua", "SoDon", "TrangThai"];
-    private static readonly string[] TenTruong = ["Thành phố / Địa chỉ", "Ngày đăng ký", "Tổng tiền đã mua", "Số đơn", "Trạng thái"];
+    private static readonly string[] TenTruong = ["Thành phố / Địa chỉ", "Ngày đăng ký", "Tổng tiền đơn hoàn thành", "Số đơn", "Trạng thái"];
     private static readonly string[] TrangThai = ["Hoạt động", "Đã khóa"];
 
     public Func<DataRow, bool>? KetQua { get; private set; }

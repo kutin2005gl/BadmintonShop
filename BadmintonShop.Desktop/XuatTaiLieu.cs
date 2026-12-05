@@ -63,9 +63,9 @@ public static class XuatTaiLieu
     private static string MoTaKy(KetQuaBaoCao kq,string ten)
         => $"{kq.TuNgay:dd/MM/yyyy} – {kq.DenNgay:dd/MM/yyyy}; loại bán: {(ten == BaoCaoService.BangThuChi ? "Tất cả" : kq.LoaiBan)}";
 
-    // TV1: lay tong doanh thu cho bang xuat
+    // TV1: Lấy tổng doanh thu cho tiêu đề bảng xuất từ số liệu đã tổng hợp.
     private static decimal DoanhThuBang(KetQuaBaoCao kq,string ten,DataTable dt)
-        => ten == BaoCaoService.BangThuChi ? dt.AsEnumerable().Sum(r => r.Field<decimal>("Thu")) : kq.TongDoanhThu;
+        => ten == BaoCaoService.BangThuChi ? dt.Rows[^1].Field<decimal>("Thu") : kq.TongDoanhThu;
 
     private static IEnumerable<DataTable> ChiaBangPdf(DataTable source)
     {

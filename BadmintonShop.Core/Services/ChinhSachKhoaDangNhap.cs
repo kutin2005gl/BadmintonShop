@@ -16,12 +16,12 @@ public static class ChinhSachKhoaDangNhap
     /// <summary>Dong ho (UTC) dung cho moi phep tinh khoa; chi kiem thu duoc thay.</summary>
     public static Func<DateTime> BayGioUtc { get; set; } = () => DateTime.UtcNow;
 
-    // TV1: thong bao tieng Viet khi dang bi tam khoa, ghi so phut con lai (lam tron len, toi thieu 1)
+    // TV1: Báo số lần nhập sai và số phút còn lại khi tài khoản bị tạm khóa.
     public static string ThongBaoKhoa(DateTime? khoaDenUtc)
     {
         var con = khoaDenUtc == null ? ThoiGianKhoa : khoaDenUtc.Value - BayGioUtc();
         var phut = Math.Max(1, (int)Math.Ceiling(con.TotalMinutes));
-        return $"Bạn đã nhập sai mật khẩu quá {SoLanSaiToiDa} lần nên tài khoản bị tạm khóa. Vui lòng thử lại sau {phut} phút.";
+        return $"Bạn đã nhập sai {SoLanSaiToiDa} lần liên tiếp nên tài khoản bị tạm khóa. Vui lòng thử lại sau {phut} phút.";
     }
 
     // TV1: ghi nhan 1 lan sai cho (bang, ma) trong MOT cau UPDATE nguyen tu: khoa dang con hieu luc thi KHONG doi gi (khong xoa, khong rut ngan); chua khoa thi tang bo dem, du nguong thi dat KhoaDen va dem ve 0; OUTPUT tra trang thai sau khi ghi, tra ve KhoaDen neu tai khoan dang bi khoa

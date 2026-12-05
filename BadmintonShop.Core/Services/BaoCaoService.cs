@@ -14,7 +14,7 @@ public static class BaoCaoService
     public const string BangThuChi = "Thu–chi toàn cửa hàng";
 
     // Nguồn bán hàng của màn hình này gồm cả hai kênh. Chỉ các bảng chi tiết lọc theo kênh.
-    // TV1: tao bao cao theo quy hoac theo thang
+    // TV1: Tạo báo cáo thu, chi và chênh lệch theo kỳ, kèm dòng tổng.
     public static KetQuaBaoCao TaoTheoKy(DuLieuBaoCao source, DateTime tu, DateTime den, string? loai, bool theoQuy)
     {
         var chiTiet = Tao(source.BanHang, tu, den, loai);
@@ -32,13 +32,18 @@ public static class BaoCaoService
             .GroupBy(r => DauKy(r.Field<DateTime>("NgayNhap")))
             .ToDictionary(g => g.Key, g => g.Sum(r => r.Field<decimal>("TongTien")));
 
-        var thuChi = Bang("Kỳ", typeof(string), "Thu", typeof(decimal), "Chi", typeof(decimal));
+        var thuChi = Bang("Kỳ", typeof(string), "Thu", typeof(decimal), "Chi", typeof(decimal), "Thu − Chi", typeof(decimal));
         for (var ky = DauKy(tu); ; ky = ky.AddMonths(theoQuy ? 3 : 1))
         {
             var ten = theoQuy ? $"Q{(ky.Month - 1) / 3 + 1}/{ky.Year}" : ky.ToString("MM/yyyy", CultureInfo.InvariantCulture);
-            thuChi.Rows.Add(ten, thu.GetValueOrDefault(ky), chi.GetValueOrDefault(ky));
+            var thuKy = thu.GetValueOrDefault(ky);
+            var chiKy = chi.GetValueOrDefault(ky);
+            thuChi.Rows.Add(ten, thuKy, chiKy, thuKy - chiKy);
             if (ky == DauKy(den)) break;
         }
+        var tongThu = thu.Values.Sum();
+        var tongChi = chi.Values.Sum();
+        thuChi.Rows.Add("Tổng", tongThu, tongChi, tongThu - tongChi);
         var bang = new Dictionary<string, DataTable> { [BangThuChi] = thuChi };
         foreach (var (ten, duLieu) in chiTiet.Bang)
             bang.Add(ten, duLieu);
@@ -141,6 +146,7 @@ public static class BaoCaoService
         var trangThai=Bang("Trạng thái",typeof(string),"Số đơn",typeof(int));
         foreach(var tt in QuyTacBanHang.TrangThaiDon) trangThai.Rows.Add(tt,hoaDon.Count(x=>x.First().Field<string>("TrangThai")==tt));
         bang.Add("Trạng thái đơn",trangThai);
+        var coCotVangLai = source.Columns.Contains("LaKhachVangLai");
         foreach(var (maCot,tenCot,tenBang,nhomRong) in new[]
             {("MaNV","TenNhanVien","Theo nhân viên","Chưa gán nhân viên"),
              ("MaKH","TenKhachHang","Theo khách hàng","Khách vãng lai")})
@@ -149,7 +155,12 @@ public static class BaoCaoService
             for(int nam=tu.Year;nam<=den.Year;nam++)dt.Columns.Add(nam.ToString(CultureInfo.InvariantCulture),typeof(decimal));
             dt.Columns.Add("Tổng",typeof(decimal));
             var tongNam=new decimal[den.Year-tu.Year+1];
-            foreach(var nhom in hoanThanh.GroupBy(h=>h.First().Field<int?>(maCot)).OrderBy(g=>g.Key))
+            var nhomTheoKhach = maCot == "MaKH" && coCotVangLai;
+            foreach(var nhom in hoanThanh.GroupBy(h =>
+            {
+                var dong = h.First();
+                return nhomTheoKhach && dong.Field<bool?>("LaKhachVangLai") == true ? null : dong.Field<int?>(maCot);
+            }).OrderBy(g=>g.Key))
             {
                 var row=dt.NewRow();row[0]=nhom.Key.HasValue?nhom.Key.Value:DBNull.Value;
                 row[1]=nhom.Key.HasValue?nhom.First().First().Field<string>(tenCot)??$"Mã {nhom.Key}":nhomRong;

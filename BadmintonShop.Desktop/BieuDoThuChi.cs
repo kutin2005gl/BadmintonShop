@@ -31,7 +31,7 @@ internal sealed class BieuDoThuChi : Panel
     private sealed class CacCot(DataTable bang) : Control
     {
         private static readonly Color MauChi = Color.FromArgb(186, 91, 32);
-        private readonly (string Ky, decimal Thu, decimal Chi)[] ky = bang.AsEnumerable()
+        private readonly (string Ky, decimal Thu, decimal Chi)[] ky = bang.AsEnumerable().Where(r => r.Field<string>("Kỳ") != "Tổng")
             .Select(r => (r.Field<string>("Kỳ")!, r.Field<decimal>("Thu"), r.Field<decimal>("Chi"))).ToArray();
 
         // TV1: ve cac cot thu chi theo ky

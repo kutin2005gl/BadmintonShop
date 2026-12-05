@@ -327,5 +327,30 @@ internal static partial class Program
                 Eq(hashKhac, repo.LayTheoMa(maKhac)!.MatKhau);
             });
         });
+
+        Test("S76 employee locked after sign-in cannot change password", () =>
+        {
+            const string matKhauCu = "P8@pass123", matKhauMoi = "P8@pass456";
+            var repo = new TaiKhoanRepository();
+            VoiAdminTest(() =>
+            {
+                var tk = repo.LayTheoMa(TaiKhoanMoi(NhanVienMoi("P8 phiên bị khóa"), VaiTro.NhanVien))!;
+                Eq(KetQuaDangNhap.ThanhCong, repo.DangNhap(tk.TenDangNhap, matKhauCu));
+                VoiAdminTest(() => True(repo.DoiTrangThai(tk.MaTK, false)));
+                Eq(tk.MaTK, PhienDangNhap.MaTK);
+
+                try
+                {
+                    repo.DoiMatKhau(tk.MaTK, matKhauCu, matKhauMoi);
+                    throw new InvalidOperationException("Expected locked account rejection");
+                }
+                catch (UnauthorizedAccessException ex)
+                {
+                    True(ex.Message.StartsWith("Tài khoản đã bị khóa", StringComparison.Ordinal));
+                }
+
+                Eq(tk.MatKhau, repo.LayTheoMa(tk.MaTK)!.MatKhau);
+            });
+        });
     }
 }

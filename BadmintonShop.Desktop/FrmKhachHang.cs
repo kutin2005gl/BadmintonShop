@@ -156,6 +156,7 @@ public class FrmKhachHang : Form, ITrangCoTieuDe
             || dong.Field<string>("SDT")?.Contains(tuKhoaDaTim, StringComparison.CurrentCultureIgnoreCase) == true
             || dong.Field<string>("Email")?.Contains(tuKhoaDaTim, StringComparison.CurrentCultureIgnoreCase) == true;
 
+    // TV1: Định dạng lưới khách hàng và ghi rõ phạm vi tổng mua.
     private void DinhDangCot()
     {
         LuoiTrang.DinhDang(luoi, 60,
@@ -163,6 +164,7 @@ public class FrmKhachHang : Form, ITrangCoTieuDe
             ("NgayDangKy", "Ngày đăng ký", 95, 122, false), ("SoDon", "Số đơn", 55, 76, true), ("TongMua", "Tổng mua", 100, 112, true),
             ("TrangThai", "Trạng thái", 105, 130, false), ("Them", "", 0, 44, false));
         if (luoi.Columns.Contains("NgayDangKy")) luoi.Columns["NgayDangKy"]!.DefaultCellStyle.Format = "dd/MM/yyyy";
+        if (luoi.Columns.Contains("TongMua")) luoi.Columns["TongMua"]!.ToolTipText = "Tổng tiền các đơn đã hoàn thành";
     }
 
     // TV1: Vẽ ô khách hàng, tổng mua (gồm 0 đồng), trạng thái và menu.
