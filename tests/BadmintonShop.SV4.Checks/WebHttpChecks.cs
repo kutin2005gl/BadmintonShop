@@ -67,6 +67,11 @@ internal static partial class Program
             html=await stale.Content.ReadAsStringAsync();True(WebUtility.HtmlDecode(html).Contains("xác nhận lại"));
             created=await Checkout(http,html);Eq(HttpStatusCode.Redirect,created.StatusCode);int cancellable=RedirectId(created);
             Eq(79m,repo.LayTheoMa(cancellable)!.TongTien);Eq(18,Stock(product));
+            // CDX-17: khách khác hủy đơn đang "Chờ xác nhận" của khách này phải bị từ chối (trạng thái và tồn kho giữ nguyên).
+            string otherToken=await otherClient.GetStringAsync("/__test/token");
+            await otherClient.PostAsync($"/DonHang/Huy/{cancellable}",new FormUrlEncodedContent(new Dictionary<string,string> { ["__RequestVerificationToken"]=otherToken }));
+            Eq("Chờ xác nhận",repo.LayTheoMa(cancellable)!.TrangThai);Eq(18,Stock(product));
+            True(!new DonHangOnlineRepository().HuyDon(cancellable,other));Eq("Chờ xác nhận",repo.LayTheoMa(cancellable)!.TrangThai);
             html=await GetHtml(http,$"/DonHang/ChiTiet/{cancellable}");
             await http.PostAsync($"/DonHang/Huy/{cancellable}",new FormUrlEncodedContent(new Dictionary<string,string> { ["__RequestVerificationToken"]=Token(html) }));
             Eq("Đã hủy",repo.LayTheoMa(cancellable)!.TrangThai);Eq(19,Stock(product));
