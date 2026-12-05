@@ -123,7 +123,8 @@ public class FrmKhachHang : Form, ITrangCoTieuDe
         locNangCao = kiemTra;
         moTaLoc.Text = $"Bộ lọc nâng cao: {moTa}";
         dongLoc.Visible = kiemTra != null;
-        GanBoLoc();
+        // Qua Nap: kiểm lại quyền và dấu hiệu dữ liệu/TTL của cache (trùng thì không chạy SQL) trước khi hiện kết quả
+        Nap();
     }
 
     // TV1: Kết hợp từ khóa, trạng thái và điều kiện nâng cao rồi sắp xếp trong bộ nhớ.
