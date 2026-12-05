@@ -65,7 +65,9 @@ CREATE TABLE KhachHang (
     MatKhau     VARCHAR(255)  NOT NULL,
     DiaChi      NVARCHAR(255) NULL,
     NgayDangKy  DATETIME NOT NULL DEFAULT GETDATE(),
-    TrangThai   BIT NOT NULL DEFAULT 1              -- 0 = bi khoa
+    TrangThai   BIT NOT NULL DEFAULT 1,             -- 0 = bi khoa
+    -- DB-07: email da chuan hoa (khong co khoang trang dau/cuoi; co dang a@b.c). DATALENGTH vi so sanh '=' bo qua khoang trang cuoi
+    CONSTRAINT CK_KhachHang_Email CHECK (DATALENGTH(Email) = DATALENGTH(LTRIM(RTRIM(Email))) AND Email LIKE '%_@_%' AND CHARINDEX('@', Email, CHARINDEX('@', Email) + 1) = 0)
 );
 
 CREATE TABLE SanPham (
@@ -79,6 +81,7 @@ CREATE TABLE SanPham (
     HinhAnh     NVARCHAR(255) NULL,
     MoTa        NVARCHAR(MAX) NULL,
     TrangThai   NVARCHAR(20)  NOT NULL DEFAULT N'Đang bán',
+    CONSTRAINT CK_SanPham_TrangThai CHECK (TrangThai IN (N'Đang bán', N'Ngừng bán')),   -- DB-05
     CONSTRAINT FK_SanPham_DanhMuc FOREIGN KEY (MaDM) REFERENCES DanhMuc(MaDM)
 );
 
@@ -89,6 +92,7 @@ CREATE TABLE PhieuNhap (
     MaNCC     INT NOT NULL,
     MaNV      INT NOT NULL,
     TongTien  DECIMAL(18,0) NOT NULL DEFAULT 0,     -- trigger tu tinh
+    CONSTRAINT CK_PhieuNhap_TongTien CHECK (TongTien >= 0),   -- DB-05
     CONSTRAINT FK_PhieuNhap_NCC FOREIGN KEY (MaNCC) REFERENCES NhaCungCap(MaNCC),
     CONSTRAINT FK_PhieuNhap_NV  FOREIGN KEY (MaNV)  REFERENCES NhanVien(MaNV)
 );
@@ -160,6 +164,10 @@ CREATE TABLE HoaDon (
     GhiChu      NVARCHAR(500) NULL,                 -- SV3: ghi chu khach nhap khi dat don online (xem 11_SV3_GhiChuDon.sql)
     CONSTRAINT CK_HoaDon_TrangThai CHECK (TrangThai IN
         (N'Chờ xác nhận', N'Đã xác nhận', N'Đang giao', N'Hoàn thành', N'Đã hủy')),
+    -- DB-05: ban online hoac tai quay; COD / Online (web) hoac Tien mat (POS); tong tien khong am
+    CONSTRAINT CK_HoaDon_LoaiBan    CHECK (LoaiBan IN (N'Online', N'Tại quầy')),
+    CONSTRAINT CK_HoaDon_HinhThucTT CHECK (HinhThucTT IN (N'COD', N'Online', N'Tiền mặt')),
+    CONSTRAINT CK_HoaDon_TongTien   CHECK (TongTien >= 0),
     CONSTRAINT FK_HoaDon_KH   FOREIGN KEY (MaKH)   REFERENCES KhachHang(MaKH),
     CONSTRAINT FK_HoaDon_NV   FOREIGN KEY (MaNV)   REFERENCES NhanVien(MaNV),
     CONSTRAINT FK_HoaDon_CTKM FOREIGN KEY (MaCTKM) REFERENCES CTKM(MaCTKM)
@@ -204,4 +212,20 @@ CREATE INDEX IX_HoaDon_NgayLap   ON HoaDon(NgayLap);
 CREATE INDEX IX_HoaDon_KH        ON HoaDon(MaKH);
 CREATE INDEX IX_PhieuNhap_Ngay   ON PhieuNhap(NgayNhap);
 CREATE INDEX IX_PhanHoi_SP       ON PhanHoi(MaSP);
+
+-- DB-06: chi muc cho cac cot khoa ngoai hay JOIN / loc (top SP, doanh so NV, kiem tra xoa SP, ...)
+CREATE INDEX IX_CTHD_SP          ON ChiTietHoaDon(MaSP);
+CREATE INDEX IX_CTPN_SP          ON ChiTietPhieuNhap(MaSP);
+CREATE INDEX IX_HoaDon_NV        ON HoaDon(MaNV);
+CREATE INDEX IX_HoaDon_CTKM      ON HoaDon(MaCTKM);
+CREATE INDEX IX_HoaDon_TrangThai ON HoaDon(TrangThai);
+CREATE INDEX IX_PhieuNhap_NCC    ON PhieuNhap(MaNCC);
+CREATE INDEX IX_PhieuNhap_NV     ON PhieuNhap(MaNV);
+CREATE INDEX IX_KMSP_SP          ON KM_TheoSP(MaSP);
+CREATE INDEX IX_KMVC_CTKM        ON KM_TheoVoucher(MaCTKM);
+CREATE INDEX IX_PhanHoi_KH       ON PhanHoi(MaKH);
+CREATE INDEX IX_HDVC_Voucher     ON HoaDon_Voucher(MaVoucher);
+
+-- DB-07: email nhan vien la duy nhat (bo qua NULL)
+CREATE UNIQUE INDEX UX_NhanVien_Email ON NhanVien(Email) WHERE Email IS NOT NULL;
 GO

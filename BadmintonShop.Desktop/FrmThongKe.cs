@@ -687,11 +687,23 @@ public class FrmThongKe : Form, ITrangCoTieuDe
         Them((tron, 1f, 320), (canXuLy, 1.4f, 320));
     }
 
+    // TV1: tách doanh số bảng "Theo nhân viên": tổng đội (chỉ đơn có nhân viên), đơn chưa gán nhân viên, số người có doanh thu, TB/người
+    public static (decimal TongDoi, decimal ChuaGan, int SoNguoi, decimal TrungBinh) TongDoiNhanVien(KetQuaBaoCao kq)
+    {
+        var dong = Nhom(kq, "Theo nhân viên");
+        decimal tongDoi = dong.Where(x => x.Ma != null).Sum(x => x.Tong);
+        decimal chuaGan = dong.Where(x => x.Ma == null).Sum(x => x.Tong);
+        int soNguoi = dong.Count(x => x.Ma != null && x.Tong > 0);
+        return (tongDoi, chuaGan, soNguoi, soNguoi > 0 ? Math.Round(tongDoi / soNguoi) : 0m);
+    }
+
     // ---- tab Nhân viên ----
+    // TV1: tab Nhân viên; "Tổng của đội" và TB/người chỉ tính đơn có nhân viên, đơn chưa gán nhân viên hiện ở thẻ riêng (DSK-09)
     private void TabNhanVien(KetQuaBaoCao kq)
     {
         var tatCa = Nhom(kq, "Theo nhân viên");
-        decimal tong = tatCa.Sum(x => x.Tong);
+        decimal tong = tatCa.Sum(x => x.Tong);                              // tổng doanh thu cả kỳ (mẫu số của tỷ trọng)
+        var (tongDoi, chuaGan, soNguoi, trungBinh) = TongDoiNhanVien(kq);   // tổng/TB chỉ tính đơn có nhân viên
         var coTen = tatCa.Where(x => x.Ma != null && x.Tong > 0).ToArray();
         var huyChuong = new[] { Color.FromArgb(240, 180, 0), Color.FromArgb(148, 163, 184), Color.FromArgb(205, 127, 50) };
         var the = coTen.Take(3).Select((p, i) =>
@@ -712,18 +724,31 @@ public class FrmThongKe : Form, ITrangCoTieuDe
             return ((Control)o, 1f, 142);
         }).ToList();
         var doi = new KhoiVe { Nen = ShopTheme.Accent, Vien = ShopTheme.Accent, AccessibleName = "Tổng của đội" };
-        int soNguoi = coTen.Length;
         doi.VeNoiDung = (g, k) =>
         {
             var phu = Color.FromArgb(200, 214, 240);
             Ve.Chu(g, "Tổng của đội", ShopTheme.Face("Segoe UI", 10), new Rectangle(k.S(18), k.S(18), k.Width - k.S(26), k.S(22)), phu);
-            var tien = MauThongKe.Tien(tong);
+            var tien = MauThongKe.Tien(tongDoi);
             Ve.Chu(g, tien, MauThongKe.Vua(g, tien, k.Width - k.S(30), 18f, 15f, 12.5f), new Rectangle(k.S(18), k.S(44), k.Width - k.S(26), k.S(32)), Color.White);
             Ve.Chu(g, $"{soNguoi:N0} nhân viên có doanh thu", ShopTheme.Face("Segoe UI", 9.5f), new Rectangle(k.S(18), k.S(78), k.Width - k.S(26), k.S(20)), phu);
-            if (soNguoi > 0) Ve.Chu(g, $"TB {MauThongKe.Tien(Math.Round(coTen.Sum(x => x.Tong) / soNguoi))} / người", ShopTheme.Face("Segoe UI Semibold", 9.5f),
+            if (soNguoi > 0) Ve.Chu(g, $"TB {MauThongKe.Tien(trungBinh)} / người", ShopTheme.Face("Segoe UI Semibold", 9.5f),
                 new Rectangle(k.S(18), k.S(108), k.Width - k.S(26), k.S(20)), Color.White);
         };
         the.Add((doi, 1f, 142));
+        if (chuaGan > 0)
+        {
+            // đơn không ghi nhân viên: thẻ riêng, không cộng vào "Tổng của đội"
+            var khac = new KhoiVe { AccessibleName = "Chưa gán nhân viên", Vien = ShopTheme.Line };
+            khac.VeNoiDung = (g, k) =>
+            {
+                Ve.Chu(g, "Chưa gán nhân viên", ShopTheme.Face("Segoe UI Semibold", 10.5f), new Rectangle(k.S(18), k.S(18), k.Width - k.S(26), k.S(22)), ShopTheme.Ink);
+                var tien = MauThongKe.Tien(chuaGan);
+                Ve.Chu(g, tien, MauThongKe.Vua(g, tien, k.Width - k.S(30), 15f, 13f, 11.5f), new Rectangle(k.S(18), k.S(48), k.Width - k.S(26), k.S(28)), ShopTheme.Accent);
+                Ve.Chu(g, $"{MauThongKe.PhanTram(chuaGan, tong)} doanh thu", ShopTheme.Face("Segoe UI", 9.5f), new Rectangle(k.S(18), k.S(80), k.Width - k.S(26), k.S(20)), ShopTheme.Muted);
+                Ve.Chu(g, "Không tính vào tổng đội", ShopTheme.Face("Segoe UI", 9.5f), new Rectangle(k.S(18), k.S(108), k.Width - k.S(26), k.S(20)), ShopTheme.Muted);
+            };
+            the.Add((khac, 1f, 142));
+        }
         // luôn chia 4 cột để thẻ không bị kéo giãn khi ít nhân viên
         while (the.Count < 4) the.Add((new Panel { BackColor = ShopTheme.Background }, 1f, 142));
         Them(the.ToArray());

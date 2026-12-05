@@ -2,6 +2,7 @@
 GO
 
 -- TV1: Them du lieu Ha Noi trong mot giao dich de tranh don dang do.
+-- DB-09: 3 khach nay khong dang nhap duoc: mat khau la hash BCrypt (cost 11) cua chuoi ngau nhien da bo, khong con ai biet.
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
 BEGIN TRY
@@ -12,7 +13,7 @@ BEGIN TRY
     IF NOT EXISTS (SELECT 1 FROM dbo.KhachHang WITH (UPDLOCK, HOLDLOCK) WHERE Email = 'kh.hn01@example.com')
     BEGIN
         INSERT INTO dbo.KhachHang (HoTen, SDT, Email, MatKhau, DiaChi)
-        VALUES (N'Nguyễn Minh Hà', '0911000001', 'kh.hn01@example.com', 'KHONG_DANG_NHAP', N'25 Phố Huế, Hai Bà Trưng, Hà Nội');
+        VALUES (N'Nguyễn Minh Hà', '0911000001', 'kh.hn01@example.com', '$2a$11$a9UK5gOPGiRy1WQG5wvp4uk4x4NxezBcBtwod/xzuszkCfkbO6AyW', N'25 Phố Huế, Hai Bà Trưng, Hà Nội');
         SET @KhachMoi += 1;
     END;
 
@@ -20,7 +21,7 @@ BEGIN TRY
     IF NOT EXISTS (SELECT 1 FROM dbo.KhachHang WITH (UPDLOCK, HOLDLOCK) WHERE Email = 'kh.hn02@example.com')
     BEGIN
         INSERT INTO dbo.KhachHang (HoTen, SDT, Email, MatKhau, DiaChi)
-        VALUES (N'Trần Thu Hương', '0911000002', 'kh.hn02@example.com', 'KHONG_DANG_NHAP', N'18 Nguyễn Trãi, Thanh Xuân, Hà Nội');
+        VALUES (N'Trần Thu Hương', '0911000002', 'kh.hn02@example.com', '$2a$11$YDek99EeyW72cDipIzDdv.nyoky7dU5Wb8hMjOvEO6Y3BvnY72Vhq', N'18 Nguyễn Trãi, Thanh Xuân, Hà Nội');
         SET @KhachMoi += 1;
     END;
 
@@ -28,7 +29,7 @@ BEGIN TRY
     IF NOT EXISTS (SELECT 1 FROM dbo.KhachHang WITH (UPDLOCK, HOLDLOCK) WHERE Email = 'kh.hn03@example.com')
     BEGIN
         INSERT INTO dbo.KhachHang (HoTen, SDT, Email, MatKhau, DiaChi)
-        VALUES (N'Lê Hoàng Nam', '0911000003', 'kh.hn03@example.com', 'KHONG_DANG_NHAP', N'36 Cầu Giấy, Cầu Giấy, Hà Nội');
+        VALUES (N'Lê Hoàng Nam', '0911000003', 'kh.hn03@example.com', '$2a$11$xG01Zhh7IuNU/t1fOCOycuYE8WYCQ97vPCFx8O0YVQFORGAh6qdWe', N'36 Cầu Giấy, Cầu Giấy, Hà Nội');
         SET @KhachMoi += 1;
     END;
 

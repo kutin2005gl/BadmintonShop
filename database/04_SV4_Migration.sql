@@ -15,3 +15,7 @@ GO
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID('dbo.HoaDon') AND name='UX_HoaDon_MaYeuCauPOS')
     CREATE UNIQUE INDEX UX_HoaDon_MaYeuCauPOS ON dbo.HoaDon(MaYeuCauPOS) WHERE MaYeuCauPOS IS NOT NULL;
 GO
+-- DB-05: tien khach dua (POS) khong am (NULL = don online / chua ghi)
+IF NOT EXISTS(SELECT 1 FROM sys.check_constraints WHERE name='CK_HoaDon_TienKhachDua' AND parent_object_id=OBJECT_ID('dbo.HoaDon'))
+    ALTER TABLE dbo.HoaDon ADD CONSTRAINT CK_HoaDon_TienKhachDua CHECK (TienKhachDua IS NULL OR TienKhachDua >= 0);
+GO

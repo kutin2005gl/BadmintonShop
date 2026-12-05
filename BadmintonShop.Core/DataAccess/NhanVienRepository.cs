@@ -75,7 +75,7 @@ public class NhanVienRepository
     {
         new SqlParameter("@ten",   nv.HoTen),
         new SqlParameter("@sdt",   DbHelper.GiaTriHoacNull(nv.SDT)),
-        new SqlParameter("@email", DbHelper.GiaTriHoacNull(nv.Email)),
+        new SqlParameter("@email", string.IsNullOrWhiteSpace(nv.Email) ? DBNull.Value : nv.Email.Trim()),   // rỗng -> NULL để UX_NhanVien_Email không coi '' là trùng
         new SqlParameter("@dc",    DbHelper.GiaTriHoacNull(nv.DiaChi)),
         new SqlParameter("@cv",    nv.ChucVu),
         new SqlParameter("@luong", DbHelper.GiaTriHoacNull(nv.Luong)),
