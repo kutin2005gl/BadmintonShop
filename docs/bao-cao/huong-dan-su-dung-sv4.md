@@ -36,7 +36,7 @@ Ngày 26/10, cấu hình hiện tại trỏ `localhost / BadmintonShop`; kết n
 | 16 | `16_DuLieuMauNhatQuan.sql` | Hiệu chỉnh dữ liệu mẫu và bổ sung đơn POS mẫu. Kiểm tra các tài khoản mẫu trước khi chạy trên CSDL demo. Với CSDL cửa hàng, rà soát riêng nội dung script dữ liệu mẫu trước khi quyết định áp dụng. |
 | 17 | `17_KhoaDangNhap.sql` | Bắt buộc cho Web và Desktop. Bổ sung các cột khóa đăng nhập và dấu bảo mật. |
 
-Script 01 và script tổng có lệnh xóa/tạo CSDL. Trên CSDL có dữ liệu, dùng các script nâng cấp riêng theo bảng. Nếu bước 15 hoặc 16 báo lỗi, kiểm tra các batch đã áp dụng trên bản sao trước khi tiếp tục. Sau bước 17, xác minh có `dbo.KhachHang.DauBaoMat` và `dbo.TaiKhoan.KhoaDen`, rồi thử đăng nhập trên cả hai ứng dụng.
+Script 01 và script tổng có lệnh xóa/tạo CSDL. Trên CSDL có dữ liệu, dùng các script nâng cấp riêng theo bảng. Nếu bước 15 hoặc 16 báo lỗi, kiểm tra các batch đã áp dụng trên bản sao trước khi tiếp tục. Sau bước 17, xác minh đủ 5 cột `dbo.KhachHang.SoLanSaiLienTiep`, `KhoaDen`, `DauBaoMat` và `dbo.TaiKhoan.SoLanSaiLienTiep`, `KhoaDen`, rồi thử đăng nhập trên cả hai ứng dụng.
 
 Sau khi Desktop phục hồi bản sao lưu cũ, nếu thiếu một trong hai cột trên, ứng dụng hiện “Bản sao lưu cũ chưa có migration 17_KhoaDangNhap.sql - chạy migration rồi đăng nhập lại.” Người quản trị áp dụng các bước còn thiếu theo bảng trước khi đăng nhập lại.
 

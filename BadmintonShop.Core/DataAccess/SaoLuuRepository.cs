@@ -86,7 +86,10 @@ public class SaoLuuRepository
     // TV1: đọc metadata của CSDL ứng dụng để kiểm tra cột đăng nhập sau phục hồi
     public bool CoCotDangNhapMigration17()
         => DbHelper.ExecuteScalar("""
-            SELECT CASE WHEN COL_LENGTH(N'dbo.KhachHang', N'DauBaoMat') IS NOT NULL
+            SELECT CASE WHEN COL_LENGTH(N'dbo.KhachHang', N'SoLanSaiLienTiep') IS NOT NULL
+                          AND COL_LENGTH(N'dbo.KhachHang', N'KhoaDen') IS NOT NULL
+                          AND COL_LENGTH(N'dbo.KhachHang', N'DauBaoMat') IS NOT NULL
+                          AND COL_LENGTH(N'dbo.TaiKhoan', N'SoLanSaiLienTiep') IS NOT NULL
                           AND COL_LENGTH(N'dbo.TaiKhoan', N'KhoaDen') IS NOT NULL
                         THEN 1 ELSE 0 END
             """) is 1;
