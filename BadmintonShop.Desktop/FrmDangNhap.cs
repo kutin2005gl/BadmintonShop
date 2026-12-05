@@ -114,7 +114,8 @@ public partial class FrmDangNhap : Form
 
         Cursor = Cursors.WaitCursor;
         KetQuaDangNhap ketQua;
-        try { ketQua = _taiKhoanRepo.DangNhap(tenDN, matKhau); }
+        DateTime? khoaDenUtc;
+        try { ketQua = _taiKhoanRepo.DangNhap(tenDN, matKhau, out khoaDenUtc); }
         catch (Exception ex)
         {
             MessageBox.Show(LoiCsdl.ThongBao(ex), "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -127,6 +128,9 @@ public partial class FrmDangNhap : Form
             case KetQuaDangNhap.ThanhCong:
                 DialogResult = DialogResult.OK;
                 Close();
+                break;
+            case KetQuaDangNhap.TamKhoa:
+                BaoLoi(ChinhSachKhoaDangNhap.ThongBaoKhoa(khoaDenUtc), txtMatKhau);
                 break;
             case KetQuaDangNhap.BiKhoa:
                 BaoLoi("Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.", txtTenDangNhap);

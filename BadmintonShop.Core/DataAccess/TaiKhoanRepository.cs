@@ -64,32 +64,58 @@ public class TaiKhoanRepository
 
     // TV1: khoa (false) hoac mo khoa (true) tai khoan
     public bool DoiTrangThai(int maTK, bool hoatDong)
-        => DbHelper.ExecuteNonQuery("UPDATE TaiKhoan SET TrangThai = @tt WHERE MaTK = @ma",
+        => DbHelper.ExecuteNonQuery("UPDATE TaiKhoan SET TrangThai = @tt, SoLanSaiLienTiep = CASE WHEN @tt = 1 THEN 0 ELSE SoLanSaiLienTiep END, KhoaDen = CASE WHEN @tt = 1 THEN NULL ELSE KhoaDen END WHERE MaTK = @ma",
                                     new SqlParameter("@tt", hoatDong), new SqlParameter("@ma", maTK)) > 0;
 
-    // TV1: dat mat khau moi (reset / doi mat khau), bam lai bang BCrypt
+    // TV1: dat mat khau moi (reset / doi mat khau), bam lai bang BCrypt; dat lai bo dem khoa dang nhap
     public bool DatMatKhau(int maTK, string matKhauMoiTho)
-        => DbHelper.ExecuteNonQuery("UPDATE TaiKhoan SET MatKhau = @mk WHERE MaTK = @ma",
+        => DbHelper.ExecuteNonQuery("UPDATE TaiKhoan SET MatKhau = @mk, SoLanSaiLienTiep = 0, KhoaDen = NULL WHERE MaTK = @ma",
                                     new SqlParameter("@mk", MatKhauHelper.BamMatKhau(matKhauMoiTho)),
                                     new SqlParameter("@ma", maTK)) > 0;
 
-    // TV1: dang nhap Desktop - kiem tra ten DN + mat khau BCrypt, chan TK bi khoa, thanh cong thi mo PhienDangNhap
+    // Chuoi bam gia de ten dang nhap khong ton tai cung ton thoi gian BCrypt nhu ten co that
+    private static readonly Lazy<string> HashGia = new(() => MatKhauHelper.BamMatKhau(Guid.NewGuid().ToString("N")));
+
+    // TV1: dang nhap Desktop (khong can biet gio khoa); xem ban day du ben duoi
     public KetQuaDangNhap DangNhap(string tenDangNhap, string matKhau)
+        => DangNhap(tenDangNhap, matKhau, out _);
+
+    // TV1: dang nhap Desktop - kiem tra ten DN + mat khau BCrypt; SEC-01 sai du 5 lan lien tiep thi tam khoa 15 phut (khoaDenUtc), dang khoa thi mat khau dung cung bi tu choi; dung thi dat lai bo dem; chan TK bi khoa, thanh cong thi mo PhienDangNhap
+    public KetQuaDangNhap DangNhap(string tenDangNhap, string matKhau, out DateTime? khoaDenUtc)
     {
+        khoaDenUtc = null;
         var dt = DbHelper.ExecuteQuery(
-            @"SELECT tk.MaTK, tk.TenDangNhap, tk.MatKhau, tk.VaiTro, tk.MaNV, tk.TrangThai, nv.HoTen
+            @"SELECT tk.MaTK, tk.TenDangNhap, tk.MatKhau, tk.VaiTro, tk.MaNV, tk.TrangThai, tk.SoLanSaiLienTiep, tk.KhoaDen, nv.HoTen
               FROM TaiKhoan tk JOIN NhanVien nv ON nv.MaNV = tk.MaNV
               WHERE tk.TenDangNhap = @ten",
             new SqlParameter("@ten", tenDangNhap.Trim()));
-        if (dt.Rows.Count == 0) return KetQuaDangNhap.SaiThongTin;
+        if (dt.Rows.Count == 0)
+        {
+            MatKhauHelper.KiemTra(matKhau, HashGia.Value);
+            return KetQuaDangNhap.SaiThongTin;
+        }
 
         var r  = dt.Rows[0];
         var tk = Map(r);
+        var khoaDen = r.Field<DateTime?>("KhoaDen");
+        // dang bi tam khoa: tu choi ngay, khong kiem mat khau
+        if (khoaDen is { } den && den > ChinhSachKhoaDangNhap.BayGioUtc())
+        {
+            khoaDenUtc = den;
+            return KetQuaDangNhap.TamKhoa;
+        }
+        if (!MatKhauHelper.KiemTra(matKhau, tk.MatKhau))
+        {
+            khoaDenUtc = ChinhSachKhoaDangNhap.GhiLanSai("TaiKhoan", "MaTK", tk.MaTK);
+            return khoaDenUtc != null ? KetQuaDangNhap.TamKhoa : KetQuaDangNhap.SaiThongTin;
+        }
+        // dung mat khau: chi thanh cong neu trang thai HIEN HANH xac nhan khong khoa; neu request khac vua khoa thi van tu choi va khong mo phien
+        if (!ChinhSachKhoaDangNhap.DatLaiNeuKhongKhoa("TaiKhoan", "MaTK", tk.MaTK, out khoaDenUtc))
+            return khoaDenUtc != null ? KetQuaDangNhap.TamKhoa : KetQuaDangNhap.SaiThongTin;
         // kiem mat khau truoc, de nguoi sai mat khau khong biet duoc TK co bi khoa hay khong
-        if (!MatKhauHelper.KiemTra(matKhau, tk.MatKhau)) return KetQuaDangNhap.SaiThongTin;
         if (!tk.TrangThai) return KetQuaDangNhap.BiKhoa;
 
-        PhienDangNhap.BatDau(tk.MaTK, tk.MaNV, tk.TenDangNhap, r.Field<string>("HoTen")!, tk.VaiTro);
+        PhienDangNhap.BatDau(tk.MaTK, tk.MaNV, tk.TenDangNhap, r.Field<string>("HoTen")!, tk.VaiTro, xacThucLaiVoiCsdl: true);
         return KetQuaDangNhap.ThanhCong;
     }
 

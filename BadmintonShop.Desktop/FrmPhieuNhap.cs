@@ -273,6 +273,7 @@ public partial class FrmPhieuNhap : Form
     // TV1: kiem tra va luu phieu nhap (1 transaction), trigger tu tang ton kho + tinh TongTien
     private void btnLuu_Click(object? sender, EventArgs e)
     {
+        if (!QuyenForm.DuQuyen(ChucNang.NhaCungCapPhieuNhap)) return;   // CDX-03: doi chieu lai tai khoan / vai tro tai thao tac ghi
         if (!dgvChiTiet.EndEdit()) return;
         if (cboNCC.SelectedValue is not int maNCC) { BaoLoi("Vui lòng chọn nhà cung cấp.", cboNCC); return; }
         if (_dong.Count == 0) { BaoLoi("Phiếu nhập phải có ít nhất 1 sản phẩm.", cboSanPham); return; }

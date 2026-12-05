@@ -209,6 +209,7 @@ public partial class FrmNhaCungCap : Form, ITrangCoTieuDe
     // TV1: them nha cung cap moi
     private void btnThem_Click(object? sender, EventArgs e)
     {
+        if (!QuyenForm.DuQuyen(ChucNang.NhaCungCapPhieuNhap)) return;   // CDX-03: doi chieu lai tai khoan / vai tro tai thao tac ghi
         var ncc = DocVaKiemTra();
         if (ncc == null) return;
         try
@@ -223,6 +224,7 @@ public partial class FrmNhaCungCap : Form, ITrangCoTieuDe
     // TV1: luu thay doi nha cung cap dang chon
     private void btnSua_Click(object? sender, EventArgs e)
     {
+        if (!QuyenForm.DuQuyen(ChucNang.NhaCungCapPhieuNhap)) return;   // CDX-03: doi chieu lai tai khoan / vai tro tai thao tac ghi
         var ncc = DocVaKiemTra();
         if (ncc == null) return;
         try
@@ -237,6 +239,7 @@ public partial class FrmNhaCungCap : Form, ITrangCoTieuDe
     // TV1: xoa nha cung cap dang chon, chan neu da co phieu nhap
     private void btnXoa_Click(object? sender, EventArgs e)
     {
+        if (!QuyenForm.DuQuyen(ChucNang.NhaCungCapPhieuNhap)) return;   // CDX-03: doi chieu lai tai khoan / vai tro tai thao tac ghi
         if (_maDangChon == 0) return;
         try
         {

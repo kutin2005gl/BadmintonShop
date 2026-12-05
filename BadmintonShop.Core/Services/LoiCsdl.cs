@@ -30,8 +30,36 @@ public static class LoiCsdl
             -2           => "Cơ sở dữ liệu phản hồi quá lâu. Vui lòng thử lại.",
             _ when LoiKetNoi.Contains(sql.Number) || sql.Class >= 20   // muc 20+ = loi nghiem trong / mat ket noi
                          => "Không kết nối được cơ sở dữ liệu. Kiểm tra SQL Server đã chạy và chuỗi kết nối.",
-            _            => "Có lỗi khi làm việc với cơ sở dữ liệu:\n" + sql.Message,
+            _            => KhongRoLoi(sql),
         };
+    }
+
+    /// <summary>
+    /// CDX-15: noi nhan loi chi tiet (ex, ma loi) de ghi nhat ky phia may chu. Web gan vao ILogger khi khoi dong;
+    /// chua gan thi ghi file loi-csdl.log trong %LOCALAPPDATA%\BadmintonShop.
+    /// </summary>
+    public static Action<Exception, string>? GhiNhatKy { get; set; }
+
+    // TV1: CDX-15 loi CSDL chua duoc anh xa: KHONG tra noi dung SqlException cho nguoi dung (lo ten bang/cot/server); sinh ma loi, ghi chi tiet vao nhat ky phia may chu
+    private static string KhongRoLoi(SqlException sql)
+    {
+        var ma = Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
+        try
+        {
+            if (GhiNhatKy != null) GhiNhatKy(sql, ma);
+            else GhiFileMacDinh(sql, ma);
+        }
+        catch { /* ghi nhat ky hong khong duoc lam hong luong bao loi */ }
+        return $"Có lỗi khi làm việc với cơ sở dữ liệu. Vui lòng thử lại; nếu vẫn lỗi, hãy báo cửa hàng kèm mã lỗi {ma}.";
+    }
+
+    // TV1: ghi chi tiet loi vao file loi-csdl.log (nhat ky mac dinh cho Desktop / test)
+    private static void GhiFileMacDinh(SqlException sql, string ma)
+    {
+        var thuMuc = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BadmintonShop");
+        Directory.CreateDirectory(thuMuc);
+        File.AppendAllText(Path.Combine(thuMuc, "loi-csdl.log"),
+            $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} [{ma}] SqlException {sql.Number}: {sql.Message}{Environment.NewLine}{sql.StackTrace}{Environment.NewLine}");
     }
 
     // TV1: kiem tra trong cac loi cua SqlException co loi nao chua doan noi dung can tim

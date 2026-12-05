@@ -5,6 +5,7 @@ using System.Linq;
 using System.Windows.Forms;
 using BadmintonShop.Core.DataAccess;
 using BadmintonShop.Core.Models;
+using BadmintonShop.Core.Services;
 
 namespace BadmintonShop.Desktop
 {
@@ -94,12 +95,15 @@ namespace BadmintonShop.Desktop
             ShopTheme.Apply(this);
         }
 
+        // TV1: khi mo form kiem tra lai quyen (CDX-03) roi tai danh sach danh gia
         protected override void OnLoad(EventArgs e)
         {
             base.OnLoad(e);
-            if (!DesignMode) TaiDanhSach();
+            if (DesignMode || !QuyenForm.KiemTraKhiMo(this, ChucNang.ThongKeBinhLuan)) return;   // CDX-03
+            TaiDanhSach();
         }
 
+        // TV1: tai danh sach danh gia + ten san pham / khach hang; loi CSDL hien thong bao chung (CDX-15)
         private void TaiDanhSach()
         {
             try
@@ -117,7 +121,7 @@ namespace BadmintonShop.Desktop
             {
                 MessageBox.Show(
                     "Không thể tải danh sách đánh giá:\n"
-                    + ex.Message,
+                    + LoiCsdl.ThongBao(ex),
                     "Lỗi",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
@@ -235,8 +239,10 @@ namespace BadmintonShop.Desktop
             XuLy(ds, trangThaiMoi);
         }
 
+        // TV1: duyet / tu choi cac danh gia cho duyet, phai qua QuyenForm.DuQuyen (CDX-03) va hien loi CSDL qua LoiCsdl (CDX-15)
         private void XuLy(List<DanhGia> ds, string trangThaiMoi)
         {
+            if (!QuyenForm.DuQuyen(ChucNang.ThongKeBinhLuan)) return;   // CDX-03: doi chieu lai tai khoan / vai tro truoc khi duyet / tu choi
             if (ds.Any(x => x.TrangThai != "Chờ duyệt"))
             {
                 MessageBox.Show(
@@ -279,7 +285,7 @@ namespace BadmintonShop.Desktop
             {
                 MessageBox.Show(
                     "Không thể cập nhật đánh giá:\n"
-                    + ex.Message,
+                    + LoiCsdl.ThongBao(ex),
                     "Lỗi",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error

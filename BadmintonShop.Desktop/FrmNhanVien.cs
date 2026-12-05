@@ -379,6 +379,7 @@ public class FrmNhanVien : Form, ITrangCoTieuDe
     // TV1: them nhan vien moi
     private void ThemNhanVien()
     {
+        if (!QuyenForm.DuQuyen(ChucNang.NhanVienTaiKhoan)) return;   // CDX-03: doi chieu lai tai khoan / vai tro tai thao tac ghi
         var nv = DocVaKiemTraNhanVien();
         if (nv == null) return;
         try
@@ -407,6 +408,7 @@ public class FrmNhanVien : Form, ITrangCoTieuDe
     // TV1: xoa nhan vien dang chon, chan neu da co tai khoan / phieu nhap / hoa don
     private void XoaNhanVien()
     {
+        if (!QuyenForm.DuQuyen(ChucNang.NhanVienTaiKhoan)) return;   // CDX-03: doi chieu lai tai khoan / vai tro tai thao tac ghi
         if (_maNVDangChon == 0) return;
         try
         {
@@ -457,6 +459,7 @@ public class FrmNhanVien : Form, ITrangCoTieuDe
     // TV1: cap tai khoan moi cho nhan vien dang chon
     private void CapTaiKhoan()
     {
+        if (!QuyenForm.DuQuyen(ChucNang.NhanVienTaiKhoan)) return;   // CDX-03: doi chieu lai tai khoan / vai tro tai thao tac ghi
         var maNhanVien = _maNVDangChon;
         if (maNhanVien == 0) return;
         var ten = txtTenDN.Text.Trim();
@@ -482,6 +485,7 @@ public class FrmNhanVien : Form, ITrangCoTieuDe
     // TV1: doi vai tro tai khoan dang chon (khong cho ADMIN ha quyen chinh minh)
     private void DoiVaiTro()
     {
+        if (!QuyenForm.DuQuyen(ChucNang.NhanVienTaiKhoan)) return;   // CDX-03: doi chieu lai tai khoan / vai tro tai thao tac ghi
         if (_maTKDangChon == 0 || cboVaiTroDoi.SelectedItem is not string vaiTro) return;
         if (_maTKDangChon == PhienDangNhap.MaTK && vaiTro != PhienDangNhap.VaiTro)
         {
@@ -493,7 +497,7 @@ public class FrmNhanVien : Form, ITrangCoTieuDe
             var ma = _maNVDangChon;
             _tkRepo.DoiVaiTro(_maTKDangChon, vaiTro);
             NapLuoiNhanVien(); ChonNhanVien(ma);
-            ThongBao("Đã đổi vai trò. Người dùng cần đăng nhập lại để quyền mới có hiệu lực.");
+            ThongBao("Đã đổi vai trò. Quyền mới có hiệu lực ở thao tác kế tiếp của người đó; menu cập nhật khi họ đăng nhập lại.");
         }
         catch (Exception ex) { BaoLoiHeThong(ex); }
     }
@@ -501,6 +505,7 @@ public class FrmNhanVien : Form, ITrangCoTieuDe
     // TV1: khoa / mo khoa tai khoan dang chon (khong cho ADMIN tu khoa chinh minh)
     private void KhoaMo()
     {
+        if (!QuyenForm.DuQuyen(ChucNang.NhanVienTaiKhoan)) return;   // CDX-03: doi chieu lai tai khoan / vai tro tai thao tac ghi
         if (!_taiKhoan.TryGetValue(_maNVDangChon, out var tk)) return;
         var dangHoatDong = (bool)tk["TrangThai"];
         if (dangHoatDong && _maTKDangChon == PhienDangNhap.MaTK)
@@ -521,6 +526,7 @@ public class FrmNhanVien : Form, ITrangCoTieuDe
     // TV1: reset mat khau tai khoan dang chon bang mat khau ngau nhien, hien 1 lan cho ADMIN
     private void ResetMatKhau()
     {
+        if (!QuyenForm.DuQuyen(ChucNang.NhanVienTaiKhoan)) return;   // CDX-03: doi chieu lai tai khoan / vai tro tai thao tac ghi
         if (!_taiKhoan.TryGetValue(_maNVDangChon, out var tk)) return;
         var ten = (string)tk["TenDangNhap"];
         if (MessageBox.Show($"Đặt lại mật khẩu cho \"{ten}\"?", "Xác nhận",
