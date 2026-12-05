@@ -67,7 +67,7 @@ CREATE TABLE KhachHang (
     NgayDangKy  DATETIME NOT NULL DEFAULT GETDATE(),
     TrangThai   BIT NOT NULL DEFAULT 1,             -- 0 = bi khoa
     -- DB-07: email da chuan hoa (khong co khoang trang dau/cuoi; co dang a@b.c). DATALENGTH vi so sanh '=' bo qua khoang trang cuoi
-    CONSTRAINT CK_KhachHang_Email CHECK (DATALENGTH(Email) = DATALENGTH(LTRIM(RTRIM(Email))) AND Email LIKE '%_@_%._%')
+    CONSTRAINT CK_KhachHang_Email CHECK (DATALENGTH(Email) = DATALENGTH(LTRIM(RTRIM(Email))) AND Email LIKE '%_@_%' AND CHARINDEX('@', Email, CHARINDEX('@', Email) + 1) = 0)
 );
 
 CREATE TABLE SanPham (

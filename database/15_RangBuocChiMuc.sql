@@ -183,18 +183,33 @@ BEGIN
     CREATE UNIQUE INDEX UX_NhanVien_Email ON dbo.NhanVien(Email) WHERE Email IS NOT NULL;
 END
 GO
-IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_KhachHang_Email' AND parent_object_id = OBJECT_ID(N'dbo.KhachHang'))
+-- So sanh bieu thuc CHECK sau khi bo ky tu dinh dang do SQL Server them.
+DECLARE @emailCheck NVARCHAR(MAX) = (
+    SELECT definition FROM sys.check_constraints
+    WHERE name = N'CK_KhachHang_Email' AND parent_object_id = OBJECT_ID(N'dbo.KhachHang')
+);
+DECLARE @emailCheckChuan NVARCHAR(MAX) =
+    N'DATALENGTH(Email) = DATALENGTH(LTRIM(RTRIM(Email))) AND Email LIKE ''%_@_%'' AND CHARINDEX(''@'', Email, CHARINDEX(''@'', Email) + 1) = 0';
+DECLARE @kyTuDinhDang NVARCHAR(8) = N'[]() ' + NCHAR(9) + NCHAR(13) + NCHAR(10);
+SET @emailCheck = REPLACE(TRANSLATE(@emailCheck, @kyTuDinhDang, REPLICATE(N' ', 8)), N' ', N'');
+SET @emailCheckChuan = REPLACE(TRANSLATE(@emailCheckChuan, @kyTuDinhDang, REPLICATE(N' ', 8)), N' ', N'');
+IF @emailCheck IS NULL OR UPPER(@emailCheck) <> UPPER(@emailCheckChuan)
 BEGIN
     IF EXISTS (SELECT 1 FROM dbo.KhachHang
-               WHERE NOT (DATALENGTH(Email) = DATALENGTH(LTRIM(RTRIM(Email))) AND Email LIKE '%_@_%._%'))
+               WHERE NOT (DATALENGTH(Email) = DATALENGTH(LTRIM(RTRIM(Email))) AND Email LIKE '%_@_%' AND CHARINDEX('@', Email, CHARINDEX('@', Email) + 1) = 0))
     BEGIN
         SELECT MaKH, '[' + Email + ']' AS Email FROM dbo.KhachHang
-        WHERE NOT (DATALENGTH(Email) = DATALENGTH(LTRIM(RTRIM(Email))) AND Email LIKE '%_@_%._%');
+        WHERE NOT (DATALENGTH(Email) = DATALENGTH(LTRIM(RTRIM(Email))) AND Email LIKE '%_@_%' AND CHARINDEX('@', Email, CHARINDEX('@', Email) + 1) = 0);
         THROW 51072, N'DB-07: Email khách hàng có khoảng trắng đầu/cuối hoặc sai dạng (xem danh sách trên); sửa dữ liệu rồi chạy lại.', 1;
     END
     -- DATALENGTH vi so sanh '=' trong SQL Server bo qua khoang trang cuoi
+    SET XACT_ABORT ON;
+    BEGIN TRANSACTION;
+    IF @emailCheck IS NOT NULL
+        ALTER TABLE dbo.KhachHang DROP CONSTRAINT CK_KhachHang_Email;
     ALTER TABLE dbo.KhachHang WITH CHECK ADD CONSTRAINT CK_KhachHang_Email
-        CHECK (DATALENGTH(Email) = DATALENGTH(LTRIM(RTRIM(Email))) AND Email LIKE '%_@_%._%');
+        CHECK (DATALENGTH(Email) = DATALENGTH(LTRIM(RTRIM(Email))) AND Email LIKE '%_@_%' AND CHARINDEX('@', Email, CHARINDEX('@', Email) + 1) = 0);
+    COMMIT TRANSACTION;
 END
 GO
 IF OBJECT_ID(N'dbo.DanhGiaSanPham', N'U') IS NOT NULL
