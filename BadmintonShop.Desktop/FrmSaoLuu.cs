@@ -65,7 +65,10 @@ public partial class FrmSaoLuu : Form
         if (!QuyenForm.DuQuyen(ChucNang.SaoLuuPhucHoi)) return;   // CDX-03: doi chieu lai tai khoan / vai tro tai thao tac ghi
         var file = txtFileBak.Text.Trim();
         if (!File.Exists(file)) { BaoLoi("Vui lòng chọn file .bak hợp lệ."); return; }
-        if (MessageBox.Show($"Phục hồi sẽ GHI ĐÈ toàn bộ dữ liệu hiện tại của CSDL \"{_repo.TenCSDL}\" bằng dữ liệu trong file:\n{file}\n\n" +
+        string? tenNguon;
+        try { tenNguon = await Task.Run(() => _repo.LayTenCsdlTrongBanSaoLuu(file)); }
+        catch (Exception ex) { BaoLoi("Không đọc được thông tin file sao lưu:\n" + LoiCsdl.ThongBao(ex)); return; }
+        if (MessageBox.Show($"Phục hồi sẽ GHI ĐÈ toàn bộ dữ liệu hiện tại của CSDL \"{_repo.TenCSDL}\" bằng dữ liệu (CSDL nguồn: \"{tenNguon ?? "không xác định"}\") trong file:\n{file}\n\n" +
                             "Mọi người đang dùng hệ thống sẽ bị ngắt kết nối. Tiếp tục?", "Xác nhận phục hồi",
                             MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
         DangXuLy(true, "Đang phục hồi...");

@@ -52,7 +52,7 @@ public class FrmPOS : Form, IUnsavedWork
         var trai=new Panel { Dock=DockStyle.Fill,BackColor=t.Bg,Margin=new Padding(0,0,S(20),0) };
         tim=new OTimKiem("Tìm tên, mã sản phẩm hoặc thương hiệu…") { Dock=DockStyle.Fill,Margin=Padding.Empty };
         tim.Hop.TextChanged+=(_,_)=> { hoanTim.Stop();hoanTim.Start(); };
-        tim.Hop.KeyDown+=(_,e)=> { if(e.KeyCode==Keys.Enter) { e.SuppressKeyPress=true;ThemTheDauTien(); } };
+        tim.Hop.KeyDown+=(_,e)=> { if(e.KeyCode==Keys.Enter) { e.SuppressKeyPress=true;hoanTim.Stop();LocThe();ThemTheDauTien(); } };
         hoanTim.Tick+=(_,_)=> { hoanTim.Stop();LocThe(); };
         var lamMoi=ShopTheme.Nut(new Button { Text="",AccessibleName="Tải lại sản phẩm và giá",Dock=DockStyle.Right },ShopTheme.KieuNut.Phu,"",new Size(S(44),S(42)));
         lamMoi.Click+=(_,_)=>Chay(Nap);

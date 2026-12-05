@@ -196,12 +196,13 @@ public partial class FrmPhieuNhap : Form
         if (cboSanPham.SelectedValue is not int maSP) return;
         var dangCo = _dong.FirstOrDefault(d => d.MaSP == maSP);
         if (dangCo != null) { numDonGia.Value = dangCo.DonGia; return; }
+        numDonGia.Value = numDonGia.Minimum; // chưa có giá gợi ý thì bắt nhập lại, không giữ giá của sản phẩm trước
         try
         {
             var gia = _pnRepo.LayDonGiaNhapGanNhat(maSP);
             if (gia.HasValue) numDonGia.Value = Math.Min(gia.Value, numDonGia.Maximum);
         }
-        catch (Exception ex) { BaoLoiHeThong(ex); }
+        catch (Exception ex) { numDonGia.Value = numDonGia.Minimum; BaoLoiHeThong(ex); }
     }
 
     // TV1: them dong san pham vao phieu; san pham da co thi gop (cong so luong, lay don gia moi)

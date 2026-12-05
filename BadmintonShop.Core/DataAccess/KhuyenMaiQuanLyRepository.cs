@@ -141,6 +141,7 @@ public class KhuyenMaiQuanLyRepository
         }
     }
 
+    // TV1: kiểm tra từng dòng của một nhóm ưu đãi (phần trăm tối đa 2 số lẻ khớp DECIMAL(5,2), mốc, mã voucher, số lượt)
     private static void KiemTraNhom(string loai, List<DataRow> rows)
     {
         var daCo = new HashSet<string>();
@@ -148,6 +149,7 @@ public class KhuyenMaiQuanLyRepository
         {
             var pt = So(r, "PhanTramGG", "Phần trăm giảm");
             if (pt <= 0 || pt > 100) throw new ArgumentException("Phần trăm giảm phải lớn hơn 0 và không quá 100.");
+            if (decimal.Round(pt, 2) != pt) throw new ArgumentException("Phần trăm giảm chỉ được tối đa 2 chữ số thập phân (ví dụ 12,5).");
 
             switch (loai)
             {
