@@ -24,16 +24,20 @@ public static class ChinhSachKhoaDangNhap
         return $"Bạn đã nhập sai mật khẩu quá {SoLanSaiToiDa} lần nên tài khoản bị tạm khóa. Vui lòng thử lại sau {phut} phút.";
     }
 
-    // TV1: ghi nhan 1 lan sai cho (bang, ma): tang bo dem, du nguong thi dat KhoaDen va dem ve 0 (1 cau UPDATE nguyen tu, chong dua nhau); tra ve KhoaDen neu VUA bi khoa
+    // TV1: ghi nhan 1 lan sai cho (bang, ma) trong MOT cau UPDATE nguyen tu: khoa dang con hieu luc thi KHONG doi gi (khong xoa, khong rut ngan); chua khoa thi tang bo dem, du nguong thi dat KhoaDen va dem ve 0; OUTPUT tra trang thai sau khi ghi, tra ve KhoaDen neu tai khoan dang bi khoa
     internal static DateTime? GhiLanSai(string bang, string cotKhoa, int ma)
     {
         var bayGio = BayGioUtc();
+        // moi ve phai cua SET deu doc gia tri CU cua dong, nen cac CASE ben duoi nhat quan voi nhau
         var dt = DbHelper.ExecuteQuery($@"
             UPDATE {bang} SET
-                SoLanSaiLienTiep = CASE WHEN SoLanSaiLienTiep + 1 >= @max THEN 0 ELSE SoLanSaiLienTiep + 1 END,
-                KhoaDen          = CASE WHEN SoLanSaiLienTiep + 1 >= @max THEN @den ELSE NULL END
+                SoLanSaiLienTiep = CASE WHEN KhoaDen > @now THEN SoLanSaiLienTiep
+                                        WHEN SoLanSaiLienTiep + 1 >= @max THEN 0 ELSE SoLanSaiLienTiep + 1 END,
+                KhoaDen          = CASE WHEN KhoaDen > @now THEN KhoaDen
+                                        WHEN SoLanSaiLienTiep + 1 >= @max THEN @den ELSE NULL END
             OUTPUT inserted.KhoaDen
             WHERE {cotKhoa} = @ma",
+            new SqlParameter("@now", bayGio),
             new SqlParameter("@max", SoLanSaiToiDa),
             new SqlParameter("@den", bayGio + ThoiGianKhoa),
             new SqlParameter("@ma", ma));
@@ -41,13 +45,23 @@ public static class ChinhSachKhoaDangNhap
         return den > bayGio ? den : null;
     }
 
-    // TV1: dang nhap dung: dat lai bo dem va KhoaDen (khong goi BaoDuLieuThayDoi vi day khong phai du lieu hien thi, tranh lam moi cache moi lan dang nhap)
-    internal static void DatLai(string bang, string cotKhoa, int ma)
+    // TV1: dang nhap dung: chi dat lai bo dem + KhoaDen khi KHONG co khoa con hieu luc (dieu kien nam ngay trong UPDATE); tra ve true neu trang thai hien hanh xac nhan khong khoa, false neu vua bi request khac khoa (khoaDen = moc khoa, null neu dong khong con). Khong goi BaoDuLieuThayDoi de khong lam moi cache moi lan dang nhap
+    internal static bool DatLaiNeuKhongKhoa(string bang, string cotKhoa, int ma, out DateTime? khoaDen)
     {
+        khoaDen = null;
+        var bayGio = BayGioUtc();
         using var conn = DbHelper.TaoKetNoi();
-        using var cmd = new SqlCommand($"UPDATE {bang} SET SoLanSaiLienTiep = 0, KhoaDen = NULL WHERE {cotKhoa} = @ma", conn);
-        cmd.Parameters.AddWithValue("@ma", ma);
         conn.Open();
-        cmd.ExecuteNonQuery();
+        using (var cmd = new SqlCommand($@"UPDATE {bang} SET SoLanSaiLienTiep = 0, KhoaDen = NULL
+                                           WHERE {cotKhoa} = @ma AND (KhoaDen IS NULL OR KhoaDen <= @now)", conn))
+        {
+            cmd.Parameters.AddWithValue("@ma", ma);
+            cmd.Parameters.AddWithValue("@now", bayGio);
+            if (cmd.ExecuteNonQuery() > 0) return true;
+        }
+        using var doc = new SqlCommand($"SELECT KhoaDen FROM {bang} WHERE {cotKhoa} = @ma", conn);
+        doc.Parameters.AddWithValue("@ma", ma);
+        khoaDen = doc.ExecuteScalar() as DateTime?;
+        return false;
     }
 }

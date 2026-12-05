@@ -480,7 +480,8 @@ public class TaiKhoanController : Controller
         // DatMatKhau da bam BCrypt trong Repository
         var thanhCong = _khachHangRepository.DatMatKhau(
             maKH.Value,
-            model.MatKhauMoi
+            model.MatKhauMoi,
+            out var dauBaoMatMoi
         );
 
         if (!thanhCong)
@@ -495,9 +496,9 @@ public class TaiKhoanController : Controller
 
         // cap lai cookie cho CHINH phien nay voi dau bao mat moi (giu nguyen "ghi nho dang nhap")
         var phienHienTai = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-        var khachMoi = _khachHangRepository.LayTheoMa(maKH.Value);
-        if (khachMoi != null)
-            await HttpContext.DangNhapKhachHangAsync(khachMoi, phienHienTai.Properties?.IsPersistent ?? false);
+        // cookie mang DauBaoMat do chinh lan ghi o tren tao ra (khong doc lai CSDL)
+        khachHang.DauBaoMat = dauBaoMatMoi;
+        await HttpContext.DangNhapKhachHangAsync(khachHang, phienHienTai.Properties?.IsPersistent ?? false);
 
         TempData["ThongBao"] = "Đổi mật khẩu thành công! Các thiết bị khác đang đăng nhập đã bị đăng xuất.";
 

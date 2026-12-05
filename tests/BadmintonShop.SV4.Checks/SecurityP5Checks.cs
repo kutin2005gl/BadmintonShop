@@ -35,7 +35,10 @@ internal static partial class Program
         builder.Services.AddXacThucKhachHang(cookieChiHttps); builder.Services.AddGioiHanXacThuc(soLuot);
         builder.Services.AddDistributedMemoryCache(); builder.Services.AddSession();
         var app = builder.Build();
-        app.UseHeaderBaoMat(true); app.UseRouting(); app.UseRateLimiter(); app.UseSession(); app.UseAuthentication(); app.UseAuthorization();
+        app.UseHeaderBaoMat(true);
+        // giong Program.cs ngoai Development: trinh xu ly ngoai le chay SAU header bao mat va Response.Clear() truoc khi ghi trang loi
+        app.UseExceptionHandler(o => o.Run(async ctx => { ctx.Response.StatusCode = 500; await ctx.Response.WriteAsync("loi chung"); }));
+        app.UseRouting(); app.UseRateLimiter(); app.UseSession(); app.UseAuthentication(); app.UseAuthorization();
         app.MapGet("/__test/login-gia", async (HttpContext http) => await http.DangNhapKhachHangAsync(new KhachHang { MaKH = 1, HoTen = "Khach", Email = "k@example.invalid", DauBaoMat = Guid.NewGuid() }));   // khong dung CSDL: chi de xem cookie
         // cookie "gia" cho khach co that nhung SAI dau bao mat / THIEU dau bao mat (giong cookie phat hanh truoc ban va nay)
         app.MapGet("/__test/login-sai-dau", async (HttpContext http) => { var k = new KhachHangRepository().LayTheoMa(int.Parse(http.Request.Query["ma"]!))!; k.DauBaoMat = Guid.NewGuid(); await http.DangNhapKhachHangAsync(k); });
@@ -45,6 +48,7 @@ internal static partial class Program
             var claims = new[] { new System.Security.Claims.Claim(XacThucKhachHang.ClaimMaKH, k.MaKH.ToString()), new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.Name, k.HoTen) };
             await http.SignInAsync(Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme, new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(claims, "Cookies")));
         });
+        app.MapGet("/__test/boom", (HttpContext _) => { throw new InvalidOperationException("loi gia lap"); });
         app.MapGet("/__test/ok", () => "ok");
         app.MapPost("/__test/post", () => "ok").RequireRateLimiting(BaoMatWeb.ChinhSachXacThuc);
         app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
@@ -100,6 +104,35 @@ internal static partial class Program
                 True(!csp.Contains("default-src *") && !csp.Contains(" * "));
             }
         }).GetAwaiter().GetResult());
+
+        Test("U56 SEC-02 phan hoi 500 qua UseExceptionHandler (Response.Clear) van co du header bao mat", () => Task.Run(async () =>
+        {
+            await using var app = await KhoiDongMayChuBaoMat();
+            using var http = KhachHttp(new Uri(app.Urls.Single()), out _);
+            var r = await http.GetAsync("/__test/boom");
+            Eq(HttpStatusCode.InternalServerError, r.StatusCode);
+            Eq("loi chung", await r.Content.ReadAsStringAsync());
+            Eq("nosniff", r.Headers.GetValues("X-Content-Type-Options").Single());
+            Eq("strict-origin-when-cross-origin", r.Headers.GetValues("Referrer-Policy").Single());
+            True(r.Headers.GetValues("Content-Security-Policy").Single().Contains("object-src 'none'"));
+        }).GetAwaiter().GetResult());
+
+        Test("U57 CDX-03 / CDX-15 Desktop: moi form ghi di qua QuyenForm.DuQuyen, khong hien ex.Message SQL tho (quet ma nguon)", () =>
+        {
+            string Doc(string f) => File.ReadAllText(Path.Combine(root, "BadmintonShop.Desktop", f));
+            var dg = Doc("FrmQuanLyDanhGia.cs");
+            True(dg.Contains("QuyenForm.DuQuyen(ChucNang.ThongKeBinhLuan)") && dg.Contains("QuyenForm.KiemTraKhiMo(this, ChucNang.ThongKeBinhLuan)"));
+            // DuQuyen phai nam TRUOC lan goi repository ghi trong XuLy
+            True(dg.IndexOf("QuyenForm.DuQuyen(", StringComparison.Ordinal) < dg.IndexOf("_repository.CapNhatTrangThai(", StringComparison.Ordinal));
+            foreach (var f in new[] { "FrmQuanLyDanhGia.cs", "FrmSaoLuu.cs" }) True(!Doc(f).Contains("ex.Message"));
+            True(Doc("FrmSaoLuu.cs").Contains("LoiCsdl.ThongBao(ex)"));
+            // moi form Desktop goi truc tiep repository ghi (Them/Luu/Xoa/CapNhat/DoiVaiTro/DoiTrangThai/DatMatKhau/SaoLuu/PhucHoi) deu phai co QuyenForm trong file
+            var ghi = new Regex(@"\.(Them|Luu|Xoa|CapNhatTrangThai|DoiVaiTro|DoiTrangThai|DatTrangThai|DatMatKhau|SaoLuu|PhucHoi|ChuyenTrangThai|ThanhToanPOS|ThemMoi)\(");
+            var thieu = Directory.GetFiles(Path.Combine(root, "BadmintonShop.Desktop"), "Frm*.cs")
+                .Where(f => !Path.GetFileName(f).Contains("Designer") && !Path.GetFileName(f).StartsWith("FrmDangNhap") && !Path.GetFileName(f).StartsWith("FrmDoiMatKhau"))
+                .Where(f => { var t = File.ReadAllText(f); return ghi.IsMatch(t) && !t.Contains("QuyenForm."); }).Select(Path.GetFileName).ToList();
+            if (thieu.Count > 0) throw new Exception("Form ghi chua qua QuyenForm: " + string.Join(", ", thieu));
+        });
 
         Test("U51 SEC-01 gioi han IP: vuot quota POST xac thuc -> 429, Retry-After, thong bao tieng Viet, van co header bao mat", () => Task.Run(async () =>
         {
@@ -303,6 +336,67 @@ internal static partial class Program
                 True(trung != null && LoiCsdl.ThongBao(trung!).Contains("bị trùng") && !LoiCsdl.ThongBao(trung!).Contains("mã lỗi"));
             }
             finally { LoiCsdl.GhiNhatKy = cuHook; }
+        });
+
+        Test("S60 SEC-01 dua nhau: 12 request sai + 1 dung dong thoi -> tai khoan van bi khoa, KhoaDen khong bi xoa; mat khau dung sau do van TamKhoa (Web)", () =>
+        {
+            int ma = KhachBaoMat(out var email);
+            var kq = new KetQuaDangNhap[13];
+            Task.WaitAll(Enumerable.Range(0, 13).Select(i => Task.Run(() =>
+                kq[i] = new KhachHangRepository().DangNhap(email, i == 6 ? MatKhauMau : "Sai@" + i, out _, out _))).ToArray());
+            var sau = kh.LayTheoMa(ma)!;
+            True(sau.KhoaDen != null && sau.KhoaDen > DateTime.UtcNow.AddMinutes(10));
+            Eq(KetQuaDangNhap.TamKhoa, kh.DangNhap(email, MatKhauMau, out var vao, out _)); True(vao == null);
+            True(kq.Count(x => x == KetQuaDangNhap.ThanhCong) <= 1);   // dung mat khau chi duoc thanh cong neu den TRUOC khi bi khoa
+        });
+
+        Test("S61 SEC-01 ghi tre khong xoa / rut ngan khoa con hieu luc: GhiLanSai va DatLaiNeuKhongKhoa tren tai khoan dang khoa (Web + Desktop)", () =>
+        {
+            const BindingFlags f = BindingFlags.NonPublic | BindingFlags.Static;
+            var chinhSach = typeof(ChinhSachKhoaDangNhap);
+            foreach (var (bang, cot, ma) in new[] { ("KhachHang", "MaKH", KhachBaoMat(out _)), ("TaiKhoan", "MaTK", TaiKhoanBaoMat(VaiTro.NhanVien, out _)) })
+            {
+                var khoaDen = DateTime.UtcNow.AddMinutes(15);
+                DbHelper.ExecuteNonQuery($"UPDATE {bang} SET SoLanSaiLienTiep=4, KhoaDen=@k WHERE {cot}=@m", new SqlParameter("@k", khoaDen), new SqlParameter("@m", ma));
+                DateTime? Doc() => DbHelper.ExecuteQuery($"SELECT KhoaDen FROM {bang} WHERE {cot}=@m", new SqlParameter("@m", ma)).Rows[0].Field<DateTime?>("KhoaDen");
+                var truoc = Doc();
+                // "ghi tre": mot request da doc trang thai cu (chua khoa) nay moi ghi lan sai thu 5 / lan dung
+                for (int i = 0; i < 3; i++)
+                {
+                    var tra = (DateTime?)chinhSach.GetMethod("GhiLanSai", f)!.Invoke(null, [bang, cot, ma]);
+                    Eq(truoc, tra); Eq(truoc, Doc());   // khoa giu nguyen, khong rut ngan, khong xoa
+                }
+                var args = new object?[] { bang, cot, ma, null };
+                Eq(false, (bool)chinhSach.GetMethod("DatLaiNeuKhongKhoa", f)!.Invoke(null, args)!);
+                Eq(truoc, (DateTime?)args[3]); Eq(truoc, Doc());
+                // het han thi cho phep dat lai
+                DbHelper.ExecuteNonQuery($"UPDATE {bang} SET KhoaDen=@k WHERE {cot}=@m", new SqlParameter("@k", DateTime.UtcNow.AddMinutes(-1)), new SqlParameter("@m", ma));
+                args = [bang, cot, ma, null];
+                Eq(true, (bool)chinhSach.GetMethod("DatLaiNeuKhongKhoa", f)!.Invoke(null, args)!); True(Doc() == null);
+            }
+        });
+
+        Test("S62 SEC-01 dua nhau Desktop: 12 request sai + 1 dung dong thoi -> van khoa, khong mo phien sau khi khoa", () =>
+        {
+            var cu = (PhienDangNhap.MaTK, PhienDangNhap.MaNV, PhienDangNhap.TenDangNhap, PhienDangNhap.HoTen, PhienDangNhap.VaiTro);
+            try
+            {
+                int ma = TaiKhoanBaoMat(VaiTro.NhanVien, out var ten);
+                Task.WaitAll(Enumerable.Range(0, 13).Select(i => Task.Run(() => new TaiKhoanRepository().DangNhap(ten, i == 6 ? MatKhauMau : "Sai@" + i, out _))).ToArray());
+                var r = DbHelper.ExecuteQuery("SELECT KhoaDen FROM TaiKhoan WHERE MaTK=@m", new SqlParameter("@m", ma)).Rows[0];
+                True(r.Field<DateTime?>("KhoaDen") > DateTime.UtcNow.AddMinutes(10));
+                PhienDangNhap.DangXuat();
+                Eq(KetQuaDangNhap.TamKhoa, tk.DangNhap(ten, MatKhauMau, out _)); True(!PhienDangNhap.DaDangNhap);
+            }
+            finally { PhienDangNhap.BatDau(cu.MaTK, cu.MaNV, cu.TenDangNhap, cu.HoTen, cu.VaiTro); }
+        });
+
+        Test("S63 SEC-06 DatMatKhau tra dung DauBaoMat do chinh lan ghi tao ra (khong doc lai), moi lan doi mot dau khac", () =>
+        {
+            int ma = KhachBaoMat(out _);
+            True(kh.DatMatKhau(ma, "Moi@12345", out var d1)); Eq(d1, kh.LayTheoMa(ma)!.DauBaoMat);
+            True(kh.DatMatKhau(ma, "Moi@67890", out var d2)); Eq(d2, kh.LayTheoMa(ma)!.DauBaoMat); True(d1 != d2);
+            var dauCu = d2; True(kh.DatMatKhau(ma, "Moi@11111")); True(kh.LayTheoMa(ma)!.DauBaoMat != dauCu);
         });
 
         Test("S56 SEC-01 PoC HTTP that: sai 6 lan -> khoa, mat khau dung luc khoa van bi tu choi (khong co cookie), het 15 phut vao duoc; trang co header bao mat", () => Task.Run(async () =>

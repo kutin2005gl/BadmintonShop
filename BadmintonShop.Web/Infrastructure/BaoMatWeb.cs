@@ -56,10 +56,15 @@ public static class BaoMatWeb
                 + "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
         return app.Use(async (ctx, next) =>
         {
-            var h = ctx.Response.Headers;
-            h["X-Content-Type-Options"] = "nosniff";
-            h["Referrer-Policy"] = "strict-origin-when-cross-origin";
-            h["Content-Security-Policy"] = csp;
+            // OnStarting: dat header ngay truoc khi phan hoi duoc gui, nen UseExceptionHandler (Response.Clear()) khong lam mat header cua trang 500
+            ctx.Response.OnStarting(() =>
+            {
+                var h = ctx.Response.Headers;
+                h["X-Content-Type-Options"] = "nosniff";
+                h["Referrer-Policy"] = "strict-origin-when-cross-origin";
+                h["Content-Security-Policy"] = csp;
+                return Task.CompletedTask;
+            });
             await next();
         });
     }

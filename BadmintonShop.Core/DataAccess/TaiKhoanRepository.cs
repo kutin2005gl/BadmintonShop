@@ -109,7 +109,9 @@ public class TaiKhoanRepository
             khoaDenUtc = ChinhSachKhoaDangNhap.GhiLanSai("TaiKhoan", "MaTK", tk.MaTK);
             return khoaDenUtc != null ? KetQuaDangNhap.TamKhoa : KetQuaDangNhap.SaiThongTin;
         }
-        if (r.Field<int>("SoLanSaiLienTiep") > 0 || khoaDen != null) ChinhSachKhoaDangNhap.DatLai("TaiKhoan", "MaTK", tk.MaTK);
+        // dung mat khau: chi thanh cong neu trang thai HIEN HANH xac nhan khong khoa; neu request khac vua khoa thi van tu choi va khong mo phien
+        if (!ChinhSachKhoaDangNhap.DatLaiNeuKhongKhoa("TaiKhoan", "MaTK", tk.MaTK, out khoaDenUtc))
+            return khoaDenUtc != null ? KetQuaDangNhap.TamKhoa : KetQuaDangNhap.SaiThongTin;
         // kiem mat khau truoc, de nguoi sai mat khau khong biet duoc TK co bi khoa hay khong
         if (!tk.TrangThai) return KetQuaDangNhap.BiKhoa;
 

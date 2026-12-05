@@ -52,7 +52,7 @@ public partial class FrmSaoLuu : Form
         }
         catch (Exception ex)
         {
-            BaoLoi("Sao lưu thất bại:\n" + ex.Message +
+            BaoLoi("Sao lưu thất bại:\n" + LoiCsdl.ThongBao(ex) +
                    "\n\nGợi ý: tài khoản chạy SQL Server cần quyền ghi vào thư mục này (thử thư mục mặc định của SQL Server).");
         }
         finally { DangXuLy(false, ""); }
@@ -75,7 +75,7 @@ public partial class FrmSaoLuu : Form
             (Owner as FrmMain)?.DangXuatBatBuoc();   // tai khoan / quyen co the da khac sau khi phuc hoi
             Close();
         }
-        catch (Exception ex) { BaoLoi("Phục hồi thất bại, dữ liệu hiện tại được giữ nguyên:\n" + ex.Message); }
+        catch (Exception ex) { BaoLoi("Phục hồi thất bại, dữ liệu hiện tại được giữ nguyên:\n" + LoiCsdl.ThongBao(ex)); }
         finally { if (!IsDisposed) DangXuLy(false, ""); }
     }
 

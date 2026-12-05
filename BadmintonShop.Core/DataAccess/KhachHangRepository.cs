@@ -101,7 +101,9 @@ public class KhachHangRepository
             khoaDenUtc = ChinhSachKhoaDangNhap.GhiLanSai("KhachHang", "MaKH", tim.MaKH);
             return khoaDenUtc != null ? KetQuaDangNhap.TamKhoa : KetQuaDangNhap.SaiThongTin;
         }
-        if (tim.SoLanSaiLienTiep > 0 || tim.KhoaDen != null) ChinhSachKhoaDangNhap.DatLai("KhachHang", "MaKH", tim.MaKH);
+        // dung mat khau: chi thanh cong neu trang thai HIEN HANH (khong phai ban doc luc dau) xac nhan khong khoa; neu request khac vua khoa thi van tu choi
+        if (!ChinhSachKhoaDangNhap.DatLaiNeuKhongKhoa("KhachHang", "MaKH", tim.MaKH, out khoaDenUtc))
+            return khoaDenUtc != null ? KetQuaDangNhap.TamKhoa : KetQuaDangNhap.SaiThongTin;
         // kiem mat khau truoc, de nguoi sai mat khau khong biet duoc TK co bi khoa hay khong
         if (!tim.TrangThai) return KetQuaDangNhap.BiKhoa;
         kh = tim;
@@ -110,9 +112,17 @@ public class KhachHangRepository
 
     // TV1: dat mat khau moi cho khach hang (doi / quen mat khau), bam lai bang BCrypt; SEC-06 doi DauBaoMat de cookie cu het hieu luc, dat lai bo dem khoa
     public bool DatMatKhau(int maKH, string matKhauMoiTho)
-        => DbHelper.ExecuteNonQuery("UPDATE KhachHang SET MatKhau = @mk, DauBaoMat = NEWID(), SoLanSaiLienTiep = 0, KhoaDen = NULL WHERE MaKH = @ma",
-                                    new SqlParameter("@mk", MatKhauHelper.BamMatKhau(matKhauMoiTho)),
-                                    new SqlParameter("@ma", maKH)) > 0;
+        => DatMatKhau(maKH, matKhauMoiTho, out _);
+
+    // TV1: nhu tren nhung tra ve DauBaoMat do CHINH lan ghi nay tao ra (Guid sinh o C#, ghi cung cau UPDATE), de Web cap cookie dung dau do ma khong doc lai bang (tranh nhan nham dau cua lan dat lai dong thoi)
+    public bool DatMatKhau(int maKH, string matKhauMoiTho, out Guid dauBaoMat)
+    {
+        dauBaoMat = Guid.NewGuid();
+        return DbHelper.ExecuteNonQuery("UPDATE KhachHang SET MatKhau = @mk, DauBaoMat = @dau, SoLanSaiLienTiep = 0, KhoaDen = NULL WHERE MaKH = @ma",
+                                        new SqlParameter("@mk", MatKhauHelper.BamMatKhau(matKhauMoiTho)),
+                                        new SqlParameter("@dau", dauBaoMat),
+                                        new SqlParameter("@ma", maKH)) > 0;
+    }
 
     // TV1: chuan hoa email: cat khoang trang, doi ve chu thuong
 
