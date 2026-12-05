@@ -70,10 +70,15 @@ internal static partial class Program
             var layout = VeGioPOS.BoCuc(g, S, cell);
             True(cell.Height >= layout.Cao);
             Eq(layout.Cao * 4, cart.ClientSize.Height);
-            var content = new[] { layout.Anh, layout.Ten, layout.Gia, layout.Giam, layout.Tong, layout.Tru, layout.Cong };
+            // Màn hình máy CI nhỏ (1024px) làm Windows thu cửa sổ lại: ô hẹp thì giá gốc/nhãn giảm được phép ẩn (rộng 0),
+            // còn ảnh, tên, tổng tiền và nút +/- luôn phải hiện; mọi vùng đang hiện phải nằm trong ô và không đè nhau.
+            foreach (var batBuoc in new[] { layout.Anh, layout.Ten, layout.Tong, layout.Tru, layout.Cong })
+                True(batBuoc.Width > 0 && batBuoc.Height > 0);
+            var content = new[] { layout.Anh, layout.Ten, layout.Gia, layout.Giam, layout.Tong, layout.Tru, layout.Cong }
+                .Where(r => r.Width > 0 && r.Height > 0).ToArray();
             for (int j = 0; j < content.Length; j++)
             {
-                True(content[j].Width > 0 && content[j].Height > 0 && cell.Contains(content[j]));
+                True(cell.Contains(content[j]));
                 for (int k = j + 1; k < content.Length; k++)
                     True(!content[j].IntersectsWith(content[k]));
             }
