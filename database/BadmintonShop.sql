@@ -1,4 +1,4 @@
-﻿/* =====================================================================
+/* =====================================================================
    BadmintonShop - 01_CreateDatabase.sql
    Tao CSDL, bang, khoa chinh, khoa ngoai, rang buoc CHECK, chi muc.
    Nguoi phu trach: SV1
@@ -802,7 +802,7 @@ SET NOCOUNT ON;
 SET XACT_ABORT ON;
 BEGIN TRANSACTION;
 
-IF NOT EXISTS (SELECT 1 FROM HoaDon WITH (UPDLOCK, HOLDLOCK) WHERE GhiChu = N'[MAU_SV4]')
+IF NOT EXISTS (SELECT 1 FROM HoaDon WITH (UPDLOCK, HOLDLOCK) WHERE GhiChu = N'[MAU_SV4]' AND LoaiBan = N'Tại quầy')
 BEGIN
 
     DECLARE @nvBan1 INT = (SELECT MIN(MaNV) FROM NhanVien WHERE Email = 'nhanvien@shopcaulong.vn');

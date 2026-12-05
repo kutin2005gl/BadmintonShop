@@ -1,4 +1,4 @@
-﻿/* =====================================================================
+/* =====================================================================
    BadmintonShop - 03_SampleData.sql
    Du lieu demo. Moi thanh vien BO SUNG phan cua minh vao dung muc.
    Them bang cha truoc: DanhMuc -> SanPham, NhanVien -> TaiKhoan, HoaDon -> ChiTietHoaDon
@@ -384,7 +384,7 @@ SET NOCOUNT ON;
 SET XACT_ABORT ON;
 BEGIN TRANSACTION;
 
-IF NOT EXISTS (SELECT 1 FROM HoaDon WITH (UPDLOCK, HOLDLOCK) WHERE GhiChu = N'[MAU_SV4]')
+IF NOT EXISTS (SELECT 1 FROM HoaDon WITH (UPDLOCK, HOLDLOCK) WHERE GhiChu = N'[MAU_SV4]' AND LoaiBan = N'Tại quầy')
 BEGIN
 
     DECLARE @nvBan1 INT = (SELECT MIN(MaNV) FROM NhanVien WHERE Email = 'nhanvien@shopcaulong.vn');
