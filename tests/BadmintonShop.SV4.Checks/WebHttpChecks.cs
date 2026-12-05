@@ -16,6 +16,7 @@ using Microsoft.Extensions.Logging;
 internal static partial class Program
 {
     private static void WebHttpChecks()=>Test("H01 live Kestrel MVC checkout / anti-forgery / ownership / Desktop state / stale quote",()=>Task.Run(WebHttpAsync).GetAwaiter().GetResult());
+    // TV1: chạy các kịch bản HTTP với máy chủ Web và CSDL kiểm thử
     private static async Task WebHttpAsync()
     {
         // CO-02: moi khach chi dung 1 lan moi ma voucher -> don thu hai cua cung khach dung ma khac (HTTP20B, cung 20%).
@@ -76,9 +77,71 @@ internal static partial class Program
             await http.PostAsync($"/DonHang/Huy/{cancellable}",new FormUrlEncodedContent(new Dictionary<string,string> { ["__RequestVerificationToken"]=Token(html) }));
             Eq("Đã hủy",repo.LayTheoMa(cancellable)!.TrangThai);Eq(19,Stock(product));
             await http.PostAsync($"/DonHang/Huy/{cancellable}",new FormUrlEncodedContent(new Dictionary<string,string> { ["__RequestVerificationToken"]=Token(html) }));Eq(19,Stock(product));
+            Test("H01B remove invalid voucher from cart or checkout, then place order",
+                () => CheckRemoveInvalidVoucher(http).GetAwaiter().GetResult());
         }
         finally { await app.StopAsync(); }
     }
+    // TV1: kiểm tra khách có thể bỏ mã lỗi trên cả hai trang và tiếp tục đặt hàng
+    private static async Task CheckRemoveInvalidVoucher(HttpClient http)
+    {
+        const string invalid = "VOUCHER-KHONG-TON-TAI";
+        foreach (var page in new[] { "/GioHang", "/DatHang" })
+        {
+            await GetHtml(http, "/__test/cart");
+            using var applied = await http.PostAsync("/GioHang/ApDungVoucher", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = await GetHtml(http, "/__test/token"),
+                ["maVoucher"] = invalid,
+                ["returnUrl"] = page
+            }));
+            Eq(HttpStatusCode.Redirect, applied.StatusCode);
+
+            var cart = await GetHtml(http, "/GioHang");
+            var checkout = await GetHtml(http, "/DatHang");
+            string cartForm = RemoveVoucherForm(cart, invalid);
+            string checkoutForm = RemoveVoucherForm(checkout, invalid);
+            int orders = Orders();
+            using var blocked = await Checkout(http, checkout);
+            Eq(HttpStatusCode.OK, blocked.StatusCode);
+            Eq(orders, Orders());
+
+            using var unprotected = await http.PostAsync("/GioHang/BoVoucher", null);
+            Eq(HttpStatusCode.BadRequest, unprotected.StatusCode);
+
+            var fields = new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = Token(page == "/GioHang" ? cartForm : checkoutForm)
+            };
+            if (page == "/DatHang") fields["returnUrl"] = page;
+            using var removed = await http.PostAsync("/GioHang/BoVoucher", new FormUrlEncodedContent(fields));
+            Eq(HttpStatusCode.Redirect, removed.StatusCode);
+            Eq(page, removed.Headers.Location?.ToString());
+            checkout = await GetHtml(http, "/DatHang");
+            True(!checkout.Contains(invalid) && !checkout.Contains("/GioHang/BoVoucher"));
+
+            using var placed = await Checkout(http, checkout);
+            Eq(HttpStatusCode.Redirect, placed.StatusCode);
+            True(placed.Headers.Location!.ToString().Contains("/DatHang/ThanhCong"));
+            int id = RedirectId(placed);
+            await GetHtml(http, placed.Headers.Location.ToString());
+            Eq(orders + 1, Orders());
+            Eq(99m, new HoaDonRepository().LayTheoMa(id)!.TongTien);
+            True(string.IsNullOrEmpty(new KhuyenMaiRepository().LayVoucherCuaHoaDon(id)));
+        }
+    }
+
+    // TV1: lấy đúng form bỏ mã để kiểm tra nút POST, token và ô nhập lại
+    private static string RemoveVoucherForm(string html, string invalid)
+    {
+        var input = Regex.Match(html, "<input\\b[^>]*name=\"maVoucher\"[^>]*>");
+        True(input.Success && input.Value.Contains($"value=\"{invalid}\"") && !input.Value.Contains("required"));
+        var form = Regex.Match(html, "<form\\b(?=[^>]*action=\"/GioHang/BoVoucher\")(?=[^>]*method=\"post\")[^>]*>.*?</form>", RegexOptions.Singleline);
+        True(form.Success && WebUtility.HtmlDecode(form.Value).Contains("Bỏ mã"));
+        Token(form.Value);
+        return form.Value;
+    }
+
     private static async Task CheckAddCart(Uri origin, int product)
     {
         using var handler = new HttpClientHandler { CookieContainer = new CookieContainer(), AllowAutoRedirect = false };
