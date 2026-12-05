@@ -25,7 +25,7 @@ public class KetQuaGioHang
 {
     public List<DongGioHang> Dong { get; } = new();
     public string? VoucherYeuCau { get; set; } // normalized input, including a valid voucher losing to an invoice offer
-    public decimal TienHangTruocGiam => Dong.Sum(d=>d.SoLuong*d.DonGia);
+    public decimal TienHangTruocGiam => Dong.Where(d=>!d.HetHang).Sum(d=>d.SoLuong*d.DonGia);
     public decimal TienGiamSanPham => TienHangTruocGiam-TongTienHang;
     public decimal TongTienHang { get; set; }    // tong ThanhTien (da giam theo SP)
     public decimal TienGiamHoaDon { get; set; }  // giam theo bac hoa don hoac voucher
@@ -43,6 +43,6 @@ public class KetQuaGioHang
     public string? LoiVoucher { get; set; }      // co khi khach nhap voucher nhung khong hop le
     public List<string> CanhBao { get; } = new();
     public decimal TongThanhToan => Math.Max(0, TongTienHang - TienGiamHoaDon);
-    public int TongSoLuong => Dong.Sum(d => d.SoLuong);
+    public int TongSoLuong => Dong.Where(d => !d.HetHang).Sum(d => d.SoLuong);
     public bool CoTheDatHang => Dong.Count > 0 && Dong.All(d => d.DuHang);
 }

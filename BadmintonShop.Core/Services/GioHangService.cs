@@ -67,7 +67,8 @@ public class GioHangService
             kq.Dong.Add(dong);
         }
 
-        kq.TongTienHang = kq.Dong.Sum(d => d.ThanhTien);
+        // dong het hang van hien thi nhung khong tinh vao tien hang / giam gia / nguong (khi dat hang bi chan hoac strict da bao loi)
+        kq.TongTienHang = kq.Dong.Where(d => !d.HetHang).Sum(d => d.ThanhTien);
 
         var giam = _km.TinhGiamHoaDonChiTiet(kq.TongTienHang, bayGio, maVoucher);
         kq.MaCTKM = giam.MaCTKM;
