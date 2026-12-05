@@ -117,7 +117,7 @@ internal static partial class Program
         True(!lichSu.Contains($">#{donCu}</td>") && !lichSu.Contains($">#{donVangLaiMoi}</td>"));
     }
 
-    // TV1: kiem link theo doi sau dat don, tra cuu chi don vang lai, quyen xem het khi dang nhap/xuat, POST thanh toan don da huy
+    // TV1: Kiểm tra quyền xem đơn và tiếp tục thanh toán qua các luồng đặt hàng, tra cứu và đăng nhập
     private static async Task KiemTraDonVangLaiPhienAsync()
     {
         int sanPham = Product();
@@ -130,12 +130,15 @@ internal static partial class Program
         using var vangLai = KhachHttp(goc, out _);
         using var taiKhoan = KhachHttp(goc, out _);
 
+        // TV1: Gửi form với mã chống giả mạo của phiên
         async Task<HttpResponseMessage> GuiForm(HttpClient http, string trang, string action, Dictionary<string, string> duLieu)
         {
             duLieu["__RequestVerificationToken"] = Token(await GetHtml(http, trang));
             using var form = new FormUrlEncodedContent(duLieu);
             return await http.PostAsync(action, form);
         }
+
+        // TV1: Thêm sản phẩm, đặt đơn và lấy mã đơn từ phản hồi
         async Task<int> DatDon(HttpClient http, string trang, string tt)
         {
             using var them = await GuiForm(http, trang, "/GioHang/Them", new() { ["maSP"] = sanPham.ToString() });
@@ -164,7 +167,10 @@ internal static partial class Program
             ["MatKhau"] = MatKhauMau, ["XacNhanMatKhau"] = MatKhauMau
         });
         Eq(HttpStatusCode.Redirect, dangKy.StatusCode);
-        int donTk = await DatDon(taiKhoan, "/TaiKhoan/HoSo", "COD");
+        int donTk = await DatDon(taiKhoan, "/TaiKhoan/HoSo", "Online");
+        var linkThanhToanTk = $"href=\"/DatHang/ThanhToanOnline/{donTk}\"";
+        True((await GetHtml(taiKhoan, $"/DonHang/ChiTiet/{donTk}")).Contains(linkThanhToanTk));
+        True((await GetHtml(taiKhoan, $"/DatHang/ThanhCong/{donTk}")).Contains(linkThanhToanTk));
         True(hoaDon.LayTheoMa(donTk)!.MaKH == khachHang.LayTheoEmail(email)!.MaKH);
         using var traCuu = KhachHttp(goc, out _);
         using var tra = await GuiForm(traCuu, "/DonHang/TraCuu", "/DonHang/TraCuu", new() { ["maDon"] = donTk.ToString(), ["sdt"] = sdt });
@@ -193,12 +199,26 @@ internal static partial class Program
         Eq(HttpStatusCode.Redirect, x2.StatusCode);
         True(x2.Headers.Location?.ToString().Contains("/DonHang/TraCuu") == true);
 
-        // 4) thanh toan online don da huy: khong bao thanh cong
+        // Tra cứu A, đặt B và kiểm tra cả hai quyền xem còn hiệu lực.
+        using var traDonVl = await GuiForm(vangLai, "/DonHang/TraCuu", "/DonHang/TraCuu", new() { ["maDon"] = donVl.ToString(), ["sdt"] = sdt });
+        Eq($"/DonHang/XemDon/{donVl}", traDonVl.Headers.Location?.ToString());
         int donOn = await DatDon(vangLai, "/TaiKhoan/DangKy", "Online");
+        var linkThanhToan = $"href=\"/DatHang/ThanhToanOnline/{donOn}\"";
+        True((await GetHtml(vangLai, $"/DonHang/XemDon/{donVl}")).Contains("#" + donVl));
+        True((await GetHtml(vangLai, $"/DonHang/XemDon/{donOn}")).Contains(linkThanhToan));
+        var congThanhToan = await GetHtml(vangLai, $"/DatHang/ThanhToanOnline/{donOn}");
+        True(congThanhToan.Contains($"href=\"/DatHang/ThanhCong/{donOn}\""));
+        True((await GetHtml(vangLai, $"/DatHang/ThanhCong/{donOn}")).Contains(linkThanhToan));
+        True(!(await GetHtml(traCuu, $"/DonHang/XemDon/{donOn}")).Contains(linkThanhToan));
+        using var thanhToanQuaTraCuu = await traCuu.GetAsync($"/DatHang/ThanhToanOnline/{donOn}");
+        Eq(HttpStatusCode.NotFound, thanhToanQuaTraCuu.StatusCode);
+
+        // Đơn đã hủy không thể tiếp tục thanh toán.
         True(new DonHangOnlineRepository().HuyDon(donOn, hoaDon.LayTheoMa(donOn)!.MaKH!.Value));
         using var tt = await GuiForm(vangLai, "/TaiKhoan/DangKy", $"/DatHang/ThanhToanOnline/{donOn}", new());
         Eq(HttpStatusCode.Redirect, tt.StatusCode);
         var sau = await GetHtml(vangLai, tt.Headers.Location!.ToString());
+        True(!sau.Contains(linkThanhToan));
         sau = System.Net.WebUtility.HtmlDecode(sau);
         True(!sau.Contains("Thanh toán online (giả lập) thành công"));
         True(sau.Contains("không thể thanh toán"));
