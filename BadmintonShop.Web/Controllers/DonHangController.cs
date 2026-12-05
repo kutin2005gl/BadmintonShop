@@ -184,6 +184,8 @@ public class DonHangController : Controller
         int maKH;
         var sdtXacThuc = s.GetString(PhienXemDon.SdtDaXacThucKey);
         if (s.GetInt32(PhienXemDon.TraCuuHDKey) == id) maKH = s.GetInt32(PhienXemDon.TraCuuKHKey) ?? 0;
+        // đơn vãng lai vừa đặt trong phiên vẫn xem được dù sau đó khách tra cứu đơn khác (2 ô quyền riêng)
+        else if (s.GetInt32(PhienXemDon.GuestHDKey) == id) maKH = s.GetInt32(PhienXemDon.GuestKHKey) ?? 0;
         else if (sdtXacThuc != null && _donHang.TraCuuMaKHTheoSDT(id, sdtXacThuc) is int kh)
         {
             maKH = kh;

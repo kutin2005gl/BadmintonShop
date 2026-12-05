@@ -112,9 +112,10 @@ public class TaiKhoanController : Controller
     public async Task<IActionResult> DangXuat()
     {
         await HttpContext.DangXuatKhachHangAsync();
-        // LOG-07: máy dùng chung — chỉ xóa giỏ hàng + voucher (KHÔNG Clear cả phiên: giữ bộ đếm khóa tra cứu OTP chống dò)
+        // LOG-07: máy dùng chung — xóa giỏ, voucher và quyền xem đơn vãng lai; KHÔNG Clear cả phiên để giữ bộ đếm chống dò tra cứu.
+        // Rủi ro chấp nhận: tab khác ghi phiên đúng lúc đăng xuất có thể ghi lại khóa cũ (race rất hẹp).
         HttpContext.Session.XoaGio();
-        PhienXemDon.XoaQuyen(HttpContext.Session);   // may dung chung: khong con xem lai don vang lai cu
+        PhienXemDon.XoaQuyen(HttpContext.Session);
         return RedirectToAction("Index", "Home");
     }
 
