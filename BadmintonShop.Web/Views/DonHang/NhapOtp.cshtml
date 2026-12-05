@@ -9,14 +9,14 @@
 <div class="auth-khung">
     <div class="auth-card">
         <h1 class="auth-title">Nhập mã OTP</h1>
-        <p class="auth-sub">Mã xác thực 6 chữ số đã được gửi tới số <strong>@Model.SDT</strong>. Mã có hiệu lực trong 5 phút.</p>
+        <p class="auth-sub">Nhập mã xác thực 6 chữ số để xem đơn của số <strong>@Model.SDT</strong>. Mã có hiệu lực trong 5 phút.</p>
 
         @if (!string.IsNullOrEmpty(otpDemo))
         {
             <div class="alert-warn text-center !mb-6">
                 <div class="font-bold uppercase tracking-wider text-xs">OTP mô phỏng (chỉ dùng để demo)</div>
                 <div class="text-4xl font-extrabold tracking-[0.3em] my-3 tabular-nums">@otpDemo</div>
-                <div class="text-xs">Mã này không được gửi qua SMS thật.</div>
+                <div class="text-xs">Hệ thống demo không gửi SMS thật: hãy nhập mã hiển thị ở trên.</div>
             </div>
         }
 

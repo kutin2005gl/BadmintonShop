@@ -12,6 +12,9 @@ public static class LoiCsdl
     // ma loi ket noi thuong gap: khong tim thay server/instance (LocalDB = 50), het thoi gian, dang nhap that bai, mat ket noi
     private static readonly int[] LoiKetNoi = { -1, 2, 26, 40, 50, 53, 64, 121, 233, 1225, 4060, 10054, 10060, 11001, 18456 };
 
+    /// <summary>Web gan true khi khoi dong: thong bao cho khach khong lo chi tiet ky thuat (SQL Server, chuoi ket noi, nhap hang). Desktop de false.</summary>
+    public static bool DungChoKhachWeb { get; set; }
+
     // TV1: tra ve thong bao tieng Viet de hieu cho 1 loi xay ra khi lam viec voi CSDL; SEC-04 loi thieu quyen (KiemTraQuyen) tra nguyen thong bao tieng Viet
     public static string ThongBao(Exception ex)
     {
@@ -20,7 +23,7 @@ public static class LoiCsdl
 
         // loi do trigger trong 02_Triggers.sql RAISERROR (tieng Viet khong dau)
         if (CoNoiDung(sql, "khong du ton kho"))
-            return "Sản phẩm không đủ tồn kho. Vui lòng giảm số lượng hoặc nhập thêm hàng.";
+            return DungChoKhachWeb ? "Sản phẩm không đủ hàng. Vui lòng giảm số lượng hoặc chọn sản phẩm khác." : "Sản phẩm không đủ tồn kho. Vui lòng giảm số lượng hoặc nhập thêm hàng.";
         if (CoNoiDung(sql, "khong the mo lai don hang da huy"))
             return "Không thể mở lại đơn hàng đã hủy.";
 
@@ -30,7 +33,7 @@ public static class LoiCsdl
             547          => "Dữ liệu không hợp lệ hoặc đang được dùng ở nơi khác nên không thể lưu / xóa.",
             -2           => "Cơ sở dữ liệu phản hồi quá lâu. Vui lòng thử lại.",
             _ when LoiKetNoi.Contains(sql.Number) || sql.Class >= 20   // muc 20+ = loi nghiem trong / mat ket noi
-                         => "Không kết nối được cơ sở dữ liệu. Kiểm tra SQL Server đã chạy và chuỗi kết nối.",
+                         => DungChoKhachWeb ? "Hệ thống tạm thời chưa phản hồi. Vui lòng thử lại sau ít phút." : "Không kết nối được cơ sở dữ liệu. Kiểm tra SQL Server đã chạy và chuỗi kết nối.",
             _            => KhongRoLoi(sql),
         };
     }
