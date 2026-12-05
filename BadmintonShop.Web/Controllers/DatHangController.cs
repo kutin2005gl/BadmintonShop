@@ -24,11 +24,11 @@ public class DatHangController : Controller
     private bool DaDangNhap => User.Identity?.IsAuthenticated == true && User.LayMaKH() != null;
     private int MaKHDangNhap => User.LayMaKH() ?? 0;
 
-    // MaKH duoc phep xem don 'maHD': khach dang nhap, hoac khach vang lai vua dat dung don do trong phien nay
-    private int MaKHXemDon(int maHD)
+    // TV1: Xác định mã khách được xem đơn theo tài khoản hoặc phiên đặt hàng vãng lai
+    private static int MaKHXemDon(HttpContext context, int maHD)
     {
-        if (DaDangNhap) return MaKHDangNhap;
-        var s = HttpContext.Session;
+        if (context.User.Identity?.IsAuthenticated == true && context.User.LayMaKH() is int maKH) return maKH;
+        var s = context.Session;
         return s.GetInt32(PhienXemDon.GuestHDKey) == maHD ? s.GetInt32(PhienXemDon.GuestKHKey) ?? 0 : 0;
     }
 
@@ -40,19 +40,26 @@ public class DatHangController : Controller
         if (gio.Dong.Count == 0) return RedirectToAction("Index", "GioHang");
         HttpContext.Session.SetString(QuoteKey, XacNhanGia.DauVanTay(gio));
         var vm = new DatHangViewModel { Gio = gio, DaDangNhap = DaDangNhap };
-        if (DaDangNhap) vm.DiaChi = _khachHang.LayTheoMa(MaKHDangNhap)?.DiaChi ?? "";
+        NapHoSoDatHang(vm, dienDiaChi: true);
         return TrangDatHang(vm);
     }
 
-    // TV1: bo sung ho ten/SDT tu ho so va thuong hieu, danh muc cua tung dong roi hien trang dat hang
+    // TV1: Điền thông tin người nhận và kiểm tra số điện thoại trong hồ sơ
+    private void NapHoSoDatHang(DatHangViewModel vm, bool dienDiaChi = false)
+    {
+        if (!vm.DaDangNhap) return;
+
+        var kh = _khachHang.LayTheoMa(MaKHDangNhap);
+        vm.HoTen = kh?.HoTen ?? "";
+        vm.SDT = kh?.SDT ?? "";
+        if (dienDiaChi) vm.DiaChi = kh?.DiaChi ?? "";
+        if (KhachHangRepository.ChuanHoaSDT(vm.SDT) == null)
+            vm.Loi = "Hồ sơ chưa có số điện thoại hợp lệ. Vui lòng chọn Sửa trong hồ sơ để bổ sung số điện thoại trước khi đặt hàng.";
+    }
+
+    // TV1: Bổ sung thương hiệu và danh mục rồi hiển thị trang đặt hàng
     private IActionResult TrangDatHang(DatHangViewModel vm)
     {
-        if (vm.DaDangNhap)
-        {
-            var kh = _khachHang.LayTheoMa(MaKHDangNhap);
-            vm.HoTen = kh?.HoTen ?? "";
-            vm.SDT = kh?.SDT ?? "";
-        }
         var danhMuc = new DanhMucRepository().LayTatCa().ToDictionary(d => d.MaDM, d => d.TenDanhMuc);
         var sanPham = new SanPhamRepository();
         foreach (var d in vm.Gio.Dong)
@@ -92,6 +99,9 @@ public class DatHangController : Controller
 
         try
         {
+            NapHoSoDatHang(vm);
+            if (vm.Loi != null) return TrangDatHang(vm);
+
             if (HttpContext.Session.GetString(QuoteKey) != XacNhanGia.DauVanTay(gio))
             {
                 HttpContext.Session.SetString(QuoteKey, XacNhanGia.DauVanTay(gio));
@@ -107,9 +117,6 @@ public class DatHangController : Controller
             {
                 HttpContext.Session.SetInt32(PhienXemDon.GuestHDKey, maHD);
                 HttpContext.Session.SetInt32(PhienXemDon.GuestKHKey, maKH);
-                // cap luon quyen xem dung don nay qua XemDon (giong tra cuu dung ma don + SDT)
-                HttpContext.Session.SetInt32(PhienXemDon.TraCuuHDKey, maHD);
-                HttpContext.Session.SetInt32(PhienXemDon.TraCuuKHKey, maKH);
             }
             _ = EmailService.GuiXacNhanDonAsync(maHD, maKH);   // SV3: gui email xac nhan (khong cho, loi gui mail khong lam hong don)
             return tt == "Online"
@@ -132,19 +139,19 @@ public class DatHangController : Controller
         return TrangDatHang(vm);
     }
 
-    // TV1: don con thanh toan online duoc khong (cua khach, Online, Cho xac nhan); dung chung cho GET va POST
-    private static bool DonThanhToanDuoc(BadmintonShop.Core.Models.HoaDon? hd)
-        => hd != null && hd.HinhThucTT == "Online" && hd.TrangThai == "Chờ xác nhận";
+    // TV1: Kiểm tra quyền thanh toán và trạng thái của đơn online
+    internal static bool DonThanhToanDuoc(BadmintonShop.Core.Models.HoaDon hd, HttpContext context)
+        => hd.HinhThucTT == "Online" && hd.TrangThai == "Chờ xác nhận" && hd.MaKH == MaKHXemDon(context, hd.MaHD);
 
     // TV3: man hinh thanh toan online GIA LAP (khong goi cong thanh toan that)
     [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public IActionResult ThanhToanOnline(int id)
     {
-        var hd = _donHang.LayDonCuaKhach(id, MaKHXemDon(id));
+        var maKH = MaKHXemDon(HttpContext, id);
+        var hd = _donHang.LayDonCuaKhach(id, maKH);
         if (hd == null) return NotFound();
-        if (!DonThanhToanDuoc(hd))
+        if (!DonThanhToanDuoc(hd, HttpContext))
             return RedirectToAction(nameof(ThanhCong), new { id });
-        var maKH = MaKHXemDon(id);
         var dong = _donHang.LayChiTietHienThi(id, maKH);
         var truoc = dong.Rows.Cast<System.Data.DataRow>().Sum(r => Convert.ToInt32(r["SoLuong"]) * Convert.ToDecimal(r["DonGia"]));
         var sauGiamSP = dong.Rows.Cast<System.Data.DataRow>().Sum(r => Convert.ToDecimal(r["ThanhTien"]));
@@ -158,13 +165,13 @@ public class DatHangController : Controller
         });
     }
 
-    // TV1: xac nhan thanh toan online gia lap; don khong con hop le thi bao ly do, khong bao thanh cong
+    // TV1: Xác nhận thanh toán giả lập hoặc báo đơn không đủ điều kiện
     [HttpPost, ValidateAntiForgeryToken, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public IActionResult ThanhToanOnline(int id, bool xacNhan = true)
     {
-        var hd = _donHang.LayDonCuaKhach(id, MaKHXemDon(id));
+        var hd = _donHang.LayDonCuaKhach(id, MaKHXemDon(HttpContext, id));
         if (hd == null) return NotFound();
-        if (!DonThanhToanDuoc(hd))
+        if (!DonThanhToanDuoc(hd, HttpContext))
         {
             TempData["Loi"] = hd.TrangThai == "Đã hủy"
                 ? "Đơn đã bị hủy hoặc đã được xác nhận, không thể thanh toán."
@@ -175,12 +182,18 @@ public class DatHangController : Controller
         return RedirectToAction(nameof(ThanhCong), new { id });
     }
 
-    // TV1: hien don vua dat theo quyen xem cua tai khoan hoac phien vang lai
+    // TV1: Hiển thị đơn vừa đặt và xác định có thể tiếp tục thanh toán
     [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public IActionResult ThanhCong(int id)
     {
-        var hd = _donHang.LayDonCuaKhach(id, MaKHXemDon(id));
+        var maKH = MaKHXemDon(HttpContext, id);
+        var hd = _donHang.LayDonCuaKhach(id, maKH);
         if (hd == null) return NotFound();
-        return View(new ChiTietDonViewModel { Don = hd, Dong = _donHang.LayChiTietHienThi(id, MaKHXemDon(id)) });
+        return View(new ChiTietDonViewModel
+        {
+            Don = hd,
+            Dong = _donHang.LayChiTietHienThi(id, maKH),
+            CoTheThanhToan = DonThanhToanDuoc(hd, HttpContext)
+        });
     }
 }

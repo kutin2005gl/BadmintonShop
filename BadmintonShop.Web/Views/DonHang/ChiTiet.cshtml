@@ -88,9 +88,13 @@ else
                 @if (traCuu) { <div>Số điện thoại: @ViewData["SDTChe"]</div> }
                 @if (!string.IsNullOrWhiteSpace(hd.GhiChu)) { <div>Ghi chú: @hd.GhiChu</div> }
             </div>
+            @if (Model.CoTheThanhToan)
+            {
+                <a asp-controller="DatHang" asp-action="ThanhToanOnline" asp-route-id="@hd.MaHD" class="btn-accent mt-6 w-full">Tiếp tục thanh toán</a>
+            }
             @if (traCuu && hd.TrangThai == "Chờ xác nhận")
             {
-                <p class="mt-6 text-xs text-gray-500">Muốn hủy hoặc thay đổi đơn, vui lòng liên hệ cửa hàng (mục "Liên hệ" ở cuối trang) khi đơn còn ở trạng thái "Chờ xác nhận".</p>
+                <p class="mt-6 text-xs text-gray-500">Muốn hủy hoặc thay đổi đơn, vui lòng <a href="#lien-he" class="underline hover:text-primary">liên hệ cửa hàng</a> khi đơn còn ở trạng thái "Chờ xác nhận".</p>
             }
             else if (hd.TrangThai == "Chờ xác nhận")
             {

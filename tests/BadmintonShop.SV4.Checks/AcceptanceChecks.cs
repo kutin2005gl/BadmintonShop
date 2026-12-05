@@ -18,7 +18,7 @@ internal static partial class Program
         PhienDangNhap.BatDau(1,employee,"ui-review","Nghiệm thu DB thử",VaiTro.Admin);
         Application.Run(new FrmMain());PhienDangNhap.DangXuat();return 0;
     }
-    // A new database is mandatory; no existing catalog is accepted by this entry point.
+    // TV1: Chạy nghiệm thu với tài khoản có số điện thoại trong cơ sở dữ liệu kiểm thử mới
     private static int Acceptance(string[] args)
     {
         int index=Array.IndexOf(args,"--server");
@@ -31,7 +31,7 @@ internal static partial class Program
         if(args.Contains("--acceptance-ui-setup"))
         {
             // Prepare a fresh UI fixture without placing or completing an order for the operator.
-            DbHelper.ExecuteNonQuery("INSERT KhachHang(HoTen,Email,MatKhau) VALUES(N'Khách nghiệm thu','acceptance@example.invalid',@hash)",new SqlParameter("@hash",MatKhauHelper.BamMatKhau("TestOnly@123")));
+            DbHelper.ExecuteNonQuery("INSERT KhachHang(HoTen,Email,MatKhau,SDT) VALUES(N'Khách nghiệm thu','acceptance@example.invalid',@hash,'0390000142')",new SqlParameter("@hash",MatKhauHelper.BamMatKhau("TestOnly@123")));
             Ghi("UI fixture ready; no acceptance order created. Production Desktop login is NOT exercised.");
             Ghi($"RESULT: {passed} passed, {failed} failed. Output: {output}");
             File.WriteAllLines(Path.Combine(output,"results.txt"),log);
@@ -40,7 +40,7 @@ internal static partial class Program
         PhienDangNhap.BatDau(1,nv,"acceptance","Nghiệm thu DB thử",VaiTro.Admin);
         Test("E01 production Web process checkout -> Desktop form transition -> cached report refresh",()=>
         {
-            int kh=Convert.ToInt32(DbHelper.ExecuteScalar("INSERT KhachHang(HoTen,Email,MatKhau) VALUES(N'Khách nghiệm thu','acceptance@example.invalid',@hash);SELECT CAST(SCOPE_IDENTITY() AS int)",new SqlParameter("@hash",MatKhauHelper.BamMatKhau("TestOnly@123"))));
+            int kh=Convert.ToInt32(DbHelper.ExecuteScalar("INSERT KhachHang(HoTen,Email,MatKhau,SDT) VALUES(N'Khách nghiệm thu','acceptance@example.invalid',@hash,'0390000142');SELECT CAST(SCOPE_IDENTITY() AS int)",new SqlParameter("@hash",MatKhauHelper.BamMatKhau("TestOnly@123"))));
             var listener=new TcpListener(IPAddress.Loopback,0);listener.Start();int port=((IPEndPoint)listener.LocalEndpoint).Port;listener.Stop();
             var start=new ProcessStartInfo("dotnet") { UseShellExecute=false,CreateNoWindow=true,WindowStyle=ProcessWindowStyle.Hidden,WorkingDirectory=Path.Combine(root,"BadmintonShop.Web"),RedirectStandardOutput=true,RedirectStandardError=true };
             start.ArgumentList.Add(Path.Combine(root,"BadmintonShop.Web/bin/Debug/net8.0/BadmintonShop.Web.dll"));

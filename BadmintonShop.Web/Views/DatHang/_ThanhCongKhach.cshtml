@@ -110,6 +110,11 @@
         <a asp-controller="DonHang" asp-action="XemDon" asp-route-id="@hd.MaHD" class="btn-dark rounded-md border border-black normal-case tracking-normal">Theo dõi đơn hàng</a>
     </div>
 
+    @if (Model.CoTheThanhToan)
+    {
+        <a asp-controller="DatHang" asp-action="ThanhToanOnline" asp-route-id="@hd.MaHD" class="btn-accent mt-3 w-full rounded-md normal-case tracking-normal">Tiếp tục thanh toán</a>
+    }
+
     <div class="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 p-4">
         <svg class="shrink-0" xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
         <div class="min-w-0 flex-1">

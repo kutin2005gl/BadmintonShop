@@ -21,6 +21,7 @@ internal static partial class Program
     {
         // CO-02: moi khach chi dung 1 lan moi ma voucher -> don thu hai cua cung khach dung ma khac (HTTP20B, cung 20%).
         ResetOffers();int product=Product();Offer("SANPHAM",10,product);Offer("VOUCHER",20,code:"HTTP20");Offer("VOUCHER",20,code:"HTTP20B");
+        DbHelper.ExecuteNonQuery("UPDATE KhachHang SET SDT='0390000141' WHERE MaKH=@kh", new Microsoft.Data.SqlClient.SqlParameter("@kh", customer));
         var assembly=typeof(DatHangController).Assembly;
         var builder=WebApplication.CreateBuilder(new WebApplicationOptions { ApplicationName=assembly.GetName().Name,ContentRootPath=Path.Combine(root,"BadmintonShop.Web"),EnvironmentName="Development" });
         builder.Logging.ClearProviders();builder.WebHost.UseUrls("http://127.0.0.1:0");
@@ -62,6 +63,24 @@ internal static partial class Program
             string token=await otherClient.GetStringAsync("/__test/token");
             await otherClient.PostAsync($"/DonHang/Huy/{id}",new FormUrlEncodedContent(new Dictionary<string,string> { ["__RequestVerificationToken"]=token }));
             Eq("Hoàn thành",repo.LayTheoMa(id)!.TrangThai);
+
+            await otherClient.GetAsync("/__test/cart");
+            const string loiSdt = "Hồ sơ chưa có số điện thoại hợp lệ.";
+            var khongCoSdt = await GetHtml(otherClient, "/DatHang");
+            True(WebUtility.HtmlDecode(khongCoSdt).Contains(loiSdt));
+            int soDonTruoc = Orders();
+            using var formKhongCoSdt = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = Token(khongCoSdt),
+                ["diaChi"] = "HTTP integration test",
+                ["hinhThucTT"] = "COD",
+                ["sdt"] = "0390000141"
+            });
+            using var biChan = await otherClient.PostAsync("/DatHang/XacNhan", formKhongCoSdt);
+            Eq(HttpStatusCode.OK, biChan.StatusCode);
+            True(WebUtility.HtmlDecode(await biChan.Content.ReadAsStringAsync()).Contains(loiSdt));
+            Eq(soDonTruoc, Orders());
+
             // A changed price between GET confirmation and POST never silently creates an order.
             await http.GetAsync("/__test/cart?v=HTTP20B");html=await GetHtml(http,"/DatHang");int count=Orders();Price(product,110);
             var stale=await Checkout(http,html);Eq(HttpStatusCode.OK,stale.StatusCode);Eq(count,Orders());

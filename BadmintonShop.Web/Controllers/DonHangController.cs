@@ -176,7 +176,7 @@ public class DonHangController : Controller
         return View(_donHang.LayDonTheoSDT(so));
     }
 
-    // TV1: xem 1 don da tra cuu dung (ma don + SDT) hoac thuoc SDT da xac thuc OTP trong phien nay (chi xem, khong huy)
+    // TV1: Hiển thị đơn tra cứu hoặc đơn vãng lai và kiểm tra quyền thanh toán
     [HttpGet, AllowAnonymous, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public IActionResult XemDon(int id)
     {
@@ -197,7 +197,12 @@ public class DonHangController : Controller
         if (hd == null) return RedirectToAction(nameof(TraCuu));
         ViewData["TraCuu"] = true;
         ViewData["SDTChe"] = DinhDang.CheSDT(_khachHang.LayTheoMa(maKH)?.SDT);
-        return View("ChiTiet", new ChiTietDonViewModel { Don = hd, Dong = _donHang.LayChiTietHienThi(id, maKH) });
+        return View("ChiTiet", new ChiTietDonViewModel
+        {
+            Don = hd,
+            Dong = _donHang.LayChiTietHienThi(id, maKH),
+            CoTheThanhToan = DatHangController.DonThanhToanDuoc(hd, HttpContext)
+        });
     }
 
     // TV1: so phut con bi khoa tra cuu trong phien nay (0 = khong khoa)
@@ -218,17 +223,27 @@ public class DonHangController : Controller
     {
         var hd = _donHang.LayDonCuaKhach(id, MaKH);
         if (hd == null) return NotFound();
-        return View(new ChiTietDonViewModel { Don = hd, Dong = _donHang.LayChiTietHienThi(id,MaKH) });
+        return View(new ChiTietDonViewModel
+        {
+            Don = hd,
+            Dong = _donHang.LayChiTietHienThi(id, MaKH),
+            CoTheThanhToan = DatHangController.DonThanhToanDuoc(hd, HttpContext)
+        });
     }
 
-    // Main–sub uses the same ownership checks as the full detail page; never cache personal orders.
+    // TV1: Hiển thị chi tiết đơn trong danh sách và kiểm tra quyền thanh toán
     [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public IActionResult ChiTietDong(int id)
     {
         var hd = _donHang.LayDonCuaKhach(id, MaKH);
         if (hd == null) return NotFound();
         ViewData["Nhung"] = true;
-        return PartialView("ChiTiet", new ChiTietDonViewModel { Don = hd, Dong = _donHang.LayChiTietHienThi(id, MaKH) });
+        return PartialView("ChiTiet", new ChiTietDonViewModel
+        {
+            Don = hd,
+            Dong = _donHang.LayChiTietHienThi(id, MaKH),
+            CoTheThanhToan = DatHangController.DonThanhToanDuoc(hd, HttpContext)
+        });
     }
 
     // TV3: khach huy don khi con "Cho xac nhan"

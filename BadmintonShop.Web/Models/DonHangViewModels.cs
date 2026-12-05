@@ -34,6 +34,7 @@ public class ChiTietDonViewModel
 {
     public HoaDon Don { get; set; } = new();
     public DataTable Dong { get; set; } = new();
+    public bool CoTheThanhToan { get; set; }
 }
 
 /// <summary>Form tra cuu don cho khach chua dang nhap (ma don + SDT).</summary>
