@@ -173,7 +173,7 @@ public class KhuyenMaiQuanLyRepository
         }
     }
 
-    // TV1: luu chuong trinh (ma = 0 la them moi) cung ca ba nhom chi tiet trong 1 transaction, tra ve MaCTKM.
+    // TV3: luu chuong trinh (ma = 0 la them moi) cung ca ba nhom chi tiet trong 1 transaction, tra ve MaCTKM.
     // Loi o bat ky nhom nao -> huy toan bo.
     public int Luu(CTKM k, ChiTietKhuyenMai ct)
     {
@@ -252,7 +252,7 @@ public class KhuyenMaiQuanLyRepository
         }
     }
 
-    // TV1: bat / tat chuong trinh (khong xoa du lieu); SEC-04 can quyen SanPhamDanhMucKhuyenMai
+    // TV3: bat / tat chuong trinh (khong xoa du lieu)
     public void DatTrangThai(int ma, bool bat)
     {
         KiemTraQuyen.YeuCau(ChucNang.SanPhamDanhMucKhuyenMai);
@@ -261,7 +261,7 @@ public class KhuyenMaiQuanLyRepository
         if (n == 0) throw new InvalidOperationException("Chương trình không còn tồn tại. Hãy tải lại.");
     }
 
-    // TV1: xoa chuong trinh; da ap dung cho hoa don thi khong cho xoa (chi ngung ap dung); SEC-04 can quyen SanPhamDanhMucKhuyenMai
+    // TV3: xoa chuong trinh; da ap dung cho hoa don thi khong cho xoa (chi ngung ap dung)
     public void Xoa(int ma)
     {
         KiemTraQuyen.YeuCau(ChucNang.SanPhamDanhMucKhuyenMai);

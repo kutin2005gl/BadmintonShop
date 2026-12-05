@@ -12,7 +12,7 @@ namespace BadmintonShop.Core.DataAccess;
 public class DanhMucRepository
 {
     public DataTable LayDanhSachHienThi()=>DbHelper.ExecuteQuery("SELECT MaDM,TenDanhMuc FROM DanhMuc ORDER BY MaDM");
-    // TV1: them/sua danh muc tren repository dung chung, kiem ten trung trong transaction co khoa khoang; SEC-04 can quyen SanPhamDanhMucKhuyenMai (Web chi doc danh muc)
+    // SV4: thêm/sửa trên repository dùng chung, kiểm tên trùng trong transaction có khóa khoảng.
     public int Luu(DanhMuc dm)
     {
         KiemTraQuyen.YeuCau(ChucNang.SanPhamDanhMucKhuyenMai);
@@ -38,7 +38,7 @@ public class DanhMucRepository
         });
     }
 
-    // TV1: chan xoa danh muc co san pham, FK tiep tuc bao ve neu co ghi dong thoi; SEC-04 can quyen SanPhamDanhMucKhuyenMai
+    // SV4: chặn xóa danh mục có sản phẩm, FK tiếp tục bảo vệ nếu có ghi đồng thời.
     public void Xoa(int maDM)
     {
         KiemTraQuyen.YeuCau(ChucNang.SanPhamDanhMucKhuyenMai);

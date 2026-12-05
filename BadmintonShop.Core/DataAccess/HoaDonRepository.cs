@@ -63,7 +63,7 @@ public class HoaDonRepository
         SELECT ct.MaSP,sp.TenSP,ct.SoLuong,ct.DonGia,ct.GiamGia,ct.ThanhTien
         FROM ChiTietHoaDon ct JOIN SanPham sp ON ct.MaSP=sp.MaSP WHERE ct.MaHD=@ma ORDER BY ct.MaSP",new SqlParameter("@ma",ma));
 
-    // TV1: doi trang thai don Online (so sanh trang thai ky vong trong cung UPDATE; trigger hoan kho dung mot lan); SEC-04 can quyen DonHangPOS
+    // SV4: so sánh trạng thái kỳ vọng trong cùng UPDATE; trigger hoàn kho đúng một lần.
     public void ChuyenTrangThai(int ma, string hienTai, string moi, string? lyDo = null)
     {
         KiemTraQuyen.YeuCau(ChucNang.DonHangPOS);
@@ -87,7 +87,7 @@ public class HoaDonRepository
         return ThanhToanPOS(maNV,quote,cash,token);
     }
 
-    // TV1: thanh toan POS: tinh lai gia duoi khoa, doi chieu xac nhan truoc khi dung voucher / ghi dong; SEC-04 can quyen DonHangPOS
+    // SV4: reprice under locks and compare the confirmation before consuming a voucher or inserting any rows.
     public int ThanhToanPOS(int maNV,KetQuaGioHang quote,decimal tienKhachDua,Guid yeuCau)
     {
         KiemTraQuyen.YeuCau(ChucNang.DonHangPOS);

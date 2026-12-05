@@ -18,7 +18,7 @@ public class SanPhamRepository
                CASE WHEN sp.SoLuongTon=0 THEN N'Hết hàng' WHEN sp.SoLuongTon<=5 THEN N'Sắp hết (≤5)' ELSE N'Còn hàng' END AS CanhBao
         FROM SanPham sp JOIN DanhMuc dm ON dm.MaDM=sp.MaDM ORDER BY sp.TenSP");
 
-    // TV1: luu san pham (them ton = 0; sua tuyet doi khong ghi SoLuongTon, ton do phieu nhap/trigger quan ly); SEC-04 can quyen SanPhamDanhMucKhuyenMai
+    // SV4: thêm tồn = 0; sửa tuyệt đối không ghi SoLuongTon, tồn do phiếu nhập/trigger quản lý.
     public int Luu(SanPham sp)
     {
         KiemTraQuyen.YeuCau(ChucNang.SanPhamDanhMucKhuyenMai);
@@ -46,7 +46,7 @@ public class SanPhamRepository
             new SqlParameter("@tt",sp.TrangThai))!;
     }
 
-    // TV1: luon ngung ban thay vi xoa san pham de giu lich su giao dich; SEC-04 can quyen SanPhamDanhMucKhuyenMai
+    // SV4: luôn ngừng bán thay vì xóa sản phẩm để giữ lịch sử giao dịch.
     public void NgungBan(int maSP)
     {
         KiemTraQuyen.YeuCau(ChucNang.SanPhamDanhMucKhuyenMai);
