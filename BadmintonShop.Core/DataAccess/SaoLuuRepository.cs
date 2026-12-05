@@ -83,6 +83,14 @@ public class SaoLuuRepository
         SqlConnection.ClearAllPools();
     }
 
+    // TV1: đọc metadata của CSDL ứng dụng để kiểm tra cột đăng nhập sau phục hồi
+    public bool CoCotDangNhapMigration17()
+        => DbHelper.ExecuteScalar("""
+            SELECT CASE WHEN COL_LENGTH(N'dbo.KhachHang', N'DauBaoMat') IS NOT NULL
+                          AND COL_LENGTH(N'dbo.TaiKhoan', N'KhoaDen') IS NOT NULL
+                        THEN 1 ELSE 0 END
+            """) is 1;
+
     // TV1: tao menh de MOVE de file .bak tu may khac (duong dan .mdf/.ldf khac) van phuc hoi duoc vao dung cho CSDL hien tai
     private static (string Sql, List<SqlParameter> ThamSo) TaoMenhDeMove(SqlConnection conn, string ten, string fileBak)
     {
