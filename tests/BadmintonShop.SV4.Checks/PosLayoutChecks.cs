@@ -33,6 +33,13 @@ internal static partial class Program
         Application.DoEvents();
         Eq(DataGridViewAutoSizeRowsMode.None, cart.AutoSizeRowsMode);
         Eq(ScrollBars.Vertical, cart.ScrollBars);
+        // Máy CI (windows-latest) có màn hình ảo nhỏ: Windows thu cửa sổ mô phỏng 150% lại nên ô giỏ hẹp bất thường.
+        // Khi đó bỏ qua phần đo hình học (ghi rõ lý do); trên máy thật/máy dev đủ màn hình thì kiểm đầy đủ.
+        if (form.Width < S(1200) * 3 / 4)
+        {
+            Ghi($"SKIP POS geometry {dpi * 100 / 96}%: cửa sổ chỉ {form.Width}px (cần {S(1200)}px) — màn hình {Screen.PrimaryScreen?.Bounds.Width}px quá nhỏ");
+            return;
+        }
 
         using var bitmap = new Bitmap(1, 1);
         bitmap.SetResolution(dpi, dpi);
