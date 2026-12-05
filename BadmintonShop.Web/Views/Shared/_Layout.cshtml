@@ -194,10 +194,11 @@
                 <div>
                     <h4 class="text-sm font-bold uppercase mb-6">Đăng ký nhận tin</h4>
                     <p class="text-gray-400 text-sm mb-4">Nhận thông tin mới nhất về sản phẩm và khuyến mãi.</p>
-                    <form class="flex" onsubmit="return false;">
+                    <form class="flex" novalidate onsubmit="var i=this.querySelector('input'),m=document.getElementById('thongBaoNhanTin'),ok=/^[^\s\x40]+\x40[^\s\x40]+\.[^\s\x40]+$/.test(i.value.trim());m.textContent=ok?'Cảm ơn bạn đã đăng ký nhận tin!':'Email không hợp lệ';m.className='text-sm mt-3 '+(ok?'text-green-600':'text-red-500');if(ok)i.value='';return false;">
                         <input type="email" placeholder="Email của bạn" class="bg-white/10 text-white px-4 py-3 w-full outline-none focus:bg-white/20 transition-colors text-sm" />
                         <button type="submit" class="bg-primary hover:bg-blue-700 text-white px-4 py-3 font-bold text-sm uppercase transition-colors">Gửi</button>
                     </form>
+                    <p id="thongBaoNhanTin" class="text-sm mt-3" role="status" aria-live="polite"></p>
                 </div>
             </div>
             <div class="border-t border-gray-800 pt-8 mt-8 flex flex-col md:flex-row items-center justify-between">

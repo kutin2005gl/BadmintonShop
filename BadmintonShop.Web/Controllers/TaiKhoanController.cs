@@ -130,6 +130,18 @@ public class TaiKhoanController : Controller
         return View(new DangKyViewModel());
     }
 
+    // TV1: kiem tra do manh mat khau dung chung, them loi ModelState vao truong chi dinh neu yeu
+    private bool KiemTraDoManhMatKhau(string matKhau, string tenTruong)
+    {
+        if (MatKhauHelper.LaMatKhauManh(matKhau))
+            return true;
+
+        ModelState.AddModelError(
+            tenTruong,
+            "Mật khẩu phải có ít nhất 8 ký tự, gồm chữ hoa, chữ thường và chữ số.");
+        return false;
+    }
+
     // SEC-03: thong bao CHUNG khi email / SDT da co tai khoan, khong cho biet cai nao (chong do tai khoan)
     private const string ThongBaoDangKyTrung =
         "Không thể đăng ký bằng thông tin này. Nếu bạn đã có tài khoản, hãy đăng nhập hoặc dùng \"Quên mật khẩu\"; nếu chưa, hãy kiểm tra lại email và số điện thoại.";
@@ -142,16 +154,14 @@ public class TaiKhoanController : Controller
     // TV1: SEC-05 tao tai khoan rieng, chi kiem trung SDT giua cac tai khoan that
     public async Task<IActionResult> DangKy(DangKyViewModel model)
     {
+        if (User.Identity?.IsAuthenticated == true)
+            return RedirectToAction("Index", "Home");
+
         if (!ModelState.IsValid)
             return View(model);
 
-        if (!MatKhauHelper.LaMatKhauManh(model.MatKhau))
-        {
-            ModelState.AddModelError(
-                nameof(model.MatKhau),
-                "Mật khẩu phải có ít nhất 8 ký tự, gồm chữ hoa, chữ thường và chữ số.");
+        if (!KiemTraDoManhMatKhau(model.MatKhau, nameof(model.MatKhau)))
             return View(model);
-        }
 
         if (KhachHangRepository.LaEmailVangLai(model.Email))
         {
@@ -318,6 +328,9 @@ public class TaiKhoanController : Controller
     public async Task<IActionResult> DoiMatKhau(DoiMatKhauViewModel model)
     {
         if (!ModelState.IsValid)
+            return View(model);
+
+        if (!KiemTraDoManhMatKhau(model.MatKhauMoi, nameof(model.MatKhauMoi)))
             return View(model);
 
         var maKH = User.LayMaKH();
@@ -527,6 +540,9 @@ public class TaiKhoanController : Controller
             return RedirectToAction(nameof(QuenMatKhau));
 
         if (!ModelState.IsValid)
+            return View(model);
+
+        if (!KiemTraDoManhMatKhau(model.MatKhauMoi, nameof(model.MatKhauMoi)))
             return View(model);
 
         var khachHang = _khachHangRepository.LayTheoEmail(email);
