@@ -48,6 +48,10 @@ internal static partial class Program
             string html=await GetHtml(http,"/DatHang");
             var noCsrf=await http.PostAsync("/DatHang/XacNhan",new FormUrlEncodedContent(new Dictionary<string,string> { ["diaChi"]="HTTP test",["hinhThucTT"]="COD" }));
             Eq(HttpStatusCode.BadRequest,noCsrf.StatusCode);
+            var thieuTinh=await http.PostAsync("/DatHang/XacNhan",new FormUrlEncodedContent(new Dictionary<string,string> { ["__RequestVerificationToken"]=Token(html),["diaChi"]="HTTP test",["hinhThucTT"]="COD",["tinhThanh"]="",["phuongXa"]="" }));
+            Eq(HttpStatusCode.OK,thieuTinh.StatusCode);True(WebUtility.HtmlDecode(await thieuTinh.Content.ReadAsStringAsync()).Contains("Vui lòng chọn Tỉnh/Thành phố"));
+            var saiTT=await http.PostAsync("/DatHang/XacNhan",new FormUrlEncodedContent(new Dictionary<string,string> { ["__RequestVerificationToken"]=Token(html),["diaChi"]="HTTP test",["hinhThucTT"]="Momo",["tinhThanh"]="Hà Nội",["phuongXa"]="Phường Test" }));
+            Eq(HttpStatusCode.OK,saiTT.StatusCode);True(WebUtility.HtmlDecode(await saiTT.Content.ReadAsStringAsync()).Contains("hình thức thanh toán hợp lệ"));
             var created=await Checkout(http,html);Eq(HttpStatusCode.Redirect,created.StatusCode);int id=RedirectId(created);
             Eq(72m,new HoaDonRepository().LayTheoMa(id)!.TongTien);Eq(19,Stock(product));Eq(1,Used("HTTP20"));
             var repo=new HoaDonRepository();
@@ -251,7 +255,7 @@ internal static partial class Program
         var match=Regex.Match(html,"name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"");
         if(!match.Success)throw new Exception("Missing anti-forgery token in MVC view.");return WebUtility.HtmlDecode(match.Groups[1].Value);
     }
-    private static Task<HttpResponseMessage> Checkout(HttpClient http,string html)=>http.PostAsync("/DatHang/XacNhan",new FormUrlEncodedContent(new Dictionary<string,string> { ["__RequestVerificationToken"]=Token(html),["diaChi"]="HTTP integration test",["hinhThucTT"]="COD" }));
+    private static Task<HttpResponseMessage> Checkout(HttpClient http,string html)=>http.PostAsync("/DatHang/XacNhan",new FormUrlEncodedContent(new Dictionary<string,string> { ["__RequestVerificationToken"]=Token(html),["diaChi"]="HTTP integration test",["hinhThucTT"]="COD",["tinhThanh"]="Hà Nội",["phuongXa"]="Phường Test" }));
     private static int RedirectId(HttpResponseMessage response)
     {
         var match=Regex.Match(response.Headers.Location!.ToString(),@"(?:/|id=)(\d+)(?:$|&)");

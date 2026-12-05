@@ -58,7 +58,7 @@ internal static partial class Program
             Eq(HttpStatusCode.Redirect, them.StatusCode);
             using var dat = await GuiForm(http, "/DatHang", "/DatHang/XacNhan", new()
             {
-                ["diaChi"] = "Dia chi giao SEC-05", ["hinhThucTT"] = "COD",
+                ["diaChi"] = "Dia chi giao SEC-05", ["hinhThucTT"] = "COD", ["tinhThanh"] = "Hà Nội", ["phuongXa"] = "Phường Test",
                 ["hoTen"] = "Khach vang lai SEC-05", ["sdt"] = sdt
             });
             Eq(HttpStatusCode.Redirect, dat.StatusCode);
@@ -145,7 +145,7 @@ internal static partial class Program
             Eq(HttpStatusCode.Redirect, them.StatusCode);
             using var dat = await GuiForm(http, "/DatHang", "/DatHang/XacNhan", new()
             {
-                ["diaChi"] = "Dia chi giao SEC-05b", ["hinhThucTT"] = tt,
+                ["diaChi"] = "Dia chi giao SEC-05b", ["hinhThucTT"] = tt, ["tinhThanh"] = "Hà Nội", ["phuongXa"] = "Phường Test",
                 ["hoTen"] = "Khach vang lai SEC-05b", ["sdt"] = sdt
             });
             Eq(HttpStatusCode.Redirect, dat.StatusCode);
@@ -222,5 +222,28 @@ internal static partial class Program
         sau = System.Net.WebUtility.HtmlDecode(sau);
         True(!sau.Contains("Thanh toán online (giả lập) thành công"));
         True(sau.Contains("không thể thanh toán"));
+
+        // Thanh toán online giả lập: trả 1 lần -> DaThanhToan=1, mất nút, trả lần 2 báo đã thanh toán, GET về ThanhCong, khách không tự hủy được.
+        Eq(0, Dem("SELECT CAST(DaThanhToan AS int) FROM HoaDon WHERE MaHD=" + donTk));
+        using var tra1 = await GuiForm(taiKhoan, "/TaiKhoan/HoSo", $"/DatHang/ThanhToanOnline/{donTk}", new());
+        Eq(HttpStatusCode.Redirect, tra1.StatusCode);
+        var daTra = System.Net.WebUtility.HtmlDecode(await GetHtml(taiKhoan, tra1.Headers.Location!.ToString()));
+        True(daTra.Contains("Thanh toán online (giả lập) thành công") && daTra.Contains("Đã thanh toán (giả lập)"));
+        True(!daTra.Contains(linkThanhToanTk));
+        var hdDaTra = hoaDon.LayTheoMa(donTk)!;
+        True(hdDaTra.DaThanhToan && hdDaTra.NgayThanhToan != null);
+        True(!(await GetHtml(taiKhoan, $"/DonHang/ChiTiet/{donTk}")).Contains(linkThanhToanTk));
+        using var tra2 = await GuiForm(taiKhoan, "/TaiKhoan/HoSo", $"/DatHang/ThanhToanOnline/{donTk}", new());
+        Eq(HttpStatusCode.Redirect, tra2.StatusCode);
+        True(System.Net.WebUtility.HtmlDecode(await GetHtml(taiKhoan, tra2.Headers.Location!.ToString())).Contains("Đơn này đã được thanh toán."));
+        using var congLai = await taiKhoan.GetAsync($"/DatHang/ThanhToanOnline/{donTk}");
+        Eq(HttpStatusCode.Redirect, congLai.StatusCode);
+        True(congLai.Headers.Location!.ToString().Contains("/DatHang/ThanhCong/"));
+        using var huyDaTra = await GuiForm(taiKhoan, $"/DonHang/ChiTiet/{donTk}", $"/DonHang/Huy/{donTk}", new());
+        Eq(HttpStatusCode.Redirect, huyDaTra.StatusCode);
+        True(System.Net.WebUtility.HtmlDecode(await GetHtml(taiKhoan, huyDaTra.Headers.Location!.ToString())).Contains("Đơn đã thanh toán online, vui lòng liên hệ cửa hàng"));
+        Eq("Chờ xác nhận", hoaDon.LayTheoMa(donTk)!.TrangThai);
+        True(!new DonHangOnlineRepository().HuyDon(donTk, hdDaTra.MaKH!.Value));
+        True(!new DonHangOnlineRepository().XacNhanThanhToanOnline(donTk, hdDaTra.MaKH!.Value));
     }
 }

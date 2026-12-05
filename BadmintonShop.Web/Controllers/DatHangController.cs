@@ -102,6 +102,15 @@ public class DatHangController : Controller
             NapHoSoDatHang(vm);
             if (vm.Loi != null) return TrangDatHang(vm);
 
+            // kiem tra phia may chu, khop cac truong required cua form (khong am tham quay ve COD)
+            if (!DonHangOnlineRepository.HinhThucHopLe.Contains(hinhThucTT ?? ""))
+                vm.Loi = "Vui lòng chọn hình thức thanh toán hợp lệ.";
+            else if (string.IsNullOrWhiteSpace(tinhThanh))
+                vm.Loi = "Vui lòng chọn Tỉnh/Thành phố.";
+            else if (string.IsNullOrWhiteSpace(phuongXa))
+                vm.Loi = "Vui lòng chọn Phường/Xã.";
+            if (vm.Loi != null) return TrangDatHang(vm);
+
             if (HttpContext.Session.GetString(QuoteKey) != XacNhanGia.DauVanTay(gio))
             {
                 HttpContext.Session.SetString(QuoteKey, XacNhanGia.DauVanTay(gio));
@@ -141,7 +150,7 @@ public class DatHangController : Controller
 
     // TV1: Kiểm tra quyền thanh toán và trạng thái của đơn online
     internal static bool DonThanhToanDuoc(BadmintonShop.Core.Models.HoaDon hd, HttpContext context)
-        => hd.HinhThucTT == "Online" && hd.TrangThai == "Chờ xác nhận" && hd.MaKH == MaKHXemDon(context, hd.MaHD);
+        => hd.HinhThucTT == "Online" && hd.TrangThai == "Chờ xác nhận" && !hd.DaThanhToan && hd.MaKH == MaKHXemDon(context, hd.MaHD);
 
     // TV3: man hinh thanh toan online GIA LAP (khong goi cong thanh toan that)
     [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
@@ -151,7 +160,10 @@ public class DatHangController : Controller
         var hd = _donHang.LayDonCuaKhach(id, maKH);
         if (hd == null) return NotFound();
         if (!DonThanhToanDuoc(hd, HttpContext))
+        {
+            if (hd.DaThanhToan) TempData["ThongBao"] = "Đơn này đã được thanh toán.";
             return RedirectToAction(nameof(ThanhCong), new { id });
+        }
         var dong = _donHang.LayChiTietHienThi(id, maKH);
         var truoc = dong.Rows.Cast<System.Data.DataRow>().Sum(r => Convert.ToInt32(r["SoLuong"]) * Convert.ToDecimal(r["DonGia"]));
         var sauGiamSP = dong.Rows.Cast<System.Data.DataRow>().Sum(r => Convert.ToDecimal(r["ThanhTien"]));
@@ -173,9 +185,16 @@ public class DatHangController : Controller
         if (hd == null) return NotFound();
         if (!DonThanhToanDuoc(hd, HttpContext))
         {
-            TempData["Loi"] = hd.TrangThai == "Đã hủy"
-                ? "Đơn đã bị hủy hoặc đã được xác nhận, không thể thanh toán."
-                : "Đơn này không còn ở trạng thái chờ thanh toán online, không thể thanh toán.";
+            TempData["Loi"] = hd.DaThanhToan
+                ? "Đơn này đã được thanh toán."
+                : hd.TrangThai == "Đã hủy"
+                    ? "Đơn đã bị hủy hoặc đã được xác nhận, không thể thanh toán."
+                    : "Đơn này không còn ở trạng thái chờ thanh toán online, không thể thanh toán.";
+            return RedirectToAction(nameof(ThanhCong), new { id });
+        }
+        if (!_donHang.XacNhanThanhToanOnline(id, hd.MaKH ?? 0))
+        {
+            TempData["Loi"] = "Đơn này đã được thanh toán hoặc không còn ở trạng thái chờ thanh toán online.";
             return RedirectToAction(nameof(ThanhCong), new { id });
         }
         TempData["ThongBao"] = "Thanh toán online (giả lập) thành công.";

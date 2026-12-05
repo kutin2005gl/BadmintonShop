@@ -162,6 +162,8 @@ CREATE TABLE HoaDon (
     TongTien    DECIMAL(18,0) NOT NULL DEFAULT 0,   -- trigger tu tinh = tong ThanhTien - TienGiamGia
     TrangThai   NVARCHAR(30) NOT NULL DEFAULT N'Chờ xác nhận',
     GhiChu      NVARCHAR(500) NULL,                 -- SV3: ghi chu khach nhap khi dat don online (xem 11_SV3_GhiChuDon.sql)
+    DaThanhToan BIT NOT NULL CONSTRAINT DF_HoaDon_DaThanhToan DEFAULT 0,   -- 1 = da thanh toan online gia lap (xem 18_DaThanhToan.sql)
+    NgayThanhToan DATETIME NULL,
     CONSTRAINT CK_HoaDon_TrangThai CHECK (TrangThai IN
         (N'Chờ xác nhận', N'Đã xác nhận', N'Đang giao', N'Hoàn thành', N'Đã hủy')),
     -- DB-05: ban online hoac tai quay; COD / Online (web) hoac Tien mat (POS); tong tien khong am

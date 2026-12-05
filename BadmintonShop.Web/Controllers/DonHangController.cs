@@ -390,7 +390,9 @@ public class DonHangController : Controller
         try
         {
             if (_donHang.HuyDon(id, MaKH)) TempData["ThongBao"] = "Đã hủy đơn hàng. Hàng được hoàn lại kho.";
-            else TempData["Loi"] = "Không thể hủy: đơn đã được xác nhận hoặc không tồn tại.";
+            else if (_donHang.LayDonCuaKhach(id, MaKH) is { DaThanhToan: true, TrangThai: "Chờ xác nhận" })
+                TempData["Loi"] = "Đơn đã thanh toán online, vui lòng liên hệ cửa hàng để được hỗ trợ hủy/hoàn tiền.";
+            else TempData["Loi"] ="Không thể hủy: đơn đã được xác nhận hoặc không tồn tại.";
         }
         catch (SqlException ex)
         {

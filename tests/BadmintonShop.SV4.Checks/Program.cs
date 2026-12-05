@@ -220,6 +220,15 @@ internal static partial class Program
         Batches(migration17);
         Batches(migration17);
         Test("DB-MIG17-02 restore check accepts the upgraded schema", () => True(saoLuu.CoCotDangNhapMigration17()));
+        var migration18 = File.ReadAllText(Path.Combine(root, "database", "18_DaThanhToan.sql"))
+            .Replace("USE BadmintonShop;", $"USE [{name}];", StringComparison.Ordinal);
+        Batches(migration18);
+        Batches(migration18);   // chay lai lan 2 phai an toan
+        Test("DB-MIG18-01 migration 18 idempotent: HoaDon co DaThanhToan (mac dinh 0) va NgayThanhToan", () =>
+        {
+            Eq(2, ScalarInt("SELECT COUNT(*) FROM sys.columns WHERE object_id=OBJECT_ID('dbo.HoaDon') AND name IN ('DaThanhToan','NgayThanhToan')"));
+            Eq(1, ScalarInt("SELECT COUNT(*) FROM sys.default_constraints WHERE name='DF_HoaDon_DaThanhToan'"));
+        });
         nv=ScalarInt("INSERT NhanVien(HoTen,ChucVu) VALUES(N'SV4 TEST',N'Nhân viên bán hàng');SELECT CAST(SCOPE_IDENTITY() AS int)");
         DbHelper.ExecuteNonQuery("INSERT TaiKhoan(TenDangNhap,MatKhau,VaiTro,MaNV) VALUES('sv4test',@hash,'ADMIN',@nv)",new SqlParameter("@hash",MatKhauHelper.BamMatKhau("TestOnly@123")),new SqlParameter("@nv",nv));
         ncc=ScalarInt("INSERT NhaCungCap(TenNCC) VALUES(N'SV4 TEST');SELECT CAST(SCOPE_IDENTITY() AS int)");

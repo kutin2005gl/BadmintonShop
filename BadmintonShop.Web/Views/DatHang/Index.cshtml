@@ -237,17 +237,17 @@
             </div>
 
             <dl class="space-y-3 border-t border-gray-200 py-4 text-sm tabular-nums">
-                <div class="flex justify-between gap-4"><dt class="text-gray-700">Tạm tính (@g.TongSoLuong sản phẩm)</dt><dd class="whitespace-nowrap font-semibold">@g.TienHangTruocGiam.Dong()</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-gray-700">Tiền hàng (giá gốc, @g.TongSoLuong sản phẩm)</dt><dd class="whitespace-nowrap font-semibold">@g.TienHangTruocGiam.Dong()</dd></div>
                 @if (g.TienGiamSanPham > 0)
                 {
-                    <div class="flex justify-between gap-4 font-semibold text-green-700"><dt>Giảm sản phẩm</dt><dd class="whitespace-nowrap">-@g.TienGiamSanPham.Dong()</dd></div>
+                    <div class="flex justify-between gap-4 font-semibold text-green-700"><dt>Giảm giá sản phẩm</dt><dd class="whitespace-nowrap">-@g.TienGiamSanPham.Dong()</dd></div>
                 }
                 @if (g.TienGiamHoaDon > 0)
                 {
                     var nhanGiam = g.MaVoucher != null
                         ? $"mã {g.MaVoucher}, {g.PhanTramGiamHoaDon:0.##}%"
                         : "≥ " + g.NguongGiamHoaDon.Dong();
-                    <div class="flex justify-between gap-4 font-semibold text-green-700"><dt>Giảm hóa đơn (@nhanGiam)</dt><dd class="whitespace-nowrap">-@g.TienGiamHoaDon.Dong()</dd></div>
+                    <div class="flex justify-between gap-4 font-semibold text-green-700"><dt>Giảm theo hóa đơn/voucher (@nhanGiam)</dt><dd class="whitespace-nowrap">-@g.TienGiamHoaDon.Dong()</dd></div>
                 }
             </dl>
 
