@@ -127,6 +127,7 @@ internal static class ShopTheme
         switch (c)
         {
             case Button b: StyleButton(b); return;
+            case LuoiGioPOS gio: gio.ToMau(); return;
             case DataGridView g: StyleGrid(g); return;
             case TextBoxBase t when t.Parent is OTimKiem or ONhap: t.BackColor = Current.Surface; t.ForeColor = Current.Ink; return;
             case TextBoxBase t: t.BorderStyle = BorderStyle.FixedSingle; t.BackColor = Current.Field; t.ForeColor = Current.Ink; return;

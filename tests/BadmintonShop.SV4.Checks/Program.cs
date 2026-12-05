@@ -60,6 +60,7 @@ internal static partial class Program
             True(!form.HasUnsavedWork);
         });
         Test("DSK-10 GUI layout validation rules", KiemQuyTacBoCucKhuyenMai);
+        KiemBoCucGioPOS();
         PromotionFixUnit();
         GiaoDienWebUnit();
         DanhGiaUnit();
