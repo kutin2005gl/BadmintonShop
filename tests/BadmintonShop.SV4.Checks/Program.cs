@@ -1,4 +1,4 @@
-using System.Data;
+﻿using System.Data;
 using System.Text;
 using System.Text.RegularExpressions;
 using BadmintonShop.Core.DataAccess;
@@ -171,6 +171,29 @@ internal static partial class Program
                 Eq(r.Field<decimal>("Tổng"),quy.AsEnumerable().Sum(x=>x.Field<decimal>(1)));
             }
             Eq(0,FrmThongKe.QuyCuaDong(bang.Clone(),null).Rows.Count);
+        });
+        Test("U11d tab Sản phẩm: bảng Doanh thu theo quý + biểu đồ quý hiện đủ ở 100% và 150% / chọn dòng đổi biểu đồ",()=>
+        {
+            var k=BaoCaoService.TaoTheoKy(ReportProgressFixture(),new DateTime(2025,1,1),new DateTime(2026,12,31),null,true);
+            var nb=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+            foreach(float factor in new[]{1f,1.5f})
+            using(var f=new FrmThongKe())
+            {
+                f.Show();typeof(FrmThongKe).GetField("khoaAnhSP",nb)!.SetValue(f,new Dictionary<int,string?>());   // không truy vấn DB lấy ảnh
+                typeof(FrmThongKe).GetMethod("HienThi",nb)!.Invoke(f,[k]);
+                ((ThanhTab)typeof(FrmThongKe).GetField("tabs",nb)!.GetValue(f)!).Chon=2;
+                if(factor!=1f)f.Scale(new SizeF(factor,factor));   // không DoEvents: nạp DB nền sẽ xóa dữ liệu giả lập
+                var bangQuy=Controls(f).OfType<BangVe>().Single(b=>b.Ten!=null && b.Ten.StartsWith("Doanh thu theo quý",StringComparison.Ordinal));
+                var chart=Controls(f).OfType<BieuDoQuySanPham>().Single();
+                True(bangQuy.Width>0 && bangQuy.Height>0 && chart.Width>0 && chart.Height>0);
+                bangQuy.BamDong!(0);   // dòng đầu = sản phẩm doanh thu cao nhất; biểu đồ đổi theo
+                Eq(4,chart.DuLieu.Length);True(chart.DuLieu.Sum()>0);
+                foreach(var c in Controls(f).Where(c=>c is KhoiVe or BieuDoQuySanPham))
+                { using var bmp=new Bitmap(Math.Max(1,c.Width),Math.Max(1,c.Height));c.DrawToBitmap(bmp,new Rectangle(Point.Empty,bmp.Size)); }
+                var trang=(Control)typeof(FrmThongKe).GetField("noiDung",nb)!.GetValue(f)!;
+                using(var anh=new Bitmap(trang.Width,trang.Height)){trang.DrawToBitmap(anh,new Rectangle(Point.Empty,anh.Size));anh.Save(Path.Combine(output,$"ThongKe-SanPham-{factor:0.00}.png"));}
+                f.Close();
+            }
         });
         Test("U11c DSK-08 chọn tab chi tiết KM theo dữ liệu / DSK-05 file Excel hỏng báo tiếng Việt",()=>
         {
