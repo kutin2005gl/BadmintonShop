@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Text.RegularExpressions;
 using BadmintonShop.Core.DataAccess;
 using BadmintonShop.Web.Controllers;
@@ -25,6 +25,8 @@ internal static partial class Program
     {
         Test("SEC-05 I01 tach don vang lai va tai khoan cung SDT theo ca hai thu tu", () =>
             Task.Run(KiemTraTachDonVangLaiAsync).GetAwaiter().GetResult());
+        Test("SEC-05 I02 khach vang lai theo doi don, tra cuu khong lo don tai khoan, het quyen sau dang nhap/xuat, thanh toan online don da huy", () =>
+            Task.Run(KiemTraDonVangLaiPhienAsync).GetAwaiter().GetResult());
     }
 
     // TV1: tao du lieu test rieng va doi chieu chu don qua HTTP va MaKH
@@ -113,5 +115,92 @@ internal static partial class Program
         var lichSu = await GetHtml(taiKhoan, "/DonHang");
         True(lichSu.Contains($">#{donDangNhap}</td>"));
         True(!lichSu.Contains($">#{donCu}</td>") && !lichSu.Contains($">#{donVangLaiMoi}</td>"));
+    }
+
+    // TV1: kiem link theo doi sau dat don, tra cuu chi don vang lai, quyen xem het khi dang nhap/xuat, POST thanh toan don da huy
+    private static async Task KiemTraDonVangLaiPhienAsync()
+    {
+        int sanPham = Product();
+        string sdt = "037" + Random.Shared.Next(0, 10_000_000).ToString("D7");
+        string email = $"sec05b-{Guid.NewGuid():N}@example.invalid";
+        var khachHang = new KhachHangRepository();
+        var hoaDon = new HoaDonRepository();
+        await using var app = await KhoiDongMayChuBaoMat();
+        var goc = new Uri(app.Urls.Single());
+        using var vangLai = KhachHttp(goc, out _);
+        using var taiKhoan = KhachHttp(goc, out _);
+
+        async Task<HttpResponseMessage> GuiForm(HttpClient http, string trang, string action, Dictionary<string, string> duLieu)
+        {
+            duLieu["__RequestVerificationToken"] = Token(await GetHtml(http, trang));
+            using var form = new FormUrlEncodedContent(duLieu);
+            return await http.PostAsync(action, form);
+        }
+        async Task<int> DatDon(HttpClient http, string trang, string tt)
+        {
+            using var them = await GuiForm(http, trang, "/GioHang/Them", new() { ["maSP"] = sanPham.ToString() });
+            Eq(HttpStatusCode.Redirect, them.StatusCode);
+            using var dat = await GuiForm(http, "/DatHang", "/DatHang/XacNhan", new()
+            {
+                ["diaChi"] = "Dia chi giao SEC-05b", ["hinhThucTT"] = tt,
+                ["hoTen"] = "Khach vang lai SEC-05b", ["sdt"] = sdt
+            });
+            Eq(HttpStatusCode.Redirect, dat.StatusCode);
+            return RedirectId(dat);
+        }
+
+        // 1) khach vang lai: trang thanh cong co link XemDon, mo link khong bi day sang dang nhap
+        int donVl = await DatDon(vangLai, "/TaiKhoan/DangKy", "COD");
+        var trang = await GetHtml(vangLai, $"/DatHang/ThanhCong/{donVl}");
+        True(trang.Contains($"href=\"/DonHang/XemDon/{donVl}\""));
+        using var xem = await vangLai.GetAsync($"/DonHang/XemDon/{donVl}");
+        Eq(HttpStatusCode.OK, xem.StatusCode);
+        True((await xem.Content.ReadAsStringAsync()).Contains("#" + donVl));
+
+        // 2) tai khoan that cung SDT co don rieng: tra cuu (ma don + SDT va SDT + OTP) khong thay don do
+        using var dangKy = await GuiForm(taiKhoan, "/TaiKhoan/DangKy", "/TaiKhoan/DangKy", new()
+        {
+            ["HoTen"] = "Tai khoan SEC-05b", ["Email"] = email, ["SDT"] = sdt,
+            ["MatKhau"] = MatKhauMau, ["XacNhanMatKhau"] = MatKhauMau
+        });
+        Eq(HttpStatusCode.Redirect, dangKy.StatusCode);
+        int donTk = await DatDon(taiKhoan, "/TaiKhoan/HoSo", "COD");
+        True(hoaDon.LayTheoMa(donTk)!.MaKH == khachHang.LayTheoEmail(email)!.MaKH);
+        using var traCuu = KhachHttp(goc, out _);
+        using var tra = await GuiForm(traCuu, "/DonHang/TraCuu", "/DonHang/TraCuu", new() { ["maDon"] = donTk.ToString(), ["sdt"] = sdt });
+        True(tra.StatusCode != HttpStatusCode.Redirect);
+        True(System.Net.WebUtility.HtmlDecode(await tra.Content.ReadAsStringAsync()).Contains("hãy đăng nhập để xem"));
+        using var guiOtp = await GuiForm(traCuu, "/DonHang/TraCuu", "/DonHang/TraCuu", new() { ["sdt"] = sdt });
+        var maOtp = Regex.Match(await GetHtml(traCuu, "/DonHang/NhapOtp"), @"tabular-nums"">([0-9]{6})</div>");
+        True(maOtp.Success);
+        using var xacThuc = await GuiForm(traCuu, "/DonHang/NhapOtp", "/DonHang/NhapOtp", new() { ["otp"] = maOtp.Groups[1].Value });
+        Eq("/DonHang/DanhSachTraCuu", xacThuc.Headers.Location?.ToString());
+        var ds = await GetHtml(traCuu, "/DonHang/DanhSachTraCuu");
+        True(ds.Contains($">#{donVl}</td>") && !ds.Contains($">#{donTk}</td>"));
+        using var xemTk = await traCuu.GetAsync($"/DonHang/XemDon/{donTk}");
+        Eq(HttpStatusCode.Redirect, xemTk.StatusCode);
+
+        // 3) dang nhap roi dang xuat: link XemDon cu khong con xem duoc
+        using var vlDangNhap = KhachHttp(goc, out _);
+        int donVl2 = await DatDon(vlDangNhap, "/TaiKhoan/DangKy", "COD");
+        using var x1 = await vlDangNhap.GetAsync($"/DonHang/XemDon/{donVl2}");
+        Eq(HttpStatusCode.OK, x1.StatusCode);
+        using var dn = await GuiForm(vlDangNhap, "/TaiKhoan/DangNhap", "/TaiKhoan/DangNhap", new() { ["Email"] = email, ["MatKhau"] = MatKhauMau });
+        Eq(HttpStatusCode.Redirect, dn.StatusCode);
+        using var dx = await GuiForm(vlDangNhap, "/DonHang", "/TaiKhoan/DangXuat", new());
+        Eq(HttpStatusCode.Redirect, dx.StatusCode);
+        using var x2 = await vlDangNhap.GetAsync($"/DonHang/XemDon/{donVl2}");
+        Eq(HttpStatusCode.Redirect, x2.StatusCode);
+        True(x2.Headers.Location?.ToString().Contains("/DonHang/TraCuu") == true);
+
+        // 4) thanh toan online don da huy: khong bao thanh cong
+        int donOn = await DatDon(vangLai, "/TaiKhoan/DangKy", "Online");
+        True(new DonHangOnlineRepository().HuyDon(donOn, hoaDon.LayTheoMa(donOn)!.MaKH!.Value));
+        using var tt = await GuiForm(vangLai, "/TaiKhoan/DangKy", $"/DatHang/ThanhToanOnline/{donOn}", new());
+        Eq(HttpStatusCode.Redirect, tt.StatusCode);
+        var sau = await GetHtml(vangLai, tt.Headers.Location!.ToString());
+        sau = System.Net.WebUtility.HtmlDecode(sau);
+        True(!sau.Contains("Thanh toán online (giả lập) thành công"));
+        True(sau.Contains("không thể thanh toán"));
     }
 }

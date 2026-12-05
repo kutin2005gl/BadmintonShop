@@ -20,8 +20,6 @@ public class DatHangController : Controller
     private readonly KhachHangRepository _khachHang = new();
 
     private const string QuoteKey = "Checkout.ConfirmedQuote";
-    private const string GuestHDKey = "Checkout.GuestMaHD";
-    private const string GuestKHKey = "Checkout.GuestMaKH";
 
     private bool DaDangNhap => User.Identity?.IsAuthenticated == true && User.LayMaKH() != null;
     private int MaKHDangNhap => User.LayMaKH() ?? 0;
@@ -31,7 +29,7 @@ public class DatHangController : Controller
     {
         if (DaDangNhap) return MaKHDangNhap;
         var s = HttpContext.Session;
-        return s.GetInt32(GuestHDKey) == maHD ? s.GetInt32(GuestKHKey) ?? 0 : 0;
+        return s.GetInt32(PhienXemDon.GuestHDKey) == maHD ? s.GetInt32(PhienXemDon.GuestKHKey) ?? 0 : 0;
     }
 
     // TV3: trang xac nhan don, dien san dia chi trong ho so
@@ -107,8 +105,11 @@ public class DatHangController : Controller
             HttpContext.Session.XoaGio(); HttpContext.Session.Remove(QuoteKey);
             if (!DaDangNhap)
             {
-                HttpContext.Session.SetInt32(GuestHDKey, maHD);
-                HttpContext.Session.SetInt32(GuestKHKey, maKH);
+                HttpContext.Session.SetInt32(PhienXemDon.GuestHDKey, maHD);
+                HttpContext.Session.SetInt32(PhienXemDon.GuestKHKey, maKH);
+                // cap luon quyen xem dung don nay qua XemDon (giong tra cuu dung ma don + SDT)
+                HttpContext.Session.SetInt32(PhienXemDon.TraCuuHDKey, maHD);
+                HttpContext.Session.SetInt32(PhienXemDon.TraCuuKHKey, maKH);
             }
             _ = EmailService.GuiXacNhanDonAsync(maHD, maKH);   // SV3: gui email xac nhan (khong cho, loi gui mail khong lam hong don)
             return tt == "Online"
@@ -131,13 +132,17 @@ public class DatHangController : Controller
         return TrangDatHang(vm);
     }
 
+    // TV1: don con thanh toan online duoc khong (cua khach, Online, Cho xac nhan); dung chung cho GET va POST
+    private static bool DonThanhToanDuoc(BadmintonShop.Core.Models.HoaDon? hd)
+        => hd != null && hd.HinhThucTT == "Online" && hd.TrangThai == "Chờ xác nhận";
+
     // TV3: man hinh thanh toan online GIA LAP (khong goi cong thanh toan that)
-    [HttpGet]
+    [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public IActionResult ThanhToanOnline(int id)
     {
         var hd = _donHang.LayDonCuaKhach(id, MaKHXemDon(id));
         if (hd == null) return NotFound();
-        if (hd.HinhThucTT != "Online" || hd.TrangThai != "Chờ xác nhận")
+        if (!DonThanhToanDuoc(hd))
             return RedirectToAction(nameof(ThanhCong), new { id });
         var maKH = MaKHXemDon(id);
         var dong = _donHang.LayChiTietHienThi(id, maKH);
@@ -153,17 +158,25 @@ public class DatHangController : Controller
         });
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
+    // TV1: xac nhan thanh toan online gia lap; don khong con hop le thi bao ly do, khong bao thanh cong
+    [HttpPost, ValidateAntiForgeryToken, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public IActionResult ThanhToanOnline(int id, bool xacNhan = true)
     {
         var hd = _donHang.LayDonCuaKhach(id, MaKHXemDon(id));
         if (hd == null) return NotFound();
+        if (!DonThanhToanDuoc(hd))
+        {
+            TempData["Loi"] = hd.TrangThai == "Đã hủy"
+                ? "Đơn đã bị hủy hoặc đã được xác nhận, không thể thanh toán."
+                : "Đơn này không còn ở trạng thái chờ thanh toán online, không thể thanh toán.";
+            return RedirectToAction(nameof(ThanhCong), new { id });
+        }
         TempData["ThongBao"] = "Thanh toán online (giả lập) thành công.";
         return RedirectToAction(nameof(ThanhCong), new { id });
     }
 
-    [HttpGet]
     // TV1: hien don vua dat theo quyen xem cua tai khoan hoac phien vang lai
+    [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public IActionResult ThanhCong(int id)
     {
         var hd = _donHang.LayDonCuaKhach(id, MaKHXemDon(id));

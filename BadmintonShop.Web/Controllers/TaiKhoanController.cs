@@ -93,6 +93,7 @@ public class TaiKhoanController : Controller
             khachHang,
             model.GhiNho
         );
+        PhienXemDon.XoaQuyen(HttpContext.Session);   // het quyen xem don vang lai cua phien truoc
 
         if (!string.IsNullOrEmpty(returnUrl) &&
             Url.IsLocalUrl(returnUrl))
@@ -103,7 +104,7 @@ public class TaiKhoanController : Controller
         return RedirectToAction("Index", "Home");
     }
 
-    // TV1: đăng xuất khách hàng và xóa giỏ hàng + voucher trong Session (giữ các khóa chống dò khác)
+    // TV1: đăng xuất khách hàng, xóa giỏ hàng + voucher + quyền xem đơn vãng lai trong Session (giữ bộ đếm khóa chống dò)
     // POST: /TaiKhoan/DangXuat
     [HttpPost]
     [Authorize]
@@ -113,6 +114,7 @@ public class TaiKhoanController : Controller
         await HttpContext.DangXuatKhachHangAsync();
         // LOG-07: máy dùng chung — chỉ xóa giỏ hàng + voucher (KHÔNG Clear cả phiên: giữ bộ đếm khóa tra cứu OTP chống dò)
         HttpContext.Session.XoaGio();
+        PhienXemDon.XoaQuyen(HttpContext.Session);   // may dung chung: khong con xem lai don vang lai cu
         return RedirectToAction("Index", "Home");
     }
 
@@ -202,6 +204,7 @@ public class TaiKhoanController : Controller
                 khachHang,
                 false
             );
+            PhienXemDon.XoaQuyen(HttpContext.Session);
 
             return RedirectToAction("Index", "Home");
         }

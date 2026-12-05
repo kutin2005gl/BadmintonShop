@@ -19,8 +19,6 @@ public class DonHangController : Controller
 
     public DonHangController(OtpService otpService) => _otpService = otpService;
 
-    private const string OtpDemoKey = "TraCuu.OtpDemo";
-    private const string GuiLucKey = "TraCuu.GuiLuc";
     private const int GiayChoGuiLai = 60;
     private static string OtpKhoa(string sdt) => "tracuu:" + sdt;
 
@@ -28,33 +26,27 @@ public class DonHangController : Controller
     private void PhatOtp(string so)
     {
         var s = HttpContext.Session;
-        s.SetString(OtpDemoKey, _otpService.TaoOtp(OtpKhoa(so)));
-        s.SetString(GuiLucKey, DateTime.UtcNow.Ticks.ToString());
+        s.SetString(PhienXemDon.OtpDemoKey, _otpService.TaoOtp(OtpKhoa(so)));
+        s.SetString(PhienXemDon.GuiLucKey, DateTime.UtcNow.Ticks.ToString());
     }
 
     // TV1: so giay con phai cho truoc khi duoc gui lai OTP (0 = duoc gui)
     private int GiayConChoGuiLai()
     {
-        if (!long.TryParse(HttpContext.Session.GetString(GuiLucKey), out var ticks)) return 0;
+        if (!long.TryParse(HttpContext.Session.GetString(PhienXemDon.GuiLucKey), out var ticks)) return 0;
         var da = DateTime.UtcNow - new DateTime(ticks, DateTimeKind.Utc);
         return Math.Max(0, (int)Math.Ceiling(GiayChoGuiLai - da.TotalSeconds));
     }
 
     private void NapDuLieuOtp()
     {
-        ViewData["OtpDemo"] = HttpContext.Session.GetString(OtpDemoKey);
+        ViewData["OtpDemo"] = HttpContext.Session.GetString(PhienXemDon.OtpDemoKey);
         ViewData["GiayCho"] = GiayConChoGuiLai();
     }
 
     private int MaKH => User.LayMaKH() ?? 0;
 
     // Tra cuu don cho khach chua dang nhap (CO-01): chi xem DUNG don da tra cuu, khong lo lich su cua SDT
-    private const string TraCuuHDKey = "TraCuu.MaHD";
-    private const string TraCuuKHKey = "TraCuu.MaKH";
-    private const string SoLanSaiKey = "TraCuu.SoLanSai";
-    private const string KhoaDenKey = "TraCuu.KhoaDen";
-    private const string SdtChoOtpKey = "TraCuu.SdtChoOtp";       // SDT dang cho nhap OTP
-    private const string SdtDaXacThucKey = "TraCuu.SdtDaXacThuc"; // SDT da qua OTP -> xem duoc moi don cua SDT nay
     private const int SoLanSaiToiDa = 5;
     private static readonly TimeSpan ThoiGianKhoa = TimeSpan.FromMinutes(15);
     private const string LoiChung = "Không tìm thấy đơn hàng với thông tin đã nhập.";
@@ -92,7 +84,7 @@ public class DonHangController : Controller
                 vm.Loi = "Số điện thoại không hợp lệ.";
                 return View(vm);
             }
-            s.SetString(SdtChoOtpKey, so);
+            s.SetString(PhienXemDon.SdtChoOtpKey, so);
             PhatOtp(so);
             return RedirectToAction(nameof(NhapOtp));
         }
@@ -103,43 +95,43 @@ public class DonHangController : Controller
 
         if (maKH == null)
         {
-            var sai = (s.GetInt32(SoLanSaiKey) ?? 0) + 1;
+            var sai = (s.GetInt32(PhienXemDon.SoLanSaiKey) ?? 0) + 1;
             if (sai >= SoLanSaiToiDa)
             {
-                s.Remove(SoLanSaiKey);
-                s.SetString(KhoaDenKey, DateTime.UtcNow.Add(ThoiGianKhoa).Ticks.ToString());
+                s.Remove(PhienXemDon.SoLanSaiKey);
+                s.SetString(PhienXemDon.KhoaDenKey, DateTime.UtcNow.Add(ThoiGianKhoa).Ticks.ToString());
                 vm.Loi = $"Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau {(int)ThoiGianKhoa.TotalMinutes} phút.";
             }
             else
             {
-                s.SetInt32(SoLanSaiKey, sai);
-                vm.Loi = LoiChung;
+                s.SetInt32(PhienXemDon.SoLanSaiKey, sai);
+                vm.Loi = LoiChung + " Nếu đơn đặt bằng tài khoản, hãy đăng nhập để xem.";
             }
             return View(vm);
         }
 
-        s.SetInt32(TraCuuHDKey, maHD);
-        s.SetInt32(TraCuuKHKey, maKH.Value);
+        s.SetInt32(PhienXemDon.TraCuuHDKey, maHD);
+        s.SetInt32(PhienXemDon.TraCuuKHKey, maKH.Value);
         return RedirectToAction(nameof(XemDon), new { id = maHD });
     }
 
     // TV1: trang nhap OTP gui toi SDT (DEMO: chua gui SMS that)
-    [HttpGet, AllowAnonymous]
+    [HttpGet, AllowAnonymous, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public IActionResult NhapOtp()
     {
-        var so = HttpContext.Session.GetString(SdtChoOtpKey);
+        var so = HttpContext.Session.GetString(PhienXemDon.SdtChoOtpKey);
         if (so == null) return RedirectToAction(nameof(TraCuu));
-        if (HttpContext.Session.GetString(OtpDemoKey) == null) PhatOtp(so);
+        if (HttpContext.Session.GetString(PhienXemDon.OtpDemoKey) == null) PhatOtp(so);
         NapDuLieuOtp();
         return View(new TraCuuDonViewModel { SDT = DinhDang.CheSDT(so) });
     }
 
     // TV1: xac nhan OTP that (5 phut, toi da 5 lan sai) -> dung thi cho xem danh sach don cua SDT trong phien nay
-    [HttpPost, AllowAnonymous, ValidateAntiForgeryToken]
+    [HttpPost, AllowAnonymous, ValidateAntiForgeryToken, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public IActionResult NhapOtp(string? otp)
     {
         var s = HttpContext.Session;
-        var so = s.GetString(SdtChoOtpKey);
+        var so = s.GetString(PhienXemDon.SdtChoOtpKey);
         if (so == null) return RedirectToAction(nameof(TraCuu));
 
         otp = otp?.Trim() ?? "";
@@ -150,10 +142,10 @@ public class DonHangController : Controller
         if (!_otpService.XacThucOtp(OtpKhoa(so), otp))
             return View(new TraCuuDonViewModel { SDT = DinhDang.CheSDT(so), Loi = "Mã OTP không chính xác, đã hết hạn hoặc vượt quá số lần thử. Hãy kiểm tra lại hoặc gửi lại mã mới." });
 
-        s.Remove(SdtChoOtpKey);
-        s.Remove(OtpDemoKey);
-        s.Remove(GuiLucKey);
-        s.SetString(SdtDaXacThucKey, so);
+        s.Remove(PhienXemDon.SdtChoOtpKey);
+        s.Remove(PhienXemDon.OtpDemoKey);
+        s.Remove(PhienXemDon.GuiLucKey);
+        s.SetString(PhienXemDon.SdtDaXacThucKey, so);
         return RedirectToAction(nameof(DanhSachTraCuu));
     }
 
@@ -161,7 +153,7 @@ public class DonHangController : Controller
     [HttpPost, AllowAnonymous, ValidateAntiForgeryToken]
     public IActionResult GuiLaiOtp()
     {
-        var so = HttpContext.Session.GetString(SdtChoOtpKey);
+        var so = HttpContext.Session.GetString(PhienXemDon.SdtChoOtpKey);
         if (so == null) return RedirectToAction(nameof(TraCuu));
 
         var cho = GiayConChoGuiLai();
@@ -178,7 +170,7 @@ public class DonHangController : Controller
     [HttpGet, AllowAnonymous, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public IActionResult DanhSachTraCuu()
     {
-        var so = HttpContext.Session.GetString(SdtDaXacThucKey);
+        var so = HttpContext.Session.GetString(PhienXemDon.SdtDaXacThucKey);
         if (so == null) return RedirectToAction(nameof(TraCuu));
         ViewData["SDTChe"] = DinhDang.CheSDT(so);
         return View(_donHang.LayDonTheoSDT(so));
@@ -190,8 +182,8 @@ public class DonHangController : Controller
     {
         var s = HttpContext.Session;
         int maKH;
-        var sdtXacThuc = s.GetString(SdtDaXacThucKey);
-        if (s.GetInt32(TraCuuHDKey) == id) maKH = s.GetInt32(TraCuuKHKey) ?? 0;
+        var sdtXacThuc = s.GetString(PhienXemDon.SdtDaXacThucKey);
+        if (s.GetInt32(PhienXemDon.TraCuuHDKey) == id) maKH = s.GetInt32(PhienXemDon.TraCuuKHKey) ?? 0;
         else if (sdtXacThuc != null && _donHang.TraCuuMaKHTheoSDT(id, sdtXacThuc) is int kh)
         {
             maKH = kh;
@@ -209,9 +201,9 @@ public class DonHangController : Controller
     // TV1: so phut con bi khoa tra cuu trong phien nay (0 = khong khoa)
     private int PhutConKhoa()
     {
-        if (!long.TryParse(HttpContext.Session.GetString(KhoaDenKey), out var ticks)) return 0;
+        if (!long.TryParse(HttpContext.Session.GetString(PhienXemDon.KhoaDenKey), out var ticks)) return 0;
         var con = new DateTime(ticks, DateTimeKind.Utc) - DateTime.UtcNow;
-        if (con <= TimeSpan.Zero) { HttpContext.Session.Remove(KhoaDenKey); return 0; }
+        if (con <= TimeSpan.Zero) { HttpContext.Session.Remove(PhienXemDon.KhoaDenKey); return 0; }
         return (int)Math.Ceiling(con.TotalMinutes);
     }
 
@@ -219,6 +211,7 @@ public class DonHangController : Controller
     public IActionResult Index() => View(_donHang.LayLichSu(MaKH));
 
     // TV3: chi tiet + trang thai 1 don
+    [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public IActionResult ChiTiet(int id)
     {
         var hd = _donHang.LayDonCuaKhach(id, MaKH);

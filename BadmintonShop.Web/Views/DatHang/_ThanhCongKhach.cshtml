@@ -1,4 +1,4 @@
-@model ChiTietDonViewModel
+﻿@model ChiTietDonViewModel
 @using System.Data
 @using BadmintonShop.Web.Infrastructure
 @{
@@ -30,6 +30,7 @@
         </div>
     </div>
     @if (TempData["ThongBao"] is string tb) { <div class="alert-ok rounded-md" role="status">@tb</div> }
+    @if (TempData["Loi"] is string loi) { <div class="alert-err rounded-md" role="alert">@loi</div> }
 
     <section class="rounded-lg border border-gray-200 p-4 md:p-5 mb-4">
         <h2 class="text-sm font-bold mb-5">Trạng thái đơn hàng</h2>
@@ -106,14 +107,14 @@
 
     <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
         <a asp-controller="Home" asp-action="Index" class="btn-outline rounded-md border-gray-300 normal-case tracking-normal">Tiếp tục mua sắm</a>
-        <a asp-controller="DonHang" asp-action="TraCuu" class="btn-dark rounded-md border border-black normal-case tracking-normal">Tra cứu đơn hàng</a>
+        <a asp-controller="DonHang" asp-action="XemDon" asp-route-id="@hd.MaHD" class="btn-dark rounded-md border border-black normal-case tracking-normal">Theo dõi đơn hàng</a>
     </div>
 
     <div class="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 p-4">
         <svg class="shrink-0" xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
         <div class="min-w-0 flex-1">
             <p class="text-sm font-bold">Trở thành thành viên BadmintonShop</p>
-            <p class="text-xs text-gray-500 mt-1">Theo dõi đơn mới trong tài khoản. Dùng SĐT và OTP để tra cứu đơn vãng lai.</p>
+            <p class="text-xs text-gray-500 mt-1">Theo dõi đơn mới trong tài khoản. Nếu không đăng ký, bạn vẫn xem lại đơn bằng nút Theo dõi đơn hàng hoặc tra cứu bằng SĐT và OTP.</p>
         </div>
         <a asp-controller="TaiKhoan" asp-action="DangKy" class="rounded-md border border-gray-300 bg-white px-4 py-2 text-xs font-bold hover:border-black transition-colors">Đăng ký</a>
     </div>
