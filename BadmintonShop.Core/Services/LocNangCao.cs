@@ -10,10 +10,12 @@ public static class LocNangCao
     // TV1: Khai bao toan tu tim chuoi trong van ban.
     public const string Chua = "chứa";
     public static readonly string[] ToanTu=[">","<",">=","<=","=","!=",Chua];
+    // TV1: Biên dịch một hoặc hai điều kiện thành bộ lọc dùng trên DataRow.
     public static Func<DataRow,bool> Tao(DataTable source,IReadOnlySet<string> allowed,
         DieuKienLoc first,DieuKienLoc? second=null,string join="AND")
     {
         if(join is not ("AND" or "OR"))throw new ArgumentException("Chỉ dùng AND hoặc OR.");
+        // TV1: Kiểm tra trường, toán tử và chuyển giá trị nhập theo kiểu cột.
         (Func<DataRow,bool> Predicate,object Value) Compile(DieuKienLoc condition)
         {
             if(!allowed.Contains(condition.Truong) || !source.Columns.Contains(condition.Truong))throw new ArgumentException("Trường lọc không hợp lệ.");
@@ -38,7 +40,18 @@ public static class LocNangCao
                 if(!decimal.TryParse(text,NumberStyles.Number,CultureInfo.GetCultureInfo("vi-VN"),out var number) || number!=decimal.Truncate(number))throw new ArgumentException("Giá trị phải là số nguyên (đồng / mã).");
                 value=number;
             }
+            else if(type==typeof(bool))
+            {
+                if(condition.ToanTu is not ("=" or "!="))throw new ArgumentException("Trạng thái chỉ dùng = hoặc !=.");
+                value=text switch
+                {
+                    "Hoạt động"=>true,
+                    "Khóa" or "Đã khóa"=>false,
+                    _=>throw new ArgumentException("Trạng thái phải là Hoạt động hoặc Đã khóa.")
+                };
+            }
             else throw new ArgumentException("Kiểu trường không hỗ trợ.");
+            // TV1: So sánh giá trị của dòng và áp dụng phủ định nếu được chọn.
             bool Predicate(DataRow row)
             {
                 // Missing values do not match comparisons; NOT includes the missing group.
@@ -46,7 +59,8 @@ public static class LocNangCao
                 if(!row.IsNull(condition.Truong))
                 {
                     int cmp=type==typeof(string)?StringComparer.CurrentCultureIgnoreCase.Compare(row[condition.Truong],value):
-                        type==typeof(DateTime)?((DateTime)row[condition.Truong]).Date.CompareTo((DateTime)value):Convert.ToDecimal(row[condition.Truong]).CompareTo((decimal)value);
+                        type==typeof(DateTime)?((DateTime)row[condition.Truong]).Date.CompareTo((DateTime)value):
+                        type==typeof(bool)?((bool)row[condition.Truong]).CompareTo((bool)value):Convert.ToDecimal(row[condition.Truong]).CompareTo((decimal)value);
                     // TV1: Tim chuoi khong phan biet hoa thuong tren o co gia tri.
                     matches=condition.ToanTu switch { Chua=>((string)row[condition.Truong]).Contains((string)value,StringComparison.CurrentCultureIgnoreCase),">"=>cmp>0,"<"=>cmp<0,">="=>cmp>=0,"<="=>cmp<=0,"="=>cmp==0,"!="=>cmp!=0,_=>false };
                 }
@@ -61,6 +75,15 @@ public static class LocNangCao
             object? upper=first.ToanTu is "<" or "<="?a.Value:second.ToanTu is "<" or "<="?b.Value:null;
             if(lower is IComparable comparable && upper!=null && comparable.CompareTo(upper)>0)throw new ArgumentException("Cận dưới phải nhỏ hơn hoặc bằng cận trên.");
         }
-        return join=="AND"?row=>a.Predicate(row)&&b.Predicate(row):row=>a.Predicate(row)||b.Predicate(row);
+        return KetHop(a.Predicate,b.Predicate,join);
     }
+
+    // TV1: Ghép hai bộ lọc và dừng đánh giá khi đã xác định được kết quả.
+    internal static Func<DataRow,bool> KetHop(Func<DataRow,bool> trai,Func<DataRow,bool> phai,string phepNoi)
+        => phepNoi switch
+        {
+            "AND" => row=>trai(row) && phai(row),
+            "OR" => row=>trai(row) || phai(row),
+            _ => throw new ArgumentException("Chỉ dùng AND hoặc OR.")
+        };
 }
