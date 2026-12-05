@@ -40,6 +40,7 @@ public partial class FrmSaoLuu : Form
     // TV1: sao luu CSDL ra thu muc da chon, chay nen de form khong bi treo
     private async void btnSaoLuu_Click(object? sender, EventArgs e)
     {
+        if (!QuyenForm.DuQuyen(ChucNang.SaoLuuPhucHoi)) return;   // CDX-03: doi chieu lai tai khoan / vai tro tai thao tac ghi
         var thuMuc = txtThuMuc.Text.Trim();
         if (!Directory.Exists(thuMuc)) { BaoLoi("Thư mục không tồn tại."); return; }
         DangXuLy(true, "Đang sao lưu...");
@@ -60,6 +61,7 @@ public partial class FrmSaoLuu : Form
     // TV1: phuc hoi CSDL tu file .bak (ghi de toan bo du lieu), xong thi bat dang nhap lai
     private async void btnPhucHoi_Click(object? sender, EventArgs e)
     {
+        if (!QuyenForm.DuQuyen(ChucNang.SaoLuuPhucHoi)) return;   // CDX-03: doi chieu lai tai khoan / vai tro tai thao tac ghi
         var file = txtFileBak.Text.Trim();
         if (!File.Exists(file)) { BaoLoi("Vui lòng chọn file .bak hợp lệ."); return; }
         if (MessageBox.Show($"Phục hồi sẽ GHI ĐÈ toàn bộ dữ liệu hiện tại của CSDL \"{_repo.TenCSDL}\" bằng dữ liệu trong file:\n{file}\n\n" +

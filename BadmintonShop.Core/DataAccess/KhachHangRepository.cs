@@ -12,7 +12,7 @@ namespace BadmintonShop.Core.DataAccess;
 /// </summary>
 public class KhachHangRepository
 {
-    private const string Cot = "MaKH, HoTen, SDT, Email, MatKhau, DiaChi, NgayDangKy, TrangThai";
+    private const string Cot = "MaKH, HoTen, SDT, Email, MatKhau, DiaChi, NgayDangKy, TrangThai, SoLanSaiLienTiep, KhoaDen, DauBaoMat";
 
     // TV1: lay 1 khach hang theo ma, khong co tra ve null
     public KhachHang? LayTheoMa(int maKH)
@@ -72,21 +72,45 @@ public class KhachHangRepository
             new SqlParameter("@dc",    DbHelper.GiaTriHoacNull(kh.DiaChi)))!;
     }
 
-    // TV1: dang nhap Web bang email + mat khau, chan khach bi khoa; thanh cong tra khach hang qua 'kh'
+    // Chuoi bam gia de email khong ton tai cung ton thoi gian BCrypt nhu email co that (chong do email qua do tre)
+    private static readonly Lazy<string> HashGia = new(() => MatKhauHelper.BamMatKhau(Guid.NewGuid().ToString("N")));
+
+    // TV1: dang nhap Web bang email + mat khau (khong can biet gio khoa); xem ban day du ben duoi
     public KetQuaDangNhap DangNhap(string email, string matKhau, out KhachHang? kh)
+        => DangNhap(email, matKhau, out kh, out _);
+
+    // TV1: dang nhap Web bang email + mat khau; SEC-01 sai du 5 lan lien tiep thi tam khoa 15 phut (khoaDenUtc), dang khoa thi mat khau dung cung bi tu choi; dung thi dat lai bo dem; chan khach bi khoa; thanh cong tra khach qua 'kh'
+    public KetQuaDangNhap DangNhap(string email, string matKhau, out KhachHang? kh, out DateTime? khoaDenUtc)
     {
         kh = null;
+        khoaDenUtc = null;
         var tim = LayTheoEmail(email);
+        if (tim == null)
+        {
+            MatKhauHelper.KiemTra(matKhau, HashGia.Value);
+            return KetQuaDangNhap.SaiThongTin;
+        }
+        // dang bi tam khoa: tu choi ngay, KHONG kiem mat khau (mat khau dung cung khong mo duoc, ke tan cong khong biet da doan trung chua)
+        if (tim.KhoaDen is { } den && den > ChinhSachKhoaDangNhap.BayGioUtc())
+        {
+            khoaDenUtc = den;
+            return KetQuaDangNhap.TamKhoa;
+        }
+        if (!MatKhauHelper.KiemTra(matKhau, tim.MatKhau))
+        {
+            khoaDenUtc = ChinhSachKhoaDangNhap.GhiLanSai("KhachHang", "MaKH", tim.MaKH);
+            return khoaDenUtc != null ? KetQuaDangNhap.TamKhoa : KetQuaDangNhap.SaiThongTin;
+        }
+        if (tim.SoLanSaiLienTiep > 0 || tim.KhoaDen != null) ChinhSachKhoaDangNhap.DatLai("KhachHang", "MaKH", tim.MaKH);
         // kiem mat khau truoc, de nguoi sai mat khau khong biet duoc TK co bi khoa hay khong
-        if (tim == null || !MatKhauHelper.KiemTra(matKhau, tim.MatKhau)) return KetQuaDangNhap.SaiThongTin;
         if (!tim.TrangThai) return KetQuaDangNhap.BiKhoa;
         kh = tim;
         return KetQuaDangNhap.ThanhCong;
     }
 
-    // TV1: dat mat khau moi cho khach hang (doi / quen mat khau), bam lai bang BCrypt
+    // TV1: dat mat khau moi cho khach hang (doi / quen mat khau), bam lai bang BCrypt; SEC-06 doi DauBaoMat de cookie cu het hieu luc, dat lai bo dem khoa
     public bool DatMatKhau(int maKH, string matKhauMoiTho)
-        => DbHelper.ExecuteNonQuery("UPDATE KhachHang SET MatKhau = @mk WHERE MaKH = @ma",
+        => DbHelper.ExecuteNonQuery("UPDATE KhachHang SET MatKhau = @mk, DauBaoMat = NEWID(), SoLanSaiLienTiep = 0, KhoaDen = NULL WHERE MaKH = @ma",
                                     new SqlParameter("@mk", MatKhauHelper.BamMatKhau(matKhauMoiTho)),
                                     new SqlParameter("@ma", maKH)) > 0;
 
@@ -198,7 +222,7 @@ public class KhachHangRepository
 
     // TV1: nhu NangCapKhachVangLai nhung nhan mat khau DA bam (de khong phai giu mat khau tho trong session)
     public bool NangCapKhachVangLaiDaBam(int maKH, string email, string matKhauDaBam)
-        => DbHelper.ExecuteNonQuery(@"UPDATE KhachHang SET Email = @email, MatKhau = @mk
+        => DbHelper.ExecuteNonQuery(@"UPDATE KhachHang SET Email = @email, MatKhau = @mk, DauBaoMat = NEWID()
                                       WHERE MaKH = @ma AND TrangThai = 1 AND Email LIKE N'%' + @duoi",
                                     new SqlParameter("@email", ChuanHoaEmail(email)),
                                     new SqlParameter("@mk", matKhauDaBam),
@@ -223,7 +247,7 @@ public class KhachHangRepository
 
     // Khoa / mo khoa tai khoan khach hang (khach bi khoa khong dang nhap Web duoc)
     public bool DatTrangThai(int maKH, bool hoatDong)
-        => DbHelper.ExecuteNonQuery("UPDATE KhachHang SET TrangThai = @tt WHERE MaKH = @ma",
+        => DbHelper.ExecuteNonQuery("UPDATE KhachHang SET TrangThai = @tt, SoLanSaiLienTiep = CASE WHEN @tt = 1 THEN 0 ELSE SoLanSaiLienTiep END, KhoaDen = CASE WHEN @tt = 1 THEN NULL ELSE KhoaDen END WHERE MaKH = @ma",
                                     new SqlParameter("@tt", hoatDong), new SqlParameter("@ma", maKH)) > 0;
 
     private static string ChuanHoaEmail(string email) => email.Trim().ToLowerInvariant();
@@ -246,5 +270,8 @@ public class KhachHangRepository
         DiaChi     = r.Field<string?>("DiaChi"),
         NgayDangKy = r.Field<DateTime>("NgayDangKy"),
         TrangThai  = r.Field<bool>("TrangThai"),
+        SoLanSaiLienTiep = r.Field<int>("SoLanSaiLienTiep"),
+        KhoaDen    = r.Field<DateTime?>("KhoaDen"),
+        DauBaoMat  = r.Field<Guid>("DauBaoMat"),
     };
 }
