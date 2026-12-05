@@ -11,7 +11,7 @@
         @foreach (var d in Model.Dong)
         {
             <div class="flex gap-4">
-                <div class="w-20 h-20 bg-gray-50 shrink-0 flex items-center justify-center text-2xl font-extrabold text-gray-200">@d.TenSP.Substring(0, 1)</div>
+                <div class="w-20 h-20 bg-gray-50 shrink-0 overflow-hidden"><img src="@AnhMinhHoa.CuaSanPham(d.HinhAnh, null)" alt="" class="h-full w-full object-cover" /></div>
                 <div class="flex-1 min-w-0">
                     <div class="font-bold text-sm line-clamp-2 mb-1">@d.TenSP</div>
                     <div class="text-sm text-gray-600 mb-2">
