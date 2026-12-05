@@ -27,7 +27,7 @@
                             <span class="w-8 text-center text-sm font-bold">@d.SoLuong</span>
                             <form asp-controller="GioHang" asp-action="CapNhat" method="post">
                                 <input type="hidden" name="maSP" value="@d.MaSP" /><input type="hidden" name="soLuong" value="@(d.SoLuong + 1)" />
-                                <button type="submit" class="w-10 h-10 hover:bg-gray-100 font-bold" aria-label="Tăng">+</button>
+                                <button type="submit" class="w-10 h-10 hover:bg-gray-100 font-bold disabled:cursor-not-allowed disabled:opacity-50" disabled="@d.DatGioiHan" title="@d.TieuDeNutTang" aria-label="Tăng">+</button>
                             </form>
                         </div>
                         <form asp-controller="GioHang" asp-action="Xoa" method="post">

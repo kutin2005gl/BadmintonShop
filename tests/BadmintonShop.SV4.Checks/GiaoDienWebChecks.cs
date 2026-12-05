@@ -19,6 +19,12 @@ internal static partial class Program
 {
     private static void GiaoDienWebUnit()
     {
+        Test("U36 gioi han nut tang so luong = min(ton kho, 99); het hang co tieu de rieng",()=>
+        {
+            Eq(5,new DongGioHang{TonKho=5,SoLuong=1}.GioiHanSoLuong);Eq(99,new DongGioHang{TonKho=500,SoLuong=1}.GioiHanSoLuong);Eq(0,new DongGioHang{TonKho=0,SoLuong=1}.GioiHanSoLuong);
+            True(new DongGioHang{TonKho=5,SoLuong=5}.DatGioiHan);True(!new DongGioHang{TonKho=5,SoLuong=4}.DatGioiHan);True(new DongGioHang{TonKho=500,SoLuong=99}.DatGioiHan);
+            Eq("Tối đa 5 sản phẩm",new DongGioHang{TonKho=5,SoLuong=5}.TieuDeNutTang);Eq("Đã hết hàng",new DongGioHang{TonKho=0,SoLuong=1}.TieuDeNutTang);True(new DongGioHang{TonKho=0}.HetHang);
+        });
         Test("U30 SE-04 SDT di dong VN: chuan hoa +84/84/khoang trang/cham, chi nhan 03/05/07/08/09",()=>
         {
             foreach(var (vao,ra) in new (string?,string?)[]{("0912345678","0912345678"),("+84 912-345-678","0912345678"),("84912345678","0912345678"),("0912.345.678","0912345678"),

@@ -12,7 +12,7 @@ public static class GioHangSession
 {
     private const string KeyGio = "GioHang";
     private const string KeyVoucher = "GioHang.Voucher";
-    public const int SoLuongToiDa = 99;
+    public const int SoLuongToiDa = BadmintonShop.Core.Models.DongGioHang.SoLuongToiDaMoiSP;
 
     public static List<DongGioLuu> LayGio(this ISession s)
     {

@@ -12,6 +12,12 @@ public class DongGioHang
     public decimal DonGiaSauGiam { get; set; }
     public decimal ThanhTien { get; set; }       // = SoLuong * DonGia * (1 - %/100), lam tron dong
     public bool DuHang => SoLuong <= TonKho;
+    public const int SoLuongToiDaMoiSP = 99;     // tran so luong moi san pham trong gio (khop kiem tra o GioHangController)
+    public bool HetHang => TonKho <= 0;
+    // TV1: gioi han so luong co the dat cho dong nay = min(ton kho, 99); dung chung cho nut "+" o gio, ngan gio, trang dat hang
+    public int GioiHanSoLuong => Math.Max(0, Math.Min(TonKho, SoLuongToiDaMoiSP));
+    public bool DatGioiHan => SoLuong >= GioiHanSoLuong;
+    public string TieuDeNutTang => DatGioiHan ? (HetHang ? "Đã hết hàng" : $"Tối đa {GioiHanSoLuong} sản phẩm") : "Tăng số lượng";
 }
 
 /// <summary>Ket qua tinh gio hang: cac dong, tong tien, khuyen mai cap hoa don, canh bao (SV3).</summary>

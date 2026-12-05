@@ -62,7 +62,8 @@ public class GioHangService
             };
             if (!dong.DuHang && strict)throw new InvalidOperationException($"Sản phẩm {sp.MaSP} không đủ tồn kho. Hãy giảm số lượng.");
             if (!dong.DuHang)
-                kq.CanhBao.Add($"“{sp.TenSP}” chỉ còn {sp.SoLuongTon} sản phẩm, vui lòng giảm số lượng.");
+                kq.CanhBao.Add(dong.HetHang ? $"“{sp.TenSP}” đã hết hàng, vui lòng xóa khỏi giỏ."
+                    : $"“{sp.TenSP}” chỉ còn {sp.SoLuongTon} sản phẩm, vui lòng giảm số lượng.");
             kq.Dong.Add(dong);
         }
 

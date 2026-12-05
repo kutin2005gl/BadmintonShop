@@ -48,6 +48,7 @@ builder.Services.AddSession(o =>
 var app = builder.Build();
 
 // CDX-15: lỗi CSDL không rõ nguyên nhân chỉ ghi chi tiết vào nhật ký máy chủ, người dùng chỉ thấy thông báo chung + mã lỗi
+LoiCsdl.DungChoKhachWeb = true; // Web: thong bao than thien cho khach
 LoiCsdl.GhiNhatKy = (ex, maLoi) => app.Logger.LogError(ex, "Loi CSDL ma {MaLoi}", maLoi);
 
 // SEC-02: header bảo mật cho mọi phản hồi (đặt đầu pipeline để cả file tĩnh / trang lỗi đều có)
