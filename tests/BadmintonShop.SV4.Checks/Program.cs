@@ -54,6 +54,12 @@ internal static partial class Program
         // DoEvents trong WaitUi tự gỡ ngữ cảnh khi thoát vòng thông điệp, làm phần sau await chạy sai luồng; từ đây giữ nguyên ngữ cảnh đã đặt.
         WindowsFormsSynchronizationContext.AutoInstall=false;
         Unit();
+        Test("DSK-10 new promotion form starts with no unsaved changes", () =>
+        {
+            using var form = new FrmKhuyenMai();
+            True(!form.HasUnsavedWork);
+        });
+        Test("DSK-10 GUI layout validation rules", KiemQuyTacBoCucKhuyenMai);
         PromotionFixUnit();
         GiaoDienWebUnit();
         DanhGiaUnit();
