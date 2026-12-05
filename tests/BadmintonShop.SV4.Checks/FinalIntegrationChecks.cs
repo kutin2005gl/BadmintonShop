@@ -74,7 +74,7 @@ internal static partial class Program
             var name="BadmintonShop_SV4_Test_Install_"+DateTime.Now.ToString("yyyyMMddHHmmss")+"_"+Guid.NewGuid().ToString("N")[..8];
             var b=new SqlConnectionStringBuilder { DataSource=server,InitialCatalog="master",IntegratedSecurity=true,TrustServerCertificate=true };
             using(var c=new SqlConnection(b.ConnectionString)) { c.Open();using var cmd=new SqlCommand("CREATE DATABASE ["+name+"]",c);cmd.ExecuteNonQuery(); }
-            b.InitialCatalog=name;DbHelper.ConnectionString=b.ConnectionString;Ghi("Isolated fresh-install database: "+name);
+            b.InitialCatalog=name;DbHelper.ConnectionString=b.ConnectionString;dbTamDaTao.Add((server,name));Ghi("Isolated fresh-install database: "+name);
             // Deliberately omit the aggregate's destructive DROP/CREATE preamble. Never execute it on an existing database.
             string sql=File.ReadAllText(Path.Combine(root,"database/BadmintonShop.sql"));
             sql=sql[sql.IndexOf("-- ====== DANH MUC",StringComparison.Ordinal)..].Replace("USE BadmintonShop;","USE ["+name+"];",StringComparison.Ordinal);

@@ -16,8 +16,22 @@ internal static partial class Program
 {
     private static int passed,failed;private static string root="",output="";private static int nv,ncc,sp1,sp2,dm1,dm2;
     private static readonly List<string> log=[];
+    private const string TienToDbTest="BadmintonShop_SV4_Test_";
+    private static readonly List<(string Server,string Name)> dbTamDaTao=[];
+    // TV1: điểm vào; luôn dọn các CSDL test tạm do chính lượt chạy này tạo (DB-10), trừ khi --keep-db hoặc chế độ chuẩn bị UI cho người vận hành
     [STAThread]
     private static int Main(string[] args)
+    {
+        try { return Chay(args); }
+        finally
+        {
+            bool giu=args.Contains("--keep-db") || args.Contains("--acceptance-ui-setup");
+            if(giu) { foreach(var d in dbTamDaTao)Console.WriteLine("Kept test database: "+d.Name); }
+            else DonCsdlTest();
+        }
+    }
+    // TV1: thân chương trình kiểm tra (trước đây là Main)
+    private static int Chay(string[] args)
     {
         Console.OutputEncoding=Encoding.UTF8;
         if(args.Contains("--cache-signal-child"))return CacheSignalChild();
@@ -177,7 +191,7 @@ internal static partial class Program
         string name="BadmintonShop_SV4_Test_"+DateTime.Now.ToString("yyyyMMddHHmmss")+"_"+Guid.NewGuid().ToString("N")[..8];
         var b=new SqlConnectionStringBuilder { DataSource=server,InitialCatalog="master",IntegratedSecurity=true,TrustServerCertificate=true,ConnectTimeout=30 };
         using(var c=new SqlConnection(b.ConnectionString)) { c.Open();using var cmd=new SqlCommand($"CREATE DATABASE [{name}]",c) { CommandTimeout=120 };cmd.ExecuteNonQuery(); }
-        b.InitialCatalog=name;DbHelper.ConnectionString=b.ConnectionString;Ghi("Isolated test database: "+name);
+        b.InitialCatalog=name;DbHelper.ConnectionString=b.ConnectionString;dbTamDaTao.Add((server,name));Ghi("Isolated test database: "+name);
         var schema=File.ReadAllText(Path.Combine(root,"database/01_CreateDatabase.sql"));schema=schema[schema.IndexOf("-- ====== DANH MUC",StringComparison.Ordinal)..];Batches(schema);
         foreach(var file in new[]{"02_Triggers.sql","04_SV4_Migration.sql","04_SV4_Migration.sql","06_SV4_POS_Request.sql","06_SV4_POS_Request.sql","07_SV2_DanhGiaSanPham.sql","07_SV2_DanhGiaSanPham.sql","12_SV3_KhuyenMaiNhieuLoai.sql","12_SV3_KhuyenMaiNhieuLoai.sql","13_VaiTroKho.sql","13_VaiTroKho.sql","14_HoanLuotVoucher.sql","14_HoanLuotVoucher.sql","15_RangBuocChiMuc.sql","15_RangBuocChiMuc.sql","17_KhoaDangNhap.sql","17_KhoaDangNhap.sql"})Batches(File.ReadAllText(Path.Combine(root,"database",file)).Replace("USE BadmintonShop;",$"USE [{name}];",StringComparison.Ordinal));
         nv=ScalarInt("INSERT NhanVien(HoTen,ChucVu) VALUES(N'SV4 TEST',N'Nhân viên bán hàng');SELECT CAST(SCOPE_IDENTITY() AS int)");
@@ -186,6 +200,26 @@ internal static partial class Program
         dm1=new DanhMucRepository().Luu(new DanhMuc { TenDanhMuc="SV4 TEST Vợt" });dm2=new DanhMucRepository().Luu(new DanhMuc { TenDanhMuc="SV4 TEST Cầu" });
         sp1=new SanPhamRepository().Luu(new SanPham { TenSP="Vợt thử",MaDM=dm1,DonGiaBan=100,DonViTinh="Cây",TrangThai="Đang bán",SoLuongTon=999 });
         sp2=new SanPhamRepository().Luu(new SanPham { TenSP="Cầu thử",MaDM=dm2,DonGiaBan=50,DonViTinh="Ống",TrangThai="Đang bán" });
+    }
+    // TV1: DROP các CSDL test tạm đã đăng ký (chỉ đúng tên lượt này tạo và có tiền tố BadmintonShop_SV4_Test_; không bao giờ theo mẫu LIKE)
+    private static void DonCsdlTest()
+    {
+        if(dbTamDaTao.Count==0)return;
+        SqlConnection.ClearAllPools();
+        foreach(var (server,name) in dbTamDaTao.ToArray())
+        {
+            if(!name.StartsWith(TienToDbTest,StringComparison.Ordinal) || name.Contains(']') || name.Contains((char)39))
+            { Console.WriteLine("Refused to drop unexpected database name: "+name);continue; }
+            try
+            {
+                var b=new SqlConnectionStringBuilder { DataSource=server,InitialCatalog="master",IntegratedSecurity=true,TrustServerCertificate=true,ConnectTimeout=30 };
+                using var c=new SqlConnection(b.ConnectionString);c.Open();
+                using var cmd=new SqlCommand($"IF DB_ID(N'{name}') IS NOT NULL BEGIN ALTER DATABASE [{name}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{name}]; END",c) { CommandTimeout=120 };cmd.ExecuteNonQuery();
+                Console.WriteLine("Dropped test database: "+name);
+            }
+            catch(Exception ex) { Console.WriteLine("Could not drop "+name+": "+ex.Message); }
+        }
+        dbTamDaTao.Clear();
     }
     private static void Batches(string sql)
     { foreach(var batch in Regex.Split(sql,@"^\s*GO\s*$",RegexOptions.Multiline|RegexOptions.IgnoreCase))if(!string.IsNullOrWhiteSpace(batch))DbHelper.ExecuteNonQuery(batch); }
