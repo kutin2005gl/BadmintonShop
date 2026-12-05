@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    # Desktop là WinForms (net8.0-windows) nên bắt buộc chạy trên Windows.
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore
+        run: dotnet restore BadmintonShop.sln
+
+      - name: Build (Release)
+        run: dotnet build BadmintonShop.sln -c Release --no-restore
+
+      # Chỉ chạy chế độ unit; KHÔNG truyền --integration vì runner không có SQL Server.
+      - name: Unit checks (SV4.Checks)
+        run: dotnet run --project tests/BadmintonShop.SV4.Checks -c Release --no-build
+
+      - name: Vulnerable packages (fail on High/Critical)
+        shell: pwsh
+        run: |
+          $out = dotnet list BadmintonShop.sln package --vulnerable --include-transitive 2>&1 | Out-String
+          Write-Host $out
+          # Mỗi gói có lỗ hổng được in trên một dòng kèm mức độ: "> Package  Version  Severity  URL"
+          $bad = $out -split "`r?`n" | Where-Object { $_ -match '^\s*>\s+\S+.*\s(High|Critical)\s' }
+          if ($bad) {
+            Write-Host "::error::Phát hiện gói có lỗ hổng High/Critical:"
+            $bad | ForEach-Object { Write-Host $_ }
+            exit 1
+          }
+          Write-Host "Không có lỗ hổng High/Critical."
