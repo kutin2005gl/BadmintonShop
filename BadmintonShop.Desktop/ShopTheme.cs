@@ -355,7 +355,9 @@ internal static class ShopTheme
 
     // The repository runs off the UI thread. Inputs must be captured before calling this method.
     // Each screen serializes loads and remains mounted when hidden by navigation.
-    public static async Task<bool> Load<T>(Form form, Func<T> query, Action<T> bind, Func<T, bool>? empty = null)
+    // TV1: tải và gắn dữ liệu bất đồng bộ, cho phép màn cung cấp trạng thái snapshot
+    public static async Task<bool> Load<T>(Form form, Func<T> query, Action<T> bind, Func<T, bool>? empty = null,
+        Func<T, string>? status = null)
     {
         var state = States.GetOrCreateValue(form);
         if (state.Busy || state.Closed || form.IsDisposed || form.Disposing) return false;
@@ -379,7 +381,8 @@ internal static class ShopTheme
             if (form.IsDisposed) return false;
             return OnUi(form,()=> {
                 bind(result);
-                state.Status.Text = empty?.Invoke(result) == true ? "Chưa có dữ liệu phù hợp. Hãy thay đổi bộ lọc hoặc thêm dữ liệu." : $"Đã cập nhật lúc {DateTime.Now:HH:mm:ss}";
+                state.Status.Text = empty?.Invoke(result) == true ? "Chưa có dữ liệu phù hợp. Hãy thay đổi bộ lọc hoặc thêm dữ liệu."
+                    : status?.Invoke(result) ?? $"Đã cập nhật lúc {DateTime.Now:HH:mm:ss}";
             });
         }
         catch (Exception ex)

@@ -13,6 +13,39 @@ public sealed record TongQuanSnapshot(DateTime Ngay, decimal DoanhThu, decimal D
 
 public static class TongQuanService
 {
+    private static readonly BoNhoTongQuan boNho = new(BoNhoPhien<int, int>.ThoiHanMacDinh, Tai);
+
+    // TV1: lấy snapshot Tổng quan theo tài khoản, quyền và dấu hiệu thay đổi dữ liệu chung
+    public static (TongQuanSnapshot DuLieu, DateTimeOffset LucTai, bool DungLai) TaiTrongPhien(
+        DateTime ngay, bool baoCao, bool sanPham, int soNgay, bool lamMoi = false)
+    {
+        var phamVi = $"{DbHelper.ConnectionString}|{PhienDangNhap.MaTK}|{PhienDangNhap.VaiTro}|{DbHelper.DauHieuDuLieu}";
+        return boNho.Lay(ngay, baoCao, sanPham, soNgay, phamVi, lamMoi);
+    }
+
+    internal sealed class BoNhoTongQuan
+    {
+        private readonly BoNhoPhien<(DateTime Ngay, bool BaoCao, bool SanPham, int SoNgay), TongQuanSnapshot> cache;
+        private readonly Func<DateTime, bool, bool, int, TongQuanSnapshot> tai;
+
+        // TV1: tạo bộ nhớ snapshot với nguồn dữ liệu và đồng hồ có thể thay thế khi kiểm thử
+        internal BoNhoTongQuan(TimeSpan thoiHan, Func<DateTime, bool, bool, int, TongQuanSnapshot> tai,
+            Func<DateTimeOffset>? dongHo = null)
+        {
+            cache = new(thoiHan, dongHo);
+            this.tai = tai;
+        }
+
+        // TV1: tra snapshot theo ngày, kỳ và quyền, hoặc tải lại khi có yêu cầu
+        internal (TongQuanSnapshot DuLieu, DateTimeOffset LucTai, bool DungLai) Lay(
+            DateTime ngay, bool baoCao, bool sanPham, int soNgay, string phamVi, bool lamMoi = false)
+        {
+            var homNay = ngay.Date;
+            return cache.LayKemThongTin((homNay, baoCao, sanPham, soNgay), phamVi,
+                () => tai(homNay, baoCao, sanPham, soNgay), lamMoi);
+        }
+    }
+
     // Read-only composition of the existing repositories; never writes store data.
     // Pending orders cover all dates. Revenue follows BaoCaoService (completed orders by NgayLap).
     // TV1: gom so lieu trang tong quan cho ky soNgay ngay gan nhat, kem ky lien truoc de so sanh

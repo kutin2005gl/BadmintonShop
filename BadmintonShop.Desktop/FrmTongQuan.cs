@@ -24,16 +24,18 @@ public class FrmTongQuan : Form, ITrangCoTieuDe
     private readonly Panel dsTon = new() { Dock = DockStyle.Fill, AutoScroll = true, BackColor = ShopTheme.Surface };
     private readonly List<Image> anhDangDung = new();
     private DataTable? sapHet;
+    private bool daKhoiTao;
 
     public string? PhuDe => null;
     public IReadOnlyList<Control> NutTieuDe => [kyXem, lamMoi];
     public event EventHandler? TieuDeDoi { add { } remove { } }
 
+    // TV1: khởi tạo bố cục Tổng quan và nối nút Làm mới với chế độ tải lại bắt buộc
     public FrmTongQuan()
     {
         Text = "Tổng quan"; AutoScaleMode = AutoScaleMode.Font; BackColor = ShopTheme.Background;
         lamMoi = ShopTheme.Nut(new Button { Text = "Làm mới" }, ShopTheme.KieuNut.Phu, "");
-        lamMoi.Click += (_, _) => Tai();
+        lamMoi.Click += (_, _) => Tai(lamMoiBatBuoc: true);
         kyXem.DaChon += (_, _) => Tai();
         body.Padding = new Padding(S(26), 0, S(22), S(12)); body.BackColor = ShopTheme.Background;
         foreach (var cao in CaoDong) body.RowStyles.Add(new RowStyle(SizeType.Absolute, S(cao)));
@@ -141,11 +143,21 @@ public class FrmTongQuan : Form, ITrangCoTieuDe
 
     private FrmMain? KhungChinh => Application.OpenForms.OfType<FrmMain>().FirstOrDefault();
 
+    // TV1: chuẩn bị bảng và bố cục trước khi nạp dữ liệu lần đầu
     protected override void OnLoad(EventArgs e)
     {
         base.OnLoad(e);
         if (DesignMode) return;
-        KieuBangDon(); BoTri(); Tai();
+        KieuBangDon(); BoTri();
+        daKhoiTao = true;
+        Tai();
+    }
+
+    // TV1: kiểm tra snapshot mỗi lần Tổng quan hiện lại trong khung chính
+    protected override void OnVisibleChanged(EventArgs e)
+    {
+        base.OnVisibleChanged(e);
+        if (Visible && daKhoiTao) Tai();
     }
 
     // TV1: bảng đơn gần đây: dòng cao, không kẻ sọc; trạng thái vẽ thành huy hiệu (ShopTheme)
@@ -162,22 +174,35 @@ public class FrmTongQuan : Form, ITrangCoTieuDe
         orders.CellDoubleClick += (_, e) => { if (e.RowIndex >= 0) KhungChinh?.MoTrangDonHang(); };
     }
 
-    private int SoNgay() => kyXem.Chon switch { 0 => 7, 1 => 30, _ => DateTime.Today.DayOfYear };
+    // TV1: tính số ngày của kỳ đã chọn theo ngày dùng để tải snapshot
+    private int SoNgay(DateTime ngay) => kyXem.Chon switch { 0 => 7, 1 => 30, _ => ngay.DayOfYear };
     private string TenKyChon() => kyXem.Chon switch { 0 => "7 ngày gần nhất", 1 => "30 ngày gần nhất", _ => "năm nay" };
 
-    private async void Tai()
+    // TV1: nạp snapshot Tổng quan và hiển thị giờ lấy dữ liệu gốc cùng trạng thái dùng lại
+    private async void Tai(bool lamMoiBatBuoc = false)
     {
-        if (!PhienDangNhap.CoQuyen(ChucNang.DonHangPOS)) return;
+        // Đối chiếu lại tài khoản/vai trò với CSDL mỗi lần tự tải khi màn hiện lại (quyền có thể bị hạ ở máy khác)
+        if (ShopTheme.IsBusy(this) || !QuyenForm.DuQuyen(ChucNang.DonHangPOS)) return;
         bool report = PhienDangNhap.CoQuyen(ChucNang.ThongKeBinhLuan), product = PhienDangNhap.CoQuyen(ChucNang.SanPhamDanhMucKhuyenMai);
-        var today = DateTime.Today; int soNgay = SoNgay(); var ky = TenKyChon();
-        await ShopTheme.Load(this, () => TongQuanService.Tai(today, report, product, soNgay), data =>
+        var today = DateTime.Today; int soNgay = SoNgay(today); var ky = TenKyChon();
+        lamMoi.Enabled = kyXem.Enabled = false;
+        try
         {
-            GanThe(data, report, product);
-            bieuDo.Gan(data.TheoNgay, data.TongKy, data.TongKyTruoc, report, ky);
-            trangThai.Gan(data.TrangThaiDon, ky);
-            GanDonGanDay(data.DonGanDay);
-            sapHet = product ? data.SapHet : null; VeDanhSachTon(product);
-        });
+            await ShopTheme.Load(this, () => TongQuanService.TaiTrongPhien(today, report, product, soNgay, lamMoiBatBuoc), ketQua =>
+            {
+                var data = ketQua.DuLieu;
+                GanThe(data, report, product);
+                bieuDo.Gan(data.TheoNgay, data.TongKy, data.TongKyTruoc, report, ky);
+                trangThai.Gan(data.TrangThaiDon, ky);
+                GanDonGanDay(data.DonGanDay);
+                sapHet = product ? data.SapHet : null; VeDanhSachTon(product);
+            }, status: ketQua => $"Dữ liệu lúc {ketQua.LucTai.ToLocalTime():HH:mm}" +
+                (ketQua.DungLai ? " (dùng lại bộ nhớ)" : ""));
+        }
+        finally
+        {
+            if (!IsDisposed) lamMoi.Enabled = kyXem.Enabled = true;
+        }
     }
 
     private void GanThe(TongQuanSnapshot d, bool report, bool product)
