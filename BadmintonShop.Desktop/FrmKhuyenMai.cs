@@ -109,8 +109,11 @@ public class FrmKhuyenMai : Form, IUnsavedWork, ITrangCoTieuDe
             };
             luoiCT[nhom] = g;
             // Cột số (giảm %, ngưỡng tiền, số lượt, đã dùng) canh giữa, ngay dưới tiêu đề; chạy sau định dạng chung của Sv4Ui
-            g.DataBindingComplete += (_, _) => CanGiuaCotSo(g);
+            g.DataBindingComplete += (_, _) => { CanGiuaCotSo(g); KieuBangNhap(g); };
             g.ColumnAdded += (_, _) => CanGiuaCotSo(g);
+            KieuBangNhap(g);
+            var goiY = nhom switch { "SANPHAM" => "+  Bấm để chọn sản phẩm giảm giá", "HOADON" => "+  Thêm mốc tiền", _ => "+  Thêm mã" };
+            g.CellPainting += (_, e) => VeDongThem(g, e, goiY);
             var trang = new TabPage(KhuyenMaiQuanLyRepository.TenNhom(nhom)) { Name = nhom };
             trang.Controls.Add(g);
             tabs.TabPages.Add(trang);
@@ -368,6 +371,8 @@ public class FrmKhuyenMai : Form, IUnsavedWork, ITrangCoTieuDe
         badge.Text = trangThai;
         badge.Visible = trangThai.Length > 0;
         btnXoa.Enabled = btnBatTat.Enabled = ma != 0;
+        // Chương trình mới chưa lưu thì ẩn hẳn Xóa/Tạm dừng thay vì hiện nút mờ khó nhìn
+        btnXoa.Visible = btnBatTat.Visible = ma != 0;
         btnBatTat.Text = dangBat ? "Tạm dừng" : "Bật lại";
         btnBatTat.Invalidate();
     }
@@ -440,6 +445,29 @@ public class FrmKhuyenMai : Form, IUnsavedWork, ITrangCoTieuDe
         }
         CapNhatTieuDeTab();
         CapNhatNhanTab();
+    }
+
+    // TV1: bảng nhập chi tiết có viền + kẻ ô để thấy rõ ô nào nhập được (bảng xem chỉ kẻ ngang)
+    private static void KieuBangNhap(DataGridView g)
+    {
+        g.BorderStyle = BorderStyle.None;
+        g.BackgroundColor = ShopTheme.Background; // vùng trống dưới các dòng màu xám nhạt, tách khỏi dòng nhập màu trắng
+        g.CellBorderStyle = DataGridViewCellBorderStyle.Single;
+        g.GridColor = ShopTheme.Line;
+        foreach (DataGridViewColumn c in g.Columns)
+            if (c is DataGridViewComboBoxColumn cb) cb.DisplayStyle = DataGridViewComboBoxDisplayStyle.DropDownButton;
+    }
+
+    // TV1: dòng trống cuối bảng hiện chữ gợi ý thay cho ô trắng chỉ có mũi tên nhỏ
+    private static void VeDongThem(DataGridView g, DataGridViewCellPaintingEventArgs e, string goiY)
+    {
+        if (e.RowIndex < 0 || e.ColumnIndex != 0 || e.Graphics == null || !g.Rows[e.RowIndex].IsNewRow || g.IsCurrentCellInEditMode && g.CurrentCell?.RowIndex == e.RowIndex) return;
+        e.PaintBackground(e.CellBounds, false);
+        e.Paint(e.CellBounds, DataGridViewPaintParts.Border);
+        var r = Rectangle.Inflate(e.CellBounds, -g.LogicalToDeviceUnits(10), 0);
+        TextRenderer.DrawText(e.Graphics, goiY, ShopTheme.Face("Segoe UI", 9.5f, FontStyle.Italic), r, ShopTheme.Accent,
+            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
+        e.Handled = true;
     }
 
     private static void CanGiuaCotSo(DataGridView g)
