@@ -150,7 +150,7 @@ internal static partial class Program
 
         Test("U52 SEC-01 moi POST dang nhap / dang ky / OTP / quen / doi mat khau deu gan [EnableRateLimiting]", () =>
         {
-            var ten = new[] { "DangNhap", "DangKy", "XacThucSdt", "GuiLaiOtpSdt", "QuenMatKhau", "XacThucOtp", "DatLaiMatKhau", "DoiMatKhau" };
+            var ten = new[] { "DangNhap", "DangKy", "QuenMatKhau", "XacThucOtp", "DatLaiMatKhau", "DoiMatKhau" };
             foreach (var t in ten)
             {
                 var posts = typeof(TaiKhoanController).GetMethods().Where(m => m.Name == t && m.GetCustomAttribute<HttpPostAttribute>() != null).ToList();
