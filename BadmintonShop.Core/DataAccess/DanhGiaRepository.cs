@@ -75,6 +75,70 @@ public class DanhGiaRepository
         }
     }
 
+    // TV1: lấy đánh giá của chính khách cho sản phẩm (mọi trạng thái) để điền sẵn form sửa; chưa đánh giá trả về null
+    public DanhGia? LayCuaKhach(int maKH, int maSP)
+    {
+        const string sql = @"
+            SELECT MaDG, MaSP, MaKH, SoSao,
+                   NoiDung, NgayDanhGia, TrangThai
+            FROM dbo.DanhGiaSanPham
+            WHERE MaKH = @maKH AND MaSP = @maSP";
+
+        var dt = DbHelper.ExecuteQuery(
+            sql,
+            new SqlParameter("@maKH", maKH),
+            new SqlParameter("@maSP", maSP));
+
+        return dt.Rows.Count == 0 ? null : Map(dt.Rows[0]);
+    }
+
+    // TV1: khách sửa đánh giá của chính mình (khóa theo MaKH+MaSP), đưa về "Chờ duyệt" và cập nhật ngày; không có dòng của khách thì từ chối
+    public void SuaDanhGia(
+        int maSP,
+        int maKH,
+        int soSao,
+        string? noiDung)
+    {
+        if (maSP <= 0 || maKH <= 0)
+            throw new ArgumentException(
+                "Thông tin sản phẩm hoặc khách hàng không hợp lệ."
+            );
+
+        if (soSao < 1 || soSao > 5)
+            throw new ArgumentException(
+                "Số sao phải từ 1 đến 5."
+            );
+
+        noiDung = noiDung?.Trim();
+
+        if (noiDung?.Length > 1000)
+            throw new ArgumentException(
+                "Nội dung đánh giá không được quá 1000 ký tự."
+            );
+
+        const string sql = @"
+            UPDATE dbo.DanhGiaSanPham
+            SET SoSao = @soSao,
+                NoiDung = @noiDung,
+                NgayDanhGia = GETDATE(),
+                TrangThai = N'Chờ duyệt'
+            WHERE MaKH = @maKH AND MaSP = @maSP";
+
+        int soDong = DbHelper.ExecuteNonQuery(
+            sql,
+            new SqlParameter("@soSao", soSao),
+            new SqlParameter("@noiDung",
+                DbHelper.GiaTriHoacNull(noiDung)),
+            new SqlParameter("@maKH", maKH),
+            new SqlParameter("@maSP", maSP)
+        );
+
+        if (soDong == 0)
+            throw new ArgumentException(
+                "Bạn chưa có đánh giá cho sản phẩm này để sửa."
+            );
+    }
+
     // SV2: chỉ khách đã mua sản phẩm này (đơn Hoàn thành) mới được đánh giá
     public bool KhachDaMuaSanPham(int maKH, int maSP)
     {
