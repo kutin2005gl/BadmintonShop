@@ -207,7 +207,7 @@ internal static partial class Program
         True((await GetHtml(vangLai, $"/DonHang/XemDon/{donVl}")).Contains("#" + donVl));
         True((await GetHtml(vangLai, $"/DonHang/XemDon/{donOn}")).Contains(linkThanhToan));
         var congThanhToan = await GetHtml(vangLai, $"/DatHang/ThanhToanOnline/{donOn}");
-        True(congThanhToan.Contains($"href=\"/DatHang/ThanhCong/{donOn}\""));
+        True(congThanhToan.Contains($"href=\"/DatHang/DoiPhuongThuc/{donOn}\""));
         True((await GetHtml(vangLai, $"/DatHang/ThanhCong/{donOn}")).Contains(linkThanhToan));
         True(!(await GetHtml(traCuu, $"/DonHang/XemDon/{donOn}")).Contains(linkThanhToan));
         using var thanhToanQuaTraCuu = await traCuu.GetAsync($"/DatHang/ThanhToanOnline/{donOn}");

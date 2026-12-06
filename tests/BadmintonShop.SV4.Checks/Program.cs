@@ -69,6 +69,7 @@ internal static partial class Program
         PhanQuyenP8Unit();
         SecurityP6Unit();
         LienKetDonUnit();
+        DoiPhuongThucUnit();
         ReportProgressChecks();
         CacheChecks();
         TongQuanCacheUnit();
@@ -99,7 +100,7 @@ internal static partial class Program
         {
             int index=Array.IndexOf(args,"--server");
             if(index<0 || index+1>=args.Length)throw new ArgumentException("Integration yêu cầu --server <SQL Server>; luôn tạo CSDL test mới.");
-            try { TaoCsdlTest(args[index+1]);Integration();PromotionIntegration();MultiPromotionChecks();PromotionFixChecks();WebHttpChecks();GiaoDienWebChecks();DanhGiaChecks();Render();UiReadOnly(true);FinalIntegrationChecks();FinalReconciliation();DatabaseP2Checks();SecurityP5Checks();PhanQuyenP8Checks();SecurityP6Checks();LienKetDonIntegration();CustomerAdvancedSearchIntegrationChecks();CaiMoiChecks(args[index+1]);TongQuanCacheIntegration(); }
+            try { TaoCsdlTest(args[index+1]);Integration();PromotionIntegration();MultiPromotionChecks();PromotionFixChecks();WebHttpChecks();GiaoDienWebChecks();DanhGiaChecks();Render();UiReadOnly(true);FinalIntegrationChecks();FinalReconciliation();DatabaseP2Checks();SecurityP5Checks();PhanQuyenP8Checks();SecurityP6Checks();LienKetDonIntegration();DoiPhuongThucIntegration();CustomerAdvancedSearchIntegrationChecks();CaiMoiChecks(args[index+1]);TongQuanCacheIntegration(); }
             catch(Exception ex) { failed++;Ghi("FAIL SETUP: "+ex); }
         }
         Ghi($"RESULT: {passed} passed, {failed} failed. Output: {output}");
