@@ -7,12 +7,20 @@
     ViewData["Title"] = "Đơn hàng #" + hd.MaHD;
     var cacBuoc = new[] { "Chờ xác nhận", "Đã xác nhận", "Đang giao", "Hoàn thành" };
     var viTri = Array.IndexOf(cacBuoc, hd.TrangThai);
+    var mauTT = hd.TrangThai switch
+    {
+        "Đã hủy" => "bg-red-50 text-red-600",
+        "Hoàn thành" => "bg-green-100 text-green-700",
+        "Đang giao" or "Đã xác nhận" => "bg-green-100 text-green-700",
+        _ => "bg-green-100 text-green-700"
+    };
+    const string iconVien = "h-5 w-5 shrink-0 text-gray-600";
 }
 
 <div class="@(nhung ? "" : "container mx-auto px-4 py-12")">
 @if (nhung)
 {
-    <h2 class="text-xl font-extrabold uppercase tracking-tight mb-4">Đơn hàng #@hd.MaHD <span class="badge align-middle @DinhDang.MauTrangThai(hd.TrangThai)">@hd.TrangThai</span></h2>
+    <h2 class="mb-4 flex flex-wrap items-center gap-3 text-2xl font-extrabold tracking-tight">Đơn hàng #@hd.MaHD <span class="@mauTT inline-flex items-center rounded-full px-3 py-1 text-sm font-semibold">@hd.TrangThai</span></h2>
 }
 else
 {
@@ -28,7 +36,7 @@ else
     {
         <a asp-action="Index" class="text-xs font-bold uppercase underline hover:text-primary">&larr; Đơn hàng của tôi</a>
     }
-    <h1 class="page-title mt-4">Đơn hàng #@hd.MaHD <span class="badge align-middle @DinhDang.MauTrangThai(hd.TrangThai)">@hd.TrangThai</span></h1>
+    <h1 class="mb-8 mt-4 flex flex-wrap items-center gap-3 text-3xl font-extrabold tracking-tight md:text-4xl">Đơn hàng #@hd.MaHD <span class="@mauTT inline-flex items-center rounded-full px-3 py-1 text-sm font-semibold">@hd.TrangThai</span></h1>
 
     @if (TempData["ThongBao"] is string tb) { <div class="alert-ok">@tb</div> }
     @if (TempData["Loi"] is string loi) { <div class="alert-err">@loi</div> }
@@ -36,79 +44,126 @@ else
 
 @if (hd.TrangThai == "Đã hủy")
 {
-    <div class="alert-err">Đơn hàng này đã bị hủy. @hd.LyDoHuy</div>
+    <div class="mb-8 flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-red-700">
+        <svg class="h-6 w-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 9l-6 6M9 9l6 6M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>
+        <span><strong>Đã hủy.</strong> Đơn hàng này đã bị hủy. @hd.LyDoHuy</span>
+    </div>
 }
 else
 {
-    <ol class="flex flex-wrap gap-2 mb-8">
+    <ol class="mb-8 flex flex-col gap-3 md:flex-row md:items-center md:gap-0">
         @for (var i = 0; i < cacBuoc.Length; i++)
         {
-            <li><span class="badge @(i <= viTri ? "bg-secondary text-white" : "bg-gray-200 text-gray-600")">@(i + 1). @cacBuoc[i]</span></li>
+            var hienTai = i == viTri;
+            var xong = i < viTri;
+            <li class="flex items-center md:flex-1 md:last:flex-none">
+                <span class="inline-flex items-center gap-2 rounded-full pr-4 text-sm font-medium @(hienTai ? "bg-green-100 text-green-800" : xong ? "bg-green-50 text-green-700" : "bg-gray-100 text-gray-600")">
+                    <span class="flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold @(hienTai || xong ? "bg-green-600 text-white" : "bg-gray-200 text-gray-600")">@(i + 1)</span>
+                    @(i + 1). @cacBuoc[i]
+                </span>
+                @if (i < cacBuoc.Length - 1) { <span class="mx-2 hidden h-0.5 flex-1 md:block @(i < viTri ? "bg-green-500" : "bg-gray-300")"></span> }
+            </li>
         }
     </ol>
 }
 
-<div class="flex flex-col lg:flex-row gap-12">
-    <div class="w-full lg:w-2/3 overflow-x-auto">
-        <table class="w-full text-sm">
-            <thead><tr class="border-b border-black text-left text-xs font-bold uppercase tracking-wider text-gray-500"><th class="py-3">Sản phẩm</th><th class="py-3 text-right">Đơn giá</th><th class="py-3 text-center">SL</th><th class="py-3 text-right">Thành tiền</th></tr></thead>
-            <tbody>
+<div class="flex flex-col gap-6 lg:flex-row lg:items-start">
+    <div class="w-full rounded-2xl border border-gray-200 bg-white p-6 lg:w-2/3">
+        <h2 class="mb-4 flex items-center gap-3 text-xl font-bold">
+            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5V8ZM3 8l9 5 9-5M12 13v8" /></svg>
+            Sản phẩm trong đơn
+        </h2>
+        <div class="overflow-x-auto">
+        <table class="w-full min-w-[480px] text-sm">
+            <thead><tr class="bg-gray-100 text-left text-gray-600"><th class="rounded-l-lg px-3 py-2.5 font-medium">Sản phẩm</th><th class="px-3 py-2.5 text-right font-medium">Đơn giá</th><th class="px-3 py-2.5 text-center font-medium">SL</th><th class="rounded-r-lg px-3 py-2.5 text-right font-medium">Thành tiền</th></tr></thead>
+            <tbody class="divide-y divide-gray-100">
             @foreach (DataRow r in Model.Dong.Rows)
             {
                 var gg = (decimal)r["GiamGia"];
-                <tr class="border-b border-gray-200">
-                    <td class="py-4 font-medium">@r["TenSP"]</td>
-                    <td class="py-4 text-right">
-                        @(((decimal)r["DonGia"]).Dong())
-                        @if (gg > 0) { <span class="badge bg-red-500 text-white">-@gg.ToString("0.##")%</span> }
+                var tenSP = (string)r["TenSP"];
+                <tr>
+                    <td class="px-3 py-3">
+                        <div class="flex items-center gap-4">
+                            <span class="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-gray-100">
+                                <img src="@AnhMinhHoa.CuaSanPham(r["HinhAnh"] as string, null)" alt="" data-chu="@tenSP.Substring(0, 1)" class="h-full w-full object-cover" />
+                            </span>
+                            <span class="font-medium">@tenSP</span>
+                        </div>
                     </td>
-                    <td class="py-4 text-center">@r["SoLuong"]</td>
-                    <td class="py-4 text-right font-bold">@(((decimal)r["ThanhTien"]).Dong())</td>
+                    <td class="px-3 py-3 text-right whitespace-nowrap">
+                        @(((decimal)r["DonGia"]).Dong())
+                        @if (gg > 0) { <span class="ml-2 inline-block rounded bg-green-600 px-1.5 py-0.5 text-xs font-bold text-white">-@gg.ToString("0.##")%</span> }
+                    </td>
+                    <td class="px-3 py-3 text-center">@r["SoLuong"]</td>
+                    <td class="px-3 py-3 text-right font-bold whitespace-nowrap">@(((decimal)r["ThanhTien"]).Dong())</td>
                 </tr>
             }
             </tbody>
         </table>
+        </div>
     </div>
-    <div class="w-full lg:w-1/3">
-        <div class="bg-gray-50 p-6 md:p-8">
-            <div class="space-y-3 text-sm font-medium">
-                <div class="flex justify-between"><span class="text-gray-600">Tiền hàng (giá gốc)</span><span>@Model.TienHangGoc.Dong()</span></div>
-                @if (Model.GiamSanPham > 0) { <div class="flex justify-between text-secondary"><span>Giảm giá sản phẩm</span><span>-@Model.GiamSanPham.Dong()</span></div> }
-                @if (hd.TienGiamGia > 0) { <div class="flex justify-between text-secondary"><span>Giảm theo hóa đơn/voucher</span><span>-@hd.TienGiamGia.Dong()</span></div> }
+    <div class="w-full space-y-6 lg:w-1/3">
+        <div class="rounded-2xl border border-gray-200 bg-white p-6">
+            <h2 class="mb-4 flex items-center gap-3 text-xl font-bold">
+                <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Zm0 3h18M7 15h3" /></svg>
+                Tóm tắt thanh toán
+            </h2>
+            <div class="space-y-2 text-sm">
+                <div class="flex justify-between"><span class="text-gray-700">Tiền hàng (giá gốc)</span><span>@Model.TienHangGoc.Dong()</span></div>
+                @if (Model.GiamSanPham > 0) { <div class="flex justify-between text-green-600"><span>Giảm giá sản phẩm</span><span>-@Model.GiamSanPham.Dong()</span></div> }
+                @if (hd.TienGiamGia > 0) { <div class="flex justify-between text-green-600"><span>Giảm theo hóa đơn/voucher</span><span>-@hd.TienGiamGia.Dong()</span></div> }
             </div>
-            <div class="flex justify-between items-end border-t border-gray-200 pt-4 mt-4">
-                <span class="font-bold uppercase tracking-wider text-sm">Tổng thanh toán</span>
-                <span class="text-2xl font-extrabold tracking-tight">@hd.TongTien.Dong()</span>
+            <div class="mt-4 flex items-center justify-between gap-2 border-t border-gray-200 pt-4">
+                <span class="font-bold">Tổng thanh toán</span>
+                <span class="rounded-xl bg-green-100 px-3 py-2 text-xl font-extrabold text-green-800">@hd.TongTien.Dong()</span>
             </div>
-            <div class="border-t border-gray-200 mt-6 pt-4 text-xs text-gray-600 space-y-1">
-                <div>Ngày đặt: @hd.NgayLap.ToString("dd/MM/yyyy HH:mm")</div>
-                <div>Thanh toán: @(hd.HinhThucTT == "COD" ? "Khi nhận hàng (COD)" : "Online")</div>
+        </div>
+        <div class="rounded-2xl border border-gray-200 bg-white p-6">
+            <h2 class="mb-4 flex items-center gap-3 text-xl font-bold">
+                <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 11v5M12 8h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>
+                Thông tin đơn hàng
+            </h2>
+            <ul class="space-y-3 text-sm text-gray-800">
+                <li class="flex items-start gap-3">
+                    <svg class="@iconVien" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v4M17 3v4M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" /></svg>
+                    <span>Ngày đặt: @hd.NgayLap.ToString("dd/MM/yyyy HH:mm")</span>
+                </li>
+                <li class="flex items-start gap-3">
+                    <svg class="@iconVien" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Zm0 3h18" /></svg>
+                    <span>Thanh toán: @(hd.HinhThucTT == "COD" ? "Khi nhận hàng (COD)" : "Online")</span>
+                </li>
                 @if (hd.HinhThucTT == "Online")
                 {
-                    <div id="trang-thai-thanh-toan">@(hd.DaThanhToan ? "Đã thanh toán (giả lập)" + (hd.NgayThanhToan is DateTime ngayTT ? " lúc " + ngayTT.ToString("dd/MM/yyyy HH:mm") : "") : "Chưa thanh toán")</div>
+                    <li class="flex items-start gap-3">
+                        <svg class="@iconVien" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7" /></svg>
+                        <span id="trang-thai-thanh-toan">@(hd.DaThanhToan ? "Đã thanh toán (giả lập)" + (hd.NgayThanhToan is DateTime ngayTT ? " lúc " + ngayTT.ToString("dd/MM/yyyy HH:mm") : "") : "Chưa thanh toán")</span>
+                    </li>
                 }
-                <div>Giao tới: @hd.DiaChiGiao</div>
-                @if (traCuu) { <div>Số điện thoại: @ViewData["SDTChe"]</div> }
-                @if (!string.IsNullOrWhiteSpace(hd.GhiChu)) { <div>Ghi chú: @hd.GhiChu</div> }
-            </div>
+                <li class="flex items-start gap-3">
+                    <svg class="@iconVien" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Zm0-8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" /></svg>
+                    <span>Giao tới: @hd.DiaChiGiao</span>
+                </li>
+                @if (traCuu) { <li class="flex items-start gap-3"><svg class="@iconVien" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" /></svg><span>Số điện thoại: @ViewData["SDTChe"]</span></li> }
+                @if (!string.IsNullOrWhiteSpace(hd.GhiChu)) { <li class="flex items-start gap-3"><svg class="@iconVien" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16H5zM9 9h6M9 13h6" /></svg><span>Ghi chú: @hd.GhiChu</span></li> }
+            </ul>
             @if (Model.CoTheThanhToan)
             {
                 <a asp-controller="DatHang" asp-action="ThanhToanOnline" asp-route-id="@hd.MaHD" class="btn-accent mt-6 w-full">Tiếp tục thanh toán</a>
             }
             @if (traCuu && hd.TrangThai == "Chờ xác nhận")
             {
-                <p class="mt-6 text-xs text-gray-500">Muốn hủy hoặc thay đổi đơn, vui lòng <a href="#lien-he" class="underline hover:text-primary">liên hệ cửa hàng</a> khi đơn còn ở trạng thái "Chờ xác nhận".</p>
+                <p class="mt-5 flex gap-2 rounded-xl bg-gray-50 px-4 py-3 text-sm text-gray-600"><span aria-hidden="true">&#9432;</span><span>Muốn hủy hoặc thay đổi đơn, vui lòng <a href="#lien-he" class="underline hover:text-primary">liên hệ cửa hàng</a> khi đơn còn ở trạng thái "Chờ xác nhận".</span></p>
             }
             else if (hd.TrangThai == "Chờ xác nhận" && hd.DaThanhToan)
             {
-                <p class="mt-6 text-xs text-gray-500">Đơn đã thanh toán online, vui lòng <a href="#lien-he" class="underline hover:text-primary">liên hệ cửa hàng</a> để được hỗ trợ hủy/hoàn tiền.</p>
+                <p class="mt-5 flex gap-2 rounded-xl bg-gray-50 px-4 py-3 text-sm text-gray-600"><span aria-hidden="true">&#9432;</span><span>Đơn đã thanh toán online, vui lòng <a href="#lien-he" class="underline hover:text-primary">liên hệ cửa hàng</a> để được hỗ trợ hủy/hoàn tiền.</span></p>
             }
             else if (hd.TrangThai == "Chờ xác nhận")
             {
                 <form asp-action="Huy" asp-route-id="@hd.MaHD" method="post" class="mt-6"
                       onsubmit="return confirm('Bạn chắc chắn muốn hủy đơn hàng này?');">
                     @if (nhung) { <input type="hidden" name="veDanhSach" value="true" /> }
-                    <button type="submit" class="btn-outline w-full !border-red-500 !text-red-500 hover:!bg-red-500 hover:!text-white">Hủy đơn hàng</button>
+                    <button type="submit" class="btn-outline w-full !rounded-xl !border-red-500 !text-red-500 hover:!bg-red-500 hover:!text-white">Hủy đơn hàng</button>
                 </form>
             }
         </div>

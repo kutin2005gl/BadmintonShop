@@ -3,8 +3,16 @@
 @{ ViewData["Title"] = "Đơn hàng theo số điện thoại"; }
 
 <div class="container mx-auto px-4 py-12">
-<a asp-action="TraCuu" class="text-xs font-bold uppercase underline hover:text-primary">&larr; Tra cứu số khác</a>
-<h1 class="page-title mt-4">Đơn hàng của @ViewData["SDTChe"]</h1>
+<a asp-action="TraCuu" class="inline-flex items-center gap-1 text-sm font-medium text-gray-700 hover:text-primary">&larr; Tra cứu đơn hàng</a>
+<div class="mb-8 mt-4 flex items-center gap-4">
+    <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gray-100">
+        <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5V8ZM3 8l9 5 9-5M12 13v8" /></svg>
+    </span>
+    <div>
+        <h1 class="text-3xl font-extrabold tracking-tight md:text-4xl">Đơn hàng của @ViewData["SDTChe"]</h1>
+        <p class="text-gray-600">Danh sách đơn đặt bằng số điện thoại này.</p>
+    </div>
+</div>
 
 @if (Model.Rows.Count == 0)
 {
@@ -15,29 +23,6 @@
 }
 else
 {
-    <div class="overflow-x-auto">
-        <table class="w-full text-sm">
-            <thead>
-                <tr class="border-b border-black text-left text-xs font-bold uppercase tracking-wider text-gray-500">
-                    <th class="py-3 pr-4">Mã đơn</th><th class="py-3 pr-4">Ngày đặt</th><th class="py-3 pr-4">Thanh toán</th>
-                    <th class="py-3 pr-4 text-right">Tổng tiền</th><th class="py-3 pr-4">Trạng thái</th><th></th>
-                </tr>
-            </thead>
-            <tbody>
-            @foreach (DataRow r in Model.Rows)
-            {
-                var tt = (string)r["TrangThai"];
-                <tr class="border-b border-gray-200 hover:bg-gray-50">
-                    <td class="py-4 pr-4 font-bold">#@r["MaHD"]</td>
-                    <td class="py-4 pr-4">@(((DateTime)r["NgayLap"]).ToString("dd/MM/yyyy HH:mm"))</td>
-                    <td class="py-4 pr-4">@r["HinhThucTT"]</td>
-                    <td class="py-4 pr-4 text-right font-bold">@(((decimal)r["TongTien"]).Dong())</td>
-                    <td class="py-4 pr-4"><span class="badge @DinhDang.MauTrangThai(tt)">@tt</span></td>
-                    <td class="py-4 text-right"><a asp-action="XemDon" asp-route-id="@r["MaHD"]" class="text-xs font-bold uppercase underline hover:text-primary">Xem</a></td>
-                </tr>
-            }
-            </tbody>
-        </table>
-    </div>
+    <partial name="_DanhSachDon" model="Model" view-data="@(new ViewDataDictionary(ViewData) { { "HanhDongXem", "XemDon" } })" />
 }
 </div>

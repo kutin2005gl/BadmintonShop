@@ -11,14 +11,14 @@
 
             <div class="field">
                 <label for="maDon" class="field-label">Mã đơn hàng <span class="normal-case font-normal text-gray-500">(không bắt buộc)</span></label>
-                <input id="maDon" name="maDon" value="@Model.MaDon" class="input-box" inputmode="numeric" placeholder="Ví dụ: 1234" maxlength="20" />
+                <input id="maDon" name="maDon" value="@Model.MaDon" class="input-box !rounded-xl" inputmode="numeric" placeholder="Ví dụ: 1234" maxlength="20" />
             </div>
             <div class="field">
                 <label for="sdt" class="field-label">Số điện thoại đặt hàng</label>
-                <input id="sdt" name="sdt" value="@Model.SDT" class="input-box" inputmode="tel" autocomplete="tel" placeholder="0901 234 567" required maxlength="20" />
+                <input id="sdt" name="sdt" value="@Model.SDT" class="input-box !rounded-xl" inputmode="tel" autocomplete="tel" placeholder="0901 234 567" required maxlength="20" />
             </div>
 
-            <button type="submit" class="btn-dark w-full mt-2">Tra cứu</button>
+            <button type="submit" class="btn-dark w-full mt-2 !rounded-xl">Tra cứu</button>
         </form>
 
         <div class="border-t border-gray-200 mt-8 pt-6 text-sm text-gray-600 text-center">
