@@ -4,9 +4,9 @@
     ViewData["Title"] = "Sản phẩm";
 
     string? tuKhoa = ViewBag.TuKhoa;
-    int? maDM = ViewBag.MaDM;
+    var dsMaDM = (ViewBag.MaDM as List<int>) ?? new List<int>();
     string? sapXep = ViewBag.SapXep;
-    string? thuongHieu = ViewBag.ThuongHieu;
+    var dsTHChon = (ViewBag.ThuongHieu as List<string>) ?? new List<string>();
     string? mucGia = ViewBag.MucGia;
     var dsMucGia = (ViewBag.DanhSachMucGia as IEnumerable<BadmintonShop.Web.Services.MucGia>)?.ToList() ?? new List<BadmintonShop.Web.Services.MucGia>();
     var dsThuongHieu = (ViewBag.DanhSachThuongHieu as IEnumerable<string>)?.ToList() ?? new List<string>();
@@ -22,12 +22,24 @@
     string? TenDM(int ma) => danhMuc.FirstOrDefault(d => d.MaDM == ma)?.TenDanhMuc;
 
     string? giaChip = dsMucGia.FirstOrDefault(m => m.Khoa == mucGia)?.Nhan ?? BadmintonShop.Web.Services.MucGia.DocKhoa(mucGia)?.Nhan;
-    string? tenDMDangChon = maDM.HasValue ? TenDM(maDM.Value) : null;
+    // TV1: tên danh mục đang chọn (mã không tồn tại thì hiện "Danh mục #mã")
+    string TenDMChon(int ma) => TenDM(ma) ?? ("Danh mục #" + ma);
+    var tenDMChon = dsMaDM.Select(TenDMChon).ToList();
+    // TV1: nhãn nút lọc: trống thì tên nhóm, 1 lựa chọn thì tên đó, nhiều thì "Nhóm (n)"
+    string NhanNut(string nhom, List<string> ten) => ten.Count == 0 ? nhom : ten.Count == 1 ? ten[0] : $"{nhom} ({ten.Count})";
+    // TV1: đường dẫn /SanPham giữ nguyên bộ lọc hiện tại, có thể bỏ 1 danh mục / 1 thương hiệu / từ khóa / giá
+    string Lien(int? boDM = null, string? boTH = null, bool boTuKhoa = false, bool boGia = false, int? trang = null)
+        => BadmintonShop.Web.Controllers.SanPhamController.TaoDuongDanLoc(Url.Action("Index", "SanPham")!,
+            dsMaDM.Where(m => m != boDM), dsTHChon.Where(t => !string.Equals(t, boTH, StringComparison.CurrentCultureIgnoreCase)),
+            boTuKhoa ? null : tuKhoa, boGia ? null : mucGia, sapXep, trang);
     bool coGia = giaChip != null;
     bool coTuKhoa = !string.IsNullOrWhiteSpace(tuKhoa);
-    bool coThuongHieu = !string.IsNullOrWhiteSpace(thuongHieu);
-    bool coDanhMuc = maDM.HasValue;
-    int soLocPanel = (coDanhMuc ? 1 : 0) + (coThuongHieu ? 1 : 0) + (coGia ? 1 : 0);
+    bool coThuongHieu = dsTHChon.Count > 0;
+    bool coDanhMuc = dsMaDM.Count > 0;
+    int soLocPanel = dsMaDM.Count + dsTHChon.Count + (coGia ? 1 : 0);
+    string giaiThich = BadmintonShop.Web.Controllers.SanPhamController.MoTaLoc(tenDMChon, dsTHChon, tuKhoa, giaChip);
+    // TV1: danh mục / thương hiệu này đang được chọn không
+    bool DangChonTH(string th) => dsTHChon.Any(t => string.Equals(t, th, StringComparison.CurrentCultureIgnoreCase));
     bool coChip = coTuKhoa || soLocPanel > 0;
     string tenSapXep = sapXep switch
     {
@@ -47,8 +59,6 @@
     <p class="text-sm text-gray-600 mb-6">Vợt, giày, cầu, quần áo và phụ kiện chính hãng. Lọc theo danh mục hoặc thương hiệu để so sánh.</p>
 
     <form id="lspForm" asp-controller="SanPham" asp-action="Index" method="get" class="lsp" role="search">
-        <input type="hidden" name="maDM" value="@maDM" />
-        <input type="hidden" name="thuongHieu" value="@thuongHieu" />
         <input type="hidden" name="mucGia" value="@mucGia" />
         <input type="hidden" name="sapXep" value="@sapXep" />
 
@@ -69,30 +79,36 @@
         <div class="lsp-bar">
             <div class="lsp-group">
                 <div class="lsp-dd lsp-desk-only">
-                    <button type="button" class="lsp-pill @(coDanhMuc ? "on" : "")" aria-haspopup="true" aria-expanded="false">
-                        @(tenDMDangChon ?? "Danh mục")
+                    <button type="button" class="lsp-pill @(coDanhMuc ? "on" : "")" aria-haspopup="true" aria-expanded="false" data-nhan-nhom="maDM" data-nhan="Danh mục">
+                        <span class="lsp-lbl">@NhanNut("Danh mục", tenDMChon)</span>
                         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
                     </button>
-                    <div class="lsp-menu" role="menu">
-                        <button type="button" class="lsp-opt" role="menuitemradio" aria-checked="@((!coDanhMuc).ToString().ToLower())" data-set="maDM" data-val="">Tất cả danh mục</button>
+                    <div class="lsp-menu" role="group" aria-label="Chọn danh mục (chọn nhiều = hoặc)">
                         @foreach (var dm in danhMuc)
                         {
-                            <button type="button" class="lsp-opt" role="menuitemradio" aria-checked="@((maDM == dm.MaDM).ToString().ToLower())" data-set="maDM" data-val="@dm.MaDM">@dm.TenDanhMuc</button>
+                            <button type="button" class="lsp-opt" role="checkbox" aria-checked="@dsMaDM.Contains(dm.MaDM).ToString().ToLower()" data-multi="maDM" data-val="@dm.MaDM" data-ten="@dm.TenDanhMuc">@dm.TenDanhMuc</button>
                         }
+                        <div class="lsp-act lsp-act-menu">
+                            <button type="button" class="lsp-btn" data-xoa="maDM">Bỏ chọn</button>
+                            <button type="button" class="lsp-btn dark" data-ap-dung>Áp dụng</button>
+                        </div>
                     </div>
                 </div>
 
                 <div class="lsp-dd lsp-desk-only">
-                    <button type="button" class="lsp-pill @(coThuongHieu ? "on" : "")" aria-haspopup="true" aria-expanded="false">
-                        @(coThuongHieu ? thuongHieu : "Thương hiệu")
+                    <button type="button" class="lsp-pill @(coThuongHieu ? "on" : "")" aria-haspopup="true" aria-expanded="false" data-nhan-nhom="thuongHieu" data-nhan="Thương hiệu">
+                        <span class="lsp-lbl">@NhanNut("Thương hiệu", dsTHChon)</span>
                         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
                     </button>
-                    <div class="lsp-menu" role="menu">
-                        <button type="button" class="lsp-opt" role="menuitemradio" aria-checked="@((!coThuongHieu).ToString().ToLower())" data-set="thuongHieu" data-val="">Tất cả thương hiệu</button>
+                    <div class="lsp-menu" role="group" aria-label="Chọn thương hiệu (chọn nhiều = hoặc)">
                         @foreach (var th in dsThuongHieu)
                         {
-                            <button type="button" class="lsp-opt" role="menuitemradio" aria-checked="@(string.Equals(thuongHieu, th, StringComparison.CurrentCultureIgnoreCase).ToString().ToLower())" data-set="thuongHieu" data-val="@th">@th</button>
+                            <button type="button" class="lsp-opt" role="checkbox" aria-checked="@DangChonTH(th).ToString().ToLower()" data-multi="thuongHieu" data-val="@th" data-ten="@th">@th</button>
                         }
+                        <div class="lsp-act lsp-act-menu">
+                            <button type="button" class="lsp-btn" data-xoa="thuongHieu">Bỏ chọn</button>
+                            <button type="button" class="lsp-btn dark" data-ap-dung>Áp dụng</button>
+                        </div>
                     </div>
                 </div>
 
@@ -122,24 +138,22 @@
                     <div class="lsp-menu lsp-pop wide" id="lspPanel" role="dialog" aria-label="Bộ lọc sản phẩm">
                         <div class="lsp-sheet-head"><span>Bộ lọc</span><button type="button" data-dong aria-label="Đóng"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg></button></div>
                         <div class="lsp-fld">
-                            <label for="pnlDM">Danh mục</label>
-                            <select id="pnlDM">
-                                <option value="">Tất cả danh mục</option>
+                            <label id="pnlDMLbl">Danh mục <span class="lsp-goi-y">(chọn nhiều = hoặc)</span></label>
+                            <div class="lsp-list" role="group" aria-labelledby="pnlDMLbl">
                                 @foreach (var dm in danhMuc)
                                 {
-                                    <option value="@dm.MaDM" selected="@(maDM == dm.MaDM)">@dm.TenDanhMuc</option>
+                                    <button type="button" class="lsp-opt" role="checkbox" aria-checked="@dsMaDM.Contains(dm.MaDM).ToString().ToLower()" data-multi="maDM" data-val="@dm.MaDM" data-ten="@dm.TenDanhMuc">@dm.TenDanhMuc</button>
                                 }
-                            </select>
+                            </div>
                         </div>
                         <div class="lsp-fld">
-                            <label for="pnlTH">Thương hiệu</label>
-                            <select id="pnlTH">
-                                <option value="">Tất cả thương hiệu</option>
+                            <label id="pnlTHLbl">Thương hiệu <span class="lsp-goi-y">(chọn nhiều = hoặc)</span></label>
+                            <div class="lsp-list" role="group" aria-labelledby="pnlTHLbl">
                                 @foreach (var th in dsThuongHieu)
                                 {
-                                    <option value="@th" selected="@(string.Equals(thuongHieu, th, StringComparison.CurrentCultureIgnoreCase))">@th</option>
+                                    <button type="button" class="lsp-opt" role="checkbox" aria-checked="@DangChonTH(th).ToString().ToLower()" data-multi="thuongHieu" data-val="@th" data-ten="@th">@th</button>
                                 }
-                            </select>
+                            </div>
                         </div>
                         <div class="lsp-fld">
                             <label for="pnlGia">Khoảng giá</label>
@@ -177,24 +191,31 @@
 
     @if (coChip)
     {
-        <div class="lsp-chips" aria-label="Bộ lọc đang áp dụng" style="margin-top:-.5rem;margin-bottom:1.25rem">
-            @if (coTuKhoa)
+        <div class="lsp-dang-loc" aria-label="Bộ lọc đang áp dụng">
+            <div class="lsp-chips">
+                <span class="lsp-dang-loc-nhan">Đang lọc:</span>
+                @if (coTuKhoa)
+                {
+                    <a class="lsp-chip" title="Bỏ từ khóa" aria-label="Bỏ từ khóa @tuKhoa" href="@Lien(boTuKhoa: true)">“@tuKhoa” <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></a>
+                }
+                @foreach (var ma in dsMaDM)
+                {
+                    <a class="lsp-chip" title="Bỏ danh mục" aria-label="Bỏ danh mục @TenDMChon(ma)" href="@Lien(boDM: ma)">@TenDMChon(ma) <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></a>
+                }
+                @foreach (var th in dsTHChon)
+                {
+                    <a class="lsp-chip" title="Bỏ thương hiệu" aria-label="Bỏ thương hiệu @th" href="@Lien(boTH: th)">@th <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></a>
+                }
+                @if (coGia)
+                {
+                    <a class="lsp-chip" title="Bỏ khoảng giá" aria-label="Bỏ khoảng giá @giaChip" href="@Lien(boGia: true)">@giaChip <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></a>
+                }
+                <a class="lsp-all" asp-controller="SanPham" asp-action="Index">Xóa tất cả</a>
+            </div>
+            @if (giaiThich.Length > 0)
             {
-                <a class="lsp-chip" title="Bỏ từ khóa" asp-controller="SanPham" asp-action="Index" asp-route-maDM="@maDM" asp-route-sapXep="@sapXep" asp-route-thuongHieu="@thuongHieu" asp-route-mucGia="@mucGia">“@tuKhoa” <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg></a>
+                <p class="lsp-giai-thich">@giaiThich</p>
             }
-            @if (coDanhMuc)
-            {
-                <a class="lsp-chip" title="Bỏ danh mục" asp-controller="SanPham" asp-action="Index" asp-route-tuKhoa="@tuKhoa" asp-route-sapXep="@sapXep" asp-route-thuongHieu="@thuongHieu" asp-route-mucGia="@mucGia">@(tenDMDangChon ?? ("Danh mục #" + maDM)) <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg></a>
-            }
-            @if (coThuongHieu)
-            {
-                <a class="lsp-chip" title="Bỏ thương hiệu" asp-controller="SanPham" asp-action="Index" asp-route-tuKhoa="@tuKhoa" asp-route-maDM="@maDM" asp-route-sapXep="@sapXep" asp-route-mucGia="@mucGia">@thuongHieu <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg></a>
-            }
-            @if (coGia)
-            {
-                <a class="lsp-chip" title="Bỏ khoảng giá" asp-controller="SanPham" asp-action="Index" asp-route-tuKhoa="@tuKhoa" asp-route-maDM="@maDM" asp-route-sapXep="@sapXep" asp-route-thuongHieu="@thuongHieu">@giaChip <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg></a>
-            }
-            <a class="lsp-all" asp-controller="SanPham" asp-action="Index">Xóa tất cả</a>
         </div>
     }
 
@@ -225,8 +246,7 @@
             }
             else
             {
-                <a asp-controller="SanPham" asp-action="Index" asp-route-tuKhoa="@tuKhoa" asp-route-maDM="@maDM"
-                   asp-route-sapXep="@sapXep" asp-route-thuongHieu="@thuongHieu" asp-route-mucGia="@mucGia" asp-route-trang="@(trangHienTai - 1)">Trước</a>
+                <a href="@Lien(trang: trangHienTai - 1)">Trước</a>
             }
 
             @for (int i = 1; i <= tongSoTrang; i++)
@@ -237,8 +257,7 @@
                 }
                 else
                 {
-                    <a asp-controller="SanPham" asp-action="Index" asp-route-tuKhoa="@tuKhoa" asp-route-maDM="@maDM"
-                       asp-route-sapXep="@sapXep" asp-route-thuongHieu="@thuongHieu" asp-route-mucGia="@mucGia" asp-route-trang="@i">@i</a>
+                    <a href="@Lien(trang: i)">@i</a>
                 }
             }
 
@@ -248,8 +267,7 @@
             }
             else
             {
-                <a asp-controller="SanPham" asp-action="Index" asp-route-tuKhoa="@tuKhoa" asp-route-maDM="@maDM"
-                   asp-route-sapXep="@sapXep" asp-route-thuongHieu="@thuongHieu" asp-route-mucGia="@mucGia" asp-route-trang="@(trangHienTai + 1)">Sau</a>
+                <a href="@Lien(trang: trangHienTai + 1)">Sau</a>
             }
         </nav>
     }
@@ -265,13 +283,50 @@
     var tuKhoa = $('tuKhoa'), clearBtn = $('lspClear'), overlay = $('lspOverlay');
     var timer, goc = tuKhoa.value.trim();
 
-    // Gửi form: bỏ tham số rỗng cho URL gọn; không gửi "trang" nên luôn về trang 1
+    // Gửi form: bỏ tham số rỗng cho URL gọn; không gửi "trang" nên luôn về trang 1.
+    // Danh mục / thương hiệu chọn nhiều: mỗi mục đã chọn thành 1 tham số lặp lại (maDM=1&maDM=3&thuongHieu=A...)
     function submitForm() {
-        ['maDM', 'thuongHieu', 'mucGia', 'sapXep', 'tuKhoa'].forEach(function (n) {
+        ['mucGia', 'sapXep', 'tuKhoa'].forEach(function (n) {
             f(n).disabled = (f(n).value.trim() === '');
+        });
+        form.querySelectorAll('input[data-chon]').forEach(function (i) { i.remove(); });
+        $('lspPanel').querySelectorAll('[data-multi][aria-checked="true"]').forEach(function (b) {
+            var i = document.createElement('input');
+            i.type = 'hidden'; i.name = b.dataset.multi; i.value = b.dataset.val; i.setAttribute('data-chon', '');
+            form.appendChild(i);
         });
         form.submit();
     }
+
+    // Cập nhật nhãn nút lọc theo số mục đã chọn: không chọn = tên nhóm, 1 mục = tên mục, nhiều = "Nhóm (n)"
+    function capNhatNhan(nhom) {
+        var ten = [];
+        $('lspPanel').querySelectorAll('[data-multi="' + nhom + '"][aria-checked="true"]').forEach(function (b) { ten.push(b.dataset.ten); });
+        form.querySelectorAll('[data-nhan-nhom="' + nhom + '"]').forEach(function (pill) {
+            pill.querySelector('.lsp-lbl').textContent = ten.length === 0 ? pill.dataset.nhan : ten.length === 1 ? ten[0] : pill.dataset.nhan + ' (' + ten.length + ')';
+            pill.classList.toggle('on', ten.length > 0);
+        });
+    }
+
+    // Bấm 1 mục danh mục / thương hiệu: chọn hoặc bỏ chọn (đồng bộ giữa menu nhanh và panel Bộ lọc), chưa gửi form
+    form.querySelectorAll('[data-multi]').forEach(function (o) {
+        o.addEventListener('click', function () {
+            var bat = o.getAttribute('aria-checked') !== 'true';
+            form.querySelectorAll('[data-multi="' + o.dataset.multi + '"]').forEach(function (b) {
+                if (b.dataset.val === o.dataset.val) b.setAttribute('aria-checked', String(bat));
+            });
+            capNhatNhan(o.dataset.multi);
+        });
+    });
+    form.querySelectorAll('[data-xoa]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            form.querySelectorAll('[data-multi="' + b.dataset.xoa + '"]').forEach(function (x) { x.setAttribute('aria-checked', 'false'); });
+            capNhatNhan(b.dataset.xoa);
+        });
+    });
+    form.querySelectorAll('[data-ap-dung]').forEach(function (b) {
+        if (!b.hasAttribute('data-pnl-ap-dung')) b.addEventListener('click', submitForm);
+    });
     form.addEventListener('submit', function (e) { e.preventDefault(); clearTimeout(timer); submitForm(); });
 
     // Dropdown / popover / bottom sheet
@@ -284,11 +339,8 @@
         });
         overlay.classList.toggle('show', !!except && except.id === 'lspPanelDd' && window.innerWidth < 768);
     }
-    function dongBoOnhap(d) { // đồng bộ panel với state (hidden) trước khi mở
-        if (d.id === 'lspPanelDd') {
-            $('pnlDM').value = f('maDM').value; $('pnlTH').value = f('thuongHieu').value;
-            $('pnlGia').value = f('mucGia').value;
-        }
+    function dongBoOnhap(d) { // đồng bộ ô khoảng giá của panel với state (hidden) trước khi mở
+        if (d.id === 'lspPanelDd') $('pnlGia').value = f('mucGia').value;
     }
     dds.forEach(function (d) {
         var pill = d.querySelector('.lsp-pill');
@@ -306,14 +358,13 @@
     form.querySelectorAll('[data-dong]').forEach(function (b) { b.addEventListener('click', function () { closeAll(null); }); });
 
     // Chọn danh mục / thương hiệu / sắp xếp
-    form.querySelectorAll('.lsp-opt').forEach(function (o) {
+    form.querySelectorAll('.lsp-opt[data-set]').forEach(function (o) {
         o.addEventListener('click', function () { f(o.dataset.set).value = o.dataset.val; submitForm(); });
     });
 
-    // Panel Bộ lọc: nút Áp dụng gom danh mục, thương hiệu, khoảng giá (cùng khóa mucGia với dropdown nhanh)
+    // Panel Bộ lọc: nút Áp dụng gom danh mục, thương hiệu (nhiều lựa chọn), khoảng giá (cùng khóa mucGia với dropdown nhanh)
     var pnlDd = $('lspPanelDd');
     pnlDd.querySelector('[data-pnl-ap-dung]').addEventListener('click', function () {
-        f('maDM').value = $('pnlDM').value; f('thuongHieu').value = $('pnlTH').value;
         f('mucGia').value = $('pnlGia').value; submitForm();
     });
 

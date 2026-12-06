@@ -1,4 +1,4 @@
-﻿using BadmintonShop.Web.Models;
+﻿﻿using BadmintonShop.Web.Models;
 using BadmintonShop.Web.Infrastructure;
 using BadmintonShop.Web.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -48,13 +48,68 @@ public class SanPhamController : Controller
         IEnumerable<BadmintonShop.Core.Models.SanPham> ds, Func<BadmintonShop.Core.Models.SanPham, decimal> gia, bool giamDan)
         => (giamDan ? ds.OrderByDescending(gia) : ds.OrderBy(gia)).ThenBy(sp => sp.MaSP).ToList();
 
+    // TV1: chuẩn hóa danh sách mã danh mục từ query (bỏ trùng, bỏ giá trị không hợp lệ)
+    public static List<int> ChuanHoaMaDM(IEnumerable<int>? maDM)
+        => (maDM ?? Enumerable.Empty<int>()).Where(m => m > 0).Distinct().ToList();
+
+    // TV1: chuẩn hóa danh sách thương hiệu từ query (cắt khoảng trắng, bỏ rỗng, bỏ trùng không phân biệt hoa thường)
+    public static List<string> ChuanHoaThuongHieu(IEnumerable<string>? thuongHieu)
+        => (thuongHieu ?? Enumerable.Empty<string>())
+            .Select(t => (t ?? "").Trim()).Where(t => t.Length > 0)
+            .Distinct(StringComparer.CurrentCultureIgnoreCase).ToList();
+
+    // TV1: lọc nhiều lựa chọn: từ khóa (AND các từ) VÀ (danh mục 1 HOẶC 2...) VÀ (thương hiệu 1 HOẶC 2...) VÀ điều kiện phụ (giá); nhóm rỗng = không giới hạn
+    public static List<BadmintonShop.Core.Models.SanPham> LocNhieuLuaChon(
+        IEnumerable<BadmintonShop.Core.Models.SanPham> ds, string? tuKhoa,
+        IEnumerable<int>? maDM, IEnumerable<string>? thuongHieu,
+        Func<BadmintonShop.Core.Models.SanPham, bool>? dieuKienKhac = null)
+    {
+        var dm = ChuanHoaMaDM(maDM);
+        var th = ChuanHoaThuongHieu(thuongHieu);
+        return ds.Where(sp =>
+            KhopTuKhoa(sp, tuKhoa) &&
+            (dm.Count == 0 || dm.Contains(sp.MaDM)) &&
+            (th.Count == 0 || th.Any(t => string.Equals(sp.ThuongHieu?.Trim(), t, StringComparison.CurrentCultureIgnoreCase))) &&
+            (dieuKienKhac == null || dieuKienKhac(sp))).ToList();
+    }
+
+    // TV1: câu giải thích bộ lọc bằng tiếng Việt, cùng nhóm nối "hoặc", giữa các nhóm nối "và" (dùng để trình bày OR/AND)
+    public static string MoTaLoc(IEnumerable<string> tenDanhMuc, IEnumerable<string> thuongHieu, string? tuKhoa, string? nhanGia)
+    {
+        static string Nhom(List<string> ds) => ds.Count == 1 ? ds[0] : "(" + string.Join(" hoặc ", ds) + ")";
+        var nhom = new List<string>();
+        var dm = tenDanhMuc.ToList(); var th = thuongHieu.ToList();
+        if (dm.Count > 0) nhom.Add(Nhom(dm));
+        if (th.Count > 0) nhom.Add(Nhom(th));
+        var phan = new List<string>();
+        if (nhom.Count > 0) phan.Add(string.Join(" và ", nhom));
+        if (!string.IsNullOrWhiteSpace(tuKhoa)) phan.Add($"từ khóa: “{tuKhoa.Trim()}”");
+        if (!string.IsNullOrWhiteSpace(nhanGia)) phan.Add($"giá: {nhanGia}");
+        return phan.Count == 0 ? "" : "Đang lọc: " + string.Join(" · ", phan);
+    }
+
+    // TV1: dựng đường dẫn /SanPham với tham số lặp lại (maDM=1&maDM=3&thuongHieu=A...), bỏ tham số rỗng
+    public static string TaoDuongDanLoc(string goc, IEnumerable<int> maDM, IEnumerable<string> thuongHieu,
+        string? tuKhoa, string? mucGia, string? sapXep, int? trang = null)
+    {
+        var q = new List<KeyValuePair<string, string>>();
+        if (!string.IsNullOrWhiteSpace(tuKhoa)) q.Add(new("tuKhoa", tuKhoa.Trim()));
+        q.AddRange(maDM.Select(m => new KeyValuePair<string, string>("maDM", m.ToString())));
+        q.AddRange(thuongHieu.Select(t => new KeyValuePair<string, string>("thuongHieu", t)));
+        if (!string.IsNullOrEmpty(mucGia)) q.Add(new("mucGia", mucGia));
+        if (!string.IsNullOrEmpty(sapXep)) q.Add(new("sapXep", sapXep));
+        if (trang is > 1) q.Add(new("trang", trang.Value.ToString()));
+        return goc + new Microsoft.AspNetCore.Http.Extensions.QueryBuilder(q).ToQueryString().Value;
+    }
+
     // GET: /SanPham
     [HttpGet]
+    // TV1: trang danh sách sản phẩm, lọc nhiều danh mục/thương hiệu (cùng nhóm OR, khác nhóm AND), sắp xếp, phân trang
     public IActionResult Index(
         string? tuKhoa,
-        int? maDM,
+        List<int>? maDM,
         string? sapXep,
-        string? thuongHieu,
+        List<string>? thuongHieu,
         string? mucGia,
         int trang = 1, bool lamMoi = false)
     {
@@ -72,12 +127,11 @@ public class SanPhamController : Controller
         mucGia = muc?.Khoa;
 
         var keyword = tuKhoa?.Trim();
-        var danhSach = snapshot.Products.Where(sp =>
-            (string.IsNullOrEmpty(keyword) || KhopTuKhoa(sp, keyword)) &&
-            (!maDM.HasValue || sp.MaDM == maDM) &&
-            (string.IsNullOrEmpty(thuongHieu) || string.Equals(sp.ThuongHieu, thuongHieu, StringComparison.CurrentCultureIgnoreCase)) &&
-            // Lọc theo giá khách thực sự thấy (đã trừ khuyến mãi), khoảng [Tu, Den)
-            (muc == null || muc.ChuaGia(GiaHienThi(sp)))).ToList();
+        var dsMaDM = ChuanHoaMaDM(maDM);
+        var dsThuongHieu = ChuanHoaThuongHieu(thuongHieu);
+        // Lọc theo giá khách thực sự thấy (đã trừ khuyến mãi), khoảng [Tu, Den)
+        var danhSach = LocNhieuLuaChon(snapshot.Products, keyword, dsMaDM, dsThuongHieu,
+            sp => muc == null || muc.ChuaGia(GiaHienThi(sp)));
 
         // 3. Chỉ hiển thị sản phẩm đang bán
         danhSach = danhSach
@@ -130,9 +184,9 @@ public class SanPhamController : Controller
         ViewBag.DanhMuc = danhMuc;
 
         ViewBag.TuKhoa = tuKhoa;
-        ViewBag.MaDM = maDM;
+        ViewBag.MaDM = dsMaDM;
         ViewBag.SapXep = sapXep;
-        ViewBag.ThuongHieu = thuongHieu;
+        ViewBag.ThuongHieu = dsThuongHieu;
         ViewBag.MucGia = mucGia;
         ViewBag.DanhSachMucGia = dsMucGia;
 

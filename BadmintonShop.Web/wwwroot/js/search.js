@@ -24,9 +24,42 @@
             .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); });
     }
 
+    var chon = { maDM: [], thuongHieu: [] };   // cac o danh muc / thuong hieu khach dang chon (giu khi bang ve lai)
+
+    // TV1: danh dau lai cac o da chon sau khi bang duoc ve
+    function veLaiChon() {
+        noiDung.querySelectorAll('[data-tim-loai]').forEach(function (n) {
+            var co = chon[n.getAttribute('data-tim-loai')].indexOf(n.getAttribute('data-tim-gia-tri')) >= 0;
+            n.setAttribute('aria-pressed', co ? 'true' : 'false');
+        });
+    }
+
+    // TV1: bam o danh muc / thuong hieu thi chon hoac bo chon, khong chuyen trang
+    noiDung.addEventListener('click', function (e) {
+        var n = e.target.closest('[data-tim-loai]');
+        if (!n) return;
+        var ds = chon[n.getAttribute('data-tim-loai')], gt = n.getAttribute('data-tim-gia-tri');
+        var i = ds.indexOf(gt);
+        if (i >= 0) ds.splice(i, 1); else ds.push(gt);
+        veLaiChon();
+    });
+
+    // TV1: khi gui form, them cac danh muc / thuong hieu da chon thanh tham so lap lai (maDM=1&maDM=3&thuongHieu=A...)
+    form.addEventListener('submit', function () {
+        form.querySelectorAll('input[data-chon]').forEach(function (i) { i.remove(); });
+        ['maDM', 'thuongHieu'].forEach(function (ten) {
+            chon[ten].forEach(function (gt) {
+                var i = document.createElement('input');
+                i.type = 'hidden'; i.name = ten; i.value = gt; i.setAttribute('data-chon', '');
+                form.appendChild(i);
+            });
+        });
+    });
+
     // TV1: thay noi dung bang va doc thong bao cho trinh doc man hinh
     function ve(html) {
         noiDung.innerHTML = html;
+        veLaiChon();
         bang.scrollTop = 0;
         var o = noiDung.querySelector('[data-thong-bao]');
         thongBao.textContent = o ? o.getAttribute('data-thong-bao') : '';
@@ -102,7 +135,7 @@
         if (!dangMo()) return;
         if (e.key === 'Escape') { e.preventDefault(); dong(true); return; }
         if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-        var muc = Array.prototype.slice.call(noiDung.querySelectorAll('a'));
+        var muc = Array.prototype.slice.call(noiDung.querySelectorAll('a, button[data-tim-loai]'));
         var viTri = muc.indexOf(document.activeElement);
         if (viTri < 0 && document.activeElement !== oNhap) return;
         e.preventDefault();
