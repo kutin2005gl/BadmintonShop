@@ -91,3 +91,16 @@
 @media (prefers-reduced-motion: reduce) {
     .lsp-menu, #lspPanel, .lsp-overlay, .lsp-pill .chev { transition: none; }
 }
+
+/* Chọn nhiều danh mục / thương hiệu: cùng nhóm = HOẶC, khác nhóm = VÀ */
+.lsp-opt[role="checkbox"]::before { content: ""; flex: none; width: 16px; height: 16px; border: 1.5px solid #9ca3af; border-radius: 4px; background: #fff; order: -1; margin-right: -.25rem; }
+.lsp-opt[role="checkbox"][aria-checked="true"]::before { background: #111827 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 12px no-repeat; border-color: #111827; }
+.lsp-opt[role="checkbox"][aria-checked="true"]::after { content: none; }
+.lsp-opt[role="checkbox"] { justify-content: flex-start; }
+.lsp-list { max-height: 148px; overflow-y: auto; border: 1px solid #e5e7eb; border-radius: 8px; padding: .25rem; }
+.lsp-goi-y { font-weight: 400; color: #9ca3af; }
+.lsp-act-menu { position: sticky; bottom: -.375rem; margin: .25rem -.375rem -.375rem; padding: .5rem .375rem; background: #fff; border-top: 1px solid #f3f4f6; }
+.lsp-dang-loc { margin: -.5rem 0 1.25rem; }
+.lsp-dang-loc .lsp-chips { margin-top: 0; }
+.lsp-dang-loc-nhan { font-size: .75rem; font-weight: 700; color: #111827; }
+.lsp-giai-thich { margin-top: .5rem; font-size: .8125rem; color: #374151; }

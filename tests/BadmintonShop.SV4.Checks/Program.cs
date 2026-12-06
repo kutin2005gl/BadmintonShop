@@ -63,6 +63,7 @@ internal static partial class Program
         KiemBoCucGioPOS();
         PromotionFixUnit();
         GiaoDienWebUnit();
+        LocNhieuLuaChonUnit();
         DanhGiaUnit();
         DatabaseP2Unit();
         SecurityP5Unit();
