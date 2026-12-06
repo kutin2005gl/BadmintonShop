@@ -9,15 +9,13 @@ internal static partial class Program
     // TV1: Kiểm tra action đổi sang COD chỉ nhận POST kèm chống giả mạo, không lưu đệm
     private static void DoiPhuongThucUnit()
     {
-        Test("DoiPTTT U01 action đổi sang COD là POST + anti-forgery, trang chọn là GET", () =>
+        Test("DoiPTTT U01 action đổi sang COD là POST + anti-forgery, không còn trang chọn riêng", () =>
         {
             var doi = typeof(DatHangController).GetMethod(nameof(DatHangController.DoiSangCOD))!;
             True(doi.IsDefined(typeof(HttpPostAttribute)));
             True(doi.IsDefined(typeof(ValidateAntiForgeryTokenAttribute)));
             True(doi.GetCustomAttribute<ResponseCacheAttribute>() is { NoStore: true });
-            var chon = typeof(DatHangController).GetMethod(nameof(DatHangController.DoiPhuongThuc))!;
-            True(chon.IsDefined(typeof(HttpGetAttribute)));
-            True(!chon.IsDefined(typeof(HttpPostAttribute)));
+            True(typeof(DatHangController).GetMethod("DoiPhuongThuc") == null);
         });
     }
 
@@ -75,9 +73,9 @@ internal static partial class Program
         int don = await DatDon(taiKhoan, "/TaiKhoan/HoSo", "Online");
         int tongDonTruoc = Dem("SELECT COUNT(*) FROM HoaDon WHERE MaKH=" + hoaDon.LayTheoMa(don)!.MaKH);
         var link = $"href=\"/DatHang/ThanhToanOnline/{don}\"";
-        True((await GetHtml(taiKhoan, $"/DatHang/DoiPhuongThuc/{don}")).Contains($"/DatHang/DoiSangCOD/{don}"));
+        True((await GetHtml(taiKhoan, $"/DatHang/ThanhToanOnline/{don}")).Contains($"formaction=\"/DatHang/DoiSangCOD/{don}\""));
         // người lạ (không phải chủ đơn) không đổi được
-        using var laGet = await nguoiLa.GetAsync($"/DatHang/DoiPhuongThuc/{don}");
+        using var laGet = await nguoiLa.GetAsync($"/DatHang/ThanhToanOnline/{don}");
         Eq(HttpStatusCode.NotFound, laGet.StatusCode);
         using var laPost = await GuiForm(nguoiLa, "/TaiKhoan/DangKy", $"/DatHang/DoiSangCOD/{don}", new());
         Eq(HttpStatusCode.NotFound, laPost.StatusCode);
@@ -90,12 +88,12 @@ internal static partial class Program
         True(!donHang.DoiSangCOD(don, hoaDon.LayTheoMa(don)!.MaKH!.Value + 99999));
         Eq("Online", Tt(don));
 
-        using var doi = await GuiForm(taiKhoan, "/DatHang/DoiPhuongThuc/" + don, $"/DatHang/DoiSangCOD/{don}", new());
+        using var doi = await GuiForm(taiKhoan, "/DatHang/ThanhToanOnline/" + don, $"/DatHang/DoiSangCOD/{don}", new());
         Eq(HttpStatusCode.Redirect, doi.StatusCode);
-        Eq($"/DonHang/ChiTiet/{don}", doi.Headers.Location?.ToString());
+        Eq($"/DatHang/ThanhCong/{don}", doi.Headers.Location?.ToString());
         Eq("COD", Tt(don));
         Eq(tongDonTruoc, Dem("SELECT COUNT(*) FROM HoaDon WHERE MaKH=" + hoaDon.LayTheoMa(don)!.MaKH));
-        var chiTiet = WebUtility.HtmlDecode(await GetHtml(taiKhoan, $"/DonHang/ChiTiet/{don}"));
+        var chiTiet = WebUtility.HtmlDecode(await GetHtml(taiKhoan, doi.Headers.Location!.ToString()));
         True(chiTiet.Contains($"Đã chuyển đơn #{don} sang thanh toán khi nhận hàng."));
         True(!chiTiet.Contains(link));
         True(!(await GetHtml(taiKhoan, $"/DatHang/ThanhCong/{don}")).Contains(link));
@@ -132,7 +130,7 @@ internal static partial class Program
         int donVl = await DatDon(vangLai, "/TaiKhoan/DangKy", "Online");
         using var doiVl = await GuiForm(vangLai, "/TaiKhoan/DangKy", $"/DatHang/DoiSangCOD/{donVl}", new());
         Eq(HttpStatusCode.Redirect, doiVl.StatusCode);
-        Eq($"/DonHang/XemDon/{donVl}", doiVl.Headers.Location?.ToString());
+        Eq($"/DatHang/ThanhCong/{donVl}", doiVl.Headers.Location?.ToString());
         Eq("COD", Tt(donVl));
         True(WebUtility.HtmlDecode(await GetHtml(vangLai, doiVl.Headers.Location!.ToString())).Contains($"Đã chuyển đơn #{donVl} sang thanh toán khi nhận hàng."));
     }
