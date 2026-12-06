@@ -171,7 +171,7 @@ internal sealed class LuoiGioPOS : DataGridView
     }
 }
 
-// TV1: vẽ một dòng giỏ hàng trong lưới: ô ảnh, tên, đơn giá, nhãn giảm, bộ tăng/giảm số lượng, thành tiền
+// TV1: vẽ một dòng giỏ hàng trong lưới theo thiết kế: ô biểu tượng pastel, tên, "Mã · đơn giá" kèm nhãn giảm %, bộ tăng/giảm số lượng, thành tiền, nút xóa
 internal static class VeGioPOS
 {
     private static readonly Font TenFont = ShopTheme.Face("Segoe UI Semibold", 10.5f);
@@ -182,16 +182,20 @@ internal static class VeGioPOS
         TextFormatFlags.EndEllipsis | TextFormatFlags.PreserveGraphicsClipping;
 
     internal readonly record struct VungDong(Rectangle Anh, Rectangle Ten, Rectangle Gia, Rectangle Giam,
-        Rectangle Tong, Rectangle Tru, Rectangle Cong, int Cao);
+        Rectangle Tong, Rectangle Tru, Rectangle Cong, Rectangle Xoa, int Cao);
 
-    // TV1: xác định vùng nút trừ và cộng dùng chung khi vẽ và khi bấm.
+    // TV1: xác định vùng nút trừ và cộng (bộ tăng/giảm nằm dưới tên) dùng chung khi vẽ và khi bấm.
     public static (Rectangle Tru, Rectangle Cong) VungNut(Func<int, int> s, Rectangle cell)
     {
-        int h = s(32), w = s(34), right = cell.Right - s(4), y = cell.Y + s(14);
-        var cong = new Rectangle(right - w, y, w, h);
-        var tru = new Rectangle(cong.X - s(40) - w, y, w, h);
+        int h = s(28), w = s(28), x = cell.X + s(4) + s(44) + s(12), y = cell.Y + s(56);
+        var tru = new Rectangle(x, y, w, h);
+        var cong = new Rectangle(tru.Right + s(36), y, w, h);
         return (tru, cong);
     }
+
+    // TV1: xác định vùng nút xóa dòng ở góc trên bên phải, dùng chung khi vẽ và khi bấm.
+    public static Rectangle VungXoa(Func<int, int> s, Rectangle cell) =>
+        new Rectangle(cell.Right - s(4) - s(28), cell.Y + s(8), s(28), s(28));
 
     // TV1: dùng cùng vùng nội dung cho phép đo chiều cao và vẽ dòng.
     internal static VungDong BoCuc(Graphics g, Func<int, int> s, Rectangle cell)
@@ -199,52 +203,52 @@ internal static class VeGioPOS
         // TV1: lấy chiều cao chữ theo ngữ cảnh GDI và DPI của Graphics.
         int CaoChu(Font f) => Math.Max(LuoiTrang.CaoChu(g, f), (int)Math.Ceiling(f.GetHeight(g)));
         var (tru, cong) = VungNut(s, cell);
-        var anh = new Rectangle(cell.X + s(4), cell.Y + s(14), s(48), s(48));
-        int x = anh.Right + s(12), w = Math.Max(0, tru.X - x - s(8));
-        var ten = new Rectangle(x, cell.Y + s(12), w, CaoChu(TenFont));
-        var gia = new Rectangle(x, ten.Bottom + s(2), w, CaoChu(GiaFont));
-        var giam = new Rectangle(x, gia.Bottom + s(4), w, CaoChu(GiamFont) + s(2));
-        int yTong = Math.Max(giam.Bottom + s(2), cong.Bottom + s(8));
-        var tong = new Rectangle(cell.X + s(4), yTong, Math.Max(0, cell.Width - s(8)), CaoChu(TongFont));
-        int cao = Math.Max(anh.Bottom, tong.Bottom) - cell.Y + s(8);
-        return new VungDong(anh, ten, gia, giam, tong, tru, cong, cao);
+        var xoa = VungXoa(s, cell);
+        var anh = new Rectangle(cell.X + s(4), cell.Y + s(10), s(44), s(44));
+        int x = anh.Right + s(12), tong = Math.Max(0, cell.Right - s(4) - x);
+        var ten = new Rectangle(x, cell.Y + s(10), Math.Max(0, xoa.X - s(6) - x), CaoChu(TenFont));
+        int caoGia = Math.Max(CaoChu(GiaFont), CaoChu(GiamFont) + s(2)), rongGiam = Math.Min(s(58), tong);
+        var gia = new Rectangle(x, ten.Bottom + s(3), Math.Max(0, tong - rongGiam), caoGia);
+        var giam = new Rectangle(gia.Right, gia.Y, rongGiam, caoGia);
+        var tien = new Rectangle(cong.Right + s(10), tru.Y, Math.Max(0, cell.Right - s(4) - cong.Right - s(10)), tru.Height);
+        int cao = Math.Max(tru.Bottom, giam.Bottom) - cell.Y + s(8);
+        return new VungDong(anh, ten, gia, giam, tien, tru, cong, xoa, cao);
     }
 
-    // TV1: vẽ dòng sản phẩm theo các vùng đã đo, gồm giá và nhãn giảm nếu có.
+    // TV1: vẽ dòng sản phẩm theo các vùng đã đo, gồm "Mã · giá", nhãn giảm nếu có, số lượng, thành tiền và nút xóa.
     public static void Ve(Graphics g, Func<int, int> s, Rectangle cell, DongPOS d)
     {
         var t = ShopTheme.Current;
         var v = BoCuc(g, s, cell);
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        VeChung.AnhGiuCho(g, v.Anh, d.MaSP, s(8));
+        VeChung.AnhGiuCho(g, v.Anh, d.MaSP, s(10));
         var khung = Rectangle.FromLTRB(v.Tru.X, v.Tru.Y, v.Cong.Right, v.Cong.Bottom);
         using (var p = ShopTheme.BoGoc(khung, s(8)))
         using (var b = new SolidBrush(t.Surface)) g.FillPath(b, p);
         using (var p = ShopTheme.BoGoc(khung, s(8)))
         using (var pen = new Pen(t.Line)) g.DrawPath(pen, p);
         var cf = Chu | TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter;
-        TextRenderer.DrawText(g, "", ShopTheme.IconFace(9f), v.Tru, t.Ink, cf);
-        TextRenderer.DrawText(g, "", ShopTheme.IconFace(9f), v.Cong, t.Ink, cf);
+        TextRenderer.DrawText(g, "\uE738", ShopTheme.IconFace(9f), v.Tru, t.Ink, cf);
+        TextRenderer.DrawText(g, "\uE710", ShopTheme.IconFace(9f), v.Cong, t.Ink, cf);
         TextRenderer.DrawText(g, d.SoLuong.ToString(), TenFont, Rectangle.FromLTRB(v.Tru.Right, v.Tru.Y, v.Cong.X, v.Tru.Bottom), t.Ink, cf);
+        TextRenderer.DrawText(g, "\uE74D", ShopTheme.IconFace(11f), v.Xoa, t.Muted, cf);
 
-        if (v.Ten.Width > 0)
-        {
-            TextRenderer.DrawText(g, d.TenSP, TenFont, v.Ten, t.Ink, Chu);
-            TextRenderer.DrawText(g, DinhDang.Tien(d.DonGia), GiaFont, v.Gia, t.Muted, Chu);
-        }
+        var gia = $"Mã {d.MaSP} · {DinhDang.Tien(d.DonGia)}";
+        if (v.Ten.Width > 0) TextRenderer.DrawText(g, d.TenSP, TenFont, v.Ten, t.Ink, Chu);
+        if (v.Gia.Width > 0) TextRenderer.DrawText(g, gia, GiaFont, v.Gia, t.Muted, Chu | TextFormatFlags.VerticalCenter);
         if (d.GiamGia > 0 && v.Giam.Width > s(15))
         {
-            var nhan = $"Giảm {d.GiamGia:0.##}%";
-            var br = v.Giam;
-            br.Width = Math.Min(br.Width, TextRenderer.MeasureText(g, nhan, GiamFont, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine).Width + s(20)); // đo không kèm EndEllipsis (đo với Size.Empty + EndEllipsis trả bề rộng gần 0)
+            var nhan = $"−{d.GiamGia:0.##}%";
+            var flagDo = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine; // đo không kèm EndEllipsis (đo với Size.Empty + EndEllipsis trả bề rộng gần 0)
+            int rong = Math.Min(v.Giam.Width, TextRenderer.MeasureText(g, nhan, GiamFont, Size.Empty, flagDo).Width + s(16));
+            int tg = TextRenderer.MeasureText(g, gia, GiaFont, Size.Empty, flagDo).Width;
+            var br = new Rectangle(Math.Min(v.Gia.X + tg + s(8), v.Giam.Right - rong), v.Giam.Y, rong, v.Giam.Height);
             using (var p = ShopTheme.BoGoc(br, br.Height / 2))
             using (var b = new SolidBrush(t.DangerBg)) g.FillPath(b, p);
-            using (var b = new SolidBrush(t.Danger)) g.FillEllipse(b, br.X + s(7), br.Y + br.Height / 2 - s(2), s(5), s(5));
-            var text = Rectangle.FromLTRB(br.X + s(15), br.Y, br.Right, br.Bottom);
-            TextRenderer.DrawText(g, nhan, GiamFont, text, t.Danger, Chu | TextFormatFlags.VerticalCenter);
+            TextRenderer.DrawText(g, nhan, GiamFont, br, t.Danger, Chu | TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         }
         var tien = DinhDang.Tien(d.ThanhTien > 0 ? d.ThanhTien : d.SoLuong * d.DonGia);
-        TextRenderer.DrawText(g, tien, TongFont, v.Tong, t.Ink, Chu | TextFormatFlags.Right);
+        TextRenderer.DrawText(g, tien, TongFont, v.Tong, t.Ink, Chu | TextFormatFlags.Right | TextFormatFlags.VerticalCenter);
         using var vach = new Pen(t.Line);
         g.DrawLine(vach, cell.X, cell.Bottom - 1, cell.Right, cell.Bottom - 1);
     }
