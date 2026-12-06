@@ -25,10 +25,10 @@ public class FrmThongKe : Form, ITrangCoTieuDe
     private readonly List<(Control Khoi, float TiLe, int Cao)[]> hang = new();
     private bool dangSapXep;
     private int soThang;
-    private int sapXepSP, cheDoKy = -1, namSP = -1, namNV = -1, maSPChon = -1;
-    // Bộ chia kỳ Ngày/Tháng/Quý/Năm nằm trên thanh lọc, chỉ hiện khi đang xem tab Theo thời gian
-    private ChonDoan chonKy = null!;
-    private bool dangDatKy, chonKyHien, boCucHep;
+    private int sapXepSP, namSP = -1, namNV = -1, maSPChon = -1;
+    private bool boCucHep;
+    // Cách chọn kỳ của kết quả đang xem (cùng quy ước soThang), dùng để tự chọn đơn vị thời gian
+    private int soThangDaNap;
     private KetQuaBaoCao? ketQua;
     // Ảnh thumbnail của tab Sản phẩm: nạp khi dựng tab, giải phóng khi dựng lại tab hoặc đóng form
     private readonly List<Image> anhDangDung = new();
@@ -36,7 +36,7 @@ public class FrmThongKe : Form, ITrangCoTieuDe
     private const ChucNang Quyen=ChucNang.ThongKeBinhLuan;
     private readonly BoNhoPhien<(DateTime, DateTime, string?, bool), KetQuaBaoCao> boNho = new(BoNhoPhien<int, int>.ThoiHanMacDinh);
 
-    public string? PhuDe => ketQua == null ? null : $"{ketQua.TuNgay:dd/MM/yyyy} – {ketQua.DenNgay:dd/MM/yyyy} · {(ketQua.LoaiBan == "Tất cả" ? "Tất cả kênh bán" : "Kênh " + ketQua.LoaiBan)}";
+    public string? PhuDe => ketQua == null ? null : $"{(ketQua.TuNgay.Date == ketQua.DenNgay.Date ? ketQua.TuNgay.ToString("dd/MM/yyyy") : $"{ketQua.TuNgay:dd/MM/yyyy} – {ketQua.DenNgay:dd/MM/yyyy}")} · {(ketQua.LoaiBan == "Tất cả" ? "Tất cả kênh bán" : "Kênh " + ketQua.LoaiBan)}";
     public IReadOnlyList<Control> NutTieuDe => [nutExcel, nutPdf];
     public event EventHandler? TieuDeDoi;
 
@@ -70,7 +70,7 @@ public class FrmThongKe : Form, ITrangCoTieuDe
         // ---- thanh lọc ----
         theLoc = new TheTrang();
         khungKy = new Panel { BackColor = MauThongKe.Nhat };
-        foreach (var (ten, thang) in new[] { ("Theo quý", 0), ("3 tháng", 3), ("6 tháng", 6), ("9 tháng", 9), ("12 tháng", 12), ("Tùy chọn", -1) })
+        foreach (var (ten, thang) in new[] { ("Theo quý", 0), ("3 tháng", 3), ("6 tháng", 6), ("9 tháng", 9), ("12 tháng", 12), ("Ngày", -2), ("Tùy chọn", -1) })
             khungKy.Controls.Add(TaoLuaChon(ten, thang));
         oNam = new KhungO();
         oNam.Controls.Add(new Label { Text = "Năm", AutoSize = true, ForeColor = ShopTheme.Muted, BackColor = ShopTheme.Surface, Margin = new Padding(2, 5, 4, 0) });
@@ -83,11 +83,9 @@ public class FrmThongKe : Form, ITrangCoTieuDe
         oKhoang.Controls.Add(den);
         loai = new ChonMuc("Tất cả kênh bán", "Online", "Tại quầy");
         loai.DaChon += (_, _) => Chay(Nap);
-        chonKy = new ChonDoan("Ngày", "Tháng", "Quý", "Năm") { BackColor = ShopTheme.Surface, AccessibleName = "Chia kỳ theo", Visible = false };
-        chonKy.DaChon += (_, _) => { if (dangDatKy) return; cheDoKy = chonKy.Chon; DungTab(); };
         nutXem = ShopTheme.Nut(new Button { Text = "Xem báo cáo" }, ShopTheme.KieuNut.Chinh);
         nutXem.Click += (_, _) => Chay(Nap);
-        theLoc.Controls.AddRange([khungKy, oNam, oKhoang, chonKy, loai, nutXem]);
+        theLoc.Controls.AddRange([khungKy, oNam, oKhoang, loai, nutXem]);
         theLoc.Resize += (_, _) => SapThanhLoc();
         oNam.SizeChanged += (_, _) => SapThanhLoc();
         oKhoang.SizeChanged += (_, _) => SapThanhLoc();
@@ -139,15 +137,15 @@ public class FrmThongKe : Form, ITrangCoTieuDe
             henNapNam.Stop();
             soThang = thang;
             oNam.Visible = thang == 0;
-            oKhoang.Visible = thang < 0;
+            oKhoang.Visible = thang == -1;
             SapThanhLoc();
-            if (thang >= 0) Chay(Nap);
+            if (thang != -1) Chay(Nap);
             else tu.Focus();
         };
         return nut;
     }
 
-    // TV1: xếp thanh lọc: nhóm chọn kỳ, ô năm hoặc khoảng tháng, bộ chia kỳ (chỉ tab Theo thời gian), kênh bán; nút xem bên phải, thiếu chỗ thì xuống hàng
+    // TV1: xếp thanh lọc: nhóm chọn kỳ, ô năm hoặc khoảng tháng (preset Ngày không có ô nào), kênh bán; nút xem bên phải, thiếu chỗ thì xuống hàng
     private void SapThanhLoc()
     {
         if (khungKy == null || nutXem == null) return;
@@ -160,8 +158,8 @@ public class FrmThongKe : Form, ITrangCoTieuDe
         }
         khungKy.SetBounds(le, le, x + S(4), cao);
         int trai = khungKy.Right + le, tren = le;
-        Control o = soThang < 0 ? oKhoang : oNam;
-        bool coO = soThang <= 0;
+        Control o = soThang == -1 ? oKhoang : oNam;
+        bool coO = soThang is -1 or 0;
         void Dat(Control c, int rong)
         {
             if (trai + rong > theLoc.Width - le && trai > le) { trai = le; tren += cao + S(8); }
@@ -169,7 +167,6 @@ public class FrmThongKe : Form, ITrangCoTieuDe
             trai += rong + le;
         }
         if (coO) Dat(o, o.PreferredSize.Width);
-        if (chonKyHien) Dat(chonKy, chonKy.PreferredSize.Width);
         Dat(loai, loai.Width);
         int wXem = Math.Max(S(120), nutXem.PreferredSize.Width);
         if (trai + wXem > theLoc.Width - le) { trai = le; tren += cao + S(8); }
@@ -241,24 +238,29 @@ public class FrmThongKe : Form, ITrangCoTieuDe
     }
 
     private void Chay(Action a)=>Sv4Ui.Chay(this,Quyen,a);
+    // TV1: tính khoảng ngày thống kê theo cách chọn kỳ: -2 hôm nay, 0 cả năm, >0 N tháng gần nhất, -1 khoảng tháng tự chọn
+    internal static (DateTime Tu, DateTime Den) KhoangTheoKy(int soThang, int nam, DateTime tuChon, DateTime denChon, DateTime homNay)
+    {
+        if (soThang == -2) return (homNay.Date, homNay.Date);
+        var dauThang = new DateTime(homNay.Year, homNay.Month, 1);
+        var from = soThang == 0 ? new DateTime(nam, 1, 1) : soThang > 0 ? dauThang.AddMonths(1 - soThang) : new DateTime(tuChon.Year, tuChon.Month, 1);
+        var thangCuoi = soThang == 0 ? from.AddMonths(11) : soThang > 0 ? dauThang : new DateTime(denChon.Year, denChon.Month, 1);
+        return (from, thangCuoi.AddMonths(1).AddDays(-1));
+    }
+
     // SV4: nạp thành công mới thay kết quả, bảng và biểu đồ cùng dùng snapshot này.
     // TV1: nap bao cao theo ky va kenh ban da chon
     private async void Nap()
     {
         henNapNam.Stop();
-        var homNay = DateTime.Today;
-        var dauThang = new DateTime(homNay.Year, homNay.Month, 1);
         var theoQuy = soThang == 0;
-        var from = theoQuy ? new DateTime((int)nam.Value, 1, 1)
-            : soThang > 0 ? dauThang.AddMonths(1 - soThang) : new DateTime(tu.Value.Year, tu.Value.Month, 1);
-        var thangCuoi = theoQuy ? from.AddMonths(11)
-            : soThang > 0 ? dauThang : new DateTime(den.Value.Year, den.Value.Month, 1);
-        if (from > thangCuoi)
+        soThangDaNap = soThang;
+        var (from, to) = KhoangTheoKy(soThang, (int)nam.Value, tu.Value, den.Value, DateTime.Today);
+        if (from > to)
         {
             MessageBox.Show(this, "Tháng bắt đầu phải trước hoặc bằng tháng kết thúc.", "Kỳ thống kê", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
-        var to = thangCuoi.AddMonths(1).AddDays(-1);
         var saleType = loai.Chon <= 0 ? null : loai.TenChon;
         var scope=$"{DbHelper.ConnectionString}|{PhienDangNhap.MaTK}|{PhienDangNhap.VaiTro}|{DbHelper.DauHieuDuLieu}";
         await ShopTheme.Load(this, () => boNho.Lay((from, to, saleType, theoQuy), scope,
@@ -274,7 +276,7 @@ public class FrmThongKe : Form, ITrangCoTieuDe
         if (ReferenceEquals(kq, ketQua)) return;
         var cu = ketQua;
         ketQua = kq;
-        if (cu == null || cu.TuNgay != kq.TuNgay || cu.DenNgay != kq.DenNgay) { cheDoKy = -1; namSP = -1; namNV = -1; maSPChon = -1; }
+        if (cu == null || cu.TuNgay != kq.TuNgay || cu.DenNgay != kq.DenNgay) { namSP = -1; namNV = -1; maSPChon = -1; }
         foreach (var luoi in kho.Controls.Cast<Control>().ToArray()) { kho.Controls.Remove(luoi); luoi.Dispose(); }
         foreach (var (ten, dt) in kq.Bang)
         {
@@ -294,7 +296,17 @@ public class FrmThongKe : Form, ITrangCoTieuDe
     private static (string Ten, int So)[] TrangThai(KetQuaBaoCao kq) => kq.Bang["Trạng thái đơn"].AsEnumerable()
         .Select(r => (r.Field<string>("Trạng thái")!, r.Field<int>("Số đơn"))).ToArray();
     private static long DaBan(KetQuaBaoCao kq) => kq.Bang["Bán chạy"].AsEnumerable().Sum(r => r.Field<long>("Số lượng"));
-    private static string TenKy(KetQuaBaoCao kq) => ThuChi(kq).FirstOrDefault().Ky?.StartsWith('Q') == true ? "quý" : "tháng";
+    private static string TenKy(KetQuaBaoCao kq) => kq.TuNgay.Date == kq.DenNgay.Date ? "ngày" : ThuChi(kq).FirstOrDefault().Ky?.StartsWith('Q') == true ? "quý" : "tháng";
+
+    // TV1: tự chọn đơn vị tab Theo thời gian từ cách chọn kỳ: 0 ngày, 1 tháng, 2 quý
+    internal static int DonViTheoKy(int soThang, DateTime tu, DateTime den)
+    {
+        if (soThang == -2) return 0;
+        if (soThang == 0) return 2;
+        if (soThang > 0) return 1;
+        int soThangKhoang = (den.Year - tu.Year) * 12 + den.Month - tu.Month + 1;
+        return soThangKhoang <= 2 ? 0 : soThangKhoang <= 24 ? 1 : 2;
+    }
     // Dòng của bảng nhân viên/khách hàng, bỏ dòng "Tất cả"; xếp theo tổng giảm dần
     private static (int? Ma, string Ten, DataRow Dong, decimal Tong)[] Nhom(KetQuaBaoCao kq, string bang) => kq.Bang[bang].AsEnumerable()
         .Where(r => !(r.IsNull("Mã") && r.Field<string>("Tên") == "Tất cả"))
@@ -350,7 +362,6 @@ public class FrmThongKe : Form, ITrangCoTieuDe
     private void DungTab()
     {
         var kq = ketQua;
-        chonKyHien = chonKy.Visible = tabs.Chon == 1;
         int viTri = -cuon.AutoScrollPosition.Y;
         noiDung.SuspendLayout();
         var cuaTab = hang.SelectMany(h => h).Select(p => p.Khoi).ToArray();
@@ -451,35 +462,29 @@ public class FrmThongKe : Form, ITrangCoTieuDe
 
     // ---- tab Theo thời gian ----
     private const int ToiDaDong = 100;
-    // TV1: dựng tab Theo thời gian: biểu đồ doanh thu theo kỳ và bảng chi tiết; kỳ chia theo bộ chọn trên thanh lọc
+    // TV1: dựng tab Theo thời gian: biểu đồ doanh thu theo kỳ và bảng chi tiết; đơn vị kỳ tự chọn theo cách chọn kỳ
     private void TabThoiGian(KetQuaBaoCao kq)
     {
-        if (cheDoKy < 0) cheDoKy = TenKy(kq) == "quý" ? 2 : 1;
-        var tenBang = new[] { "Theo ngày", "Theo tháng", "Theo quý", "Theo năm" }[cheDoKy];
+        int cheDoKy = DonViTheoKy(soThangDaNap, kq.TuNgay, kq.DenNgay);
+        var tenBang = new[] { "Theo ngày", "Theo tháng", "Theo quý" }[cheDoKy];
         var soTheoKy = kq.Bang[tenBang].AsEnumerable().ToDictionary(r => r.Field<string>("Kỳ")!, r => r.Field<decimal>("Doanh thu"));
         var ky = new List<(string Nhan, decimal So)>();
         var vi = System.Globalization.CultureInfo.InvariantCulture;
         if (cheDoKy == 0)
-            ky.AddRange(soTheoKy.OrderBy(x => x.Key).Select(x => (DateTime.ParseExact(x.Key, "yyyy-MM-dd", vi).ToString("dd/MM/yyyy", vi), x.Value)));
+            for (var d = kq.TuNgay.Date; d <= kq.DenNgay.Date; d = d.AddDays(1))
+                ky.Add((d.ToString("dd/MM/yyyy", vi), soTheoKy.GetValueOrDefault(d.ToString("yyyy-MM-dd", vi))));
         else if (cheDoKy == 1)
             for (var d = new DateTime(kq.TuNgay.Year, kq.TuNgay.Month, 1); d <= kq.DenNgay; d = d.AddMonths(1))
                 ky.Add((d.ToString("MM/yyyy", vi), soTheoKy.GetValueOrDefault(d.ToString("yyyy-MM", vi))));
-        else if (cheDoKy == 2)
+        else
             for (var d = new DateTime(kq.TuNgay.Year, (kq.TuNgay.Month - 1) / 3 * 3 + 1, 1); d <= kq.DenNgay; d = d.AddMonths(3))
                 ky.Add(($"Q{(d.Month - 1) / 3 + 1}/{d.Year}", soTheoKy.GetValueOrDefault($"{d.Year}-Q{(d.Month - 1) / 3 + 1}")));
-        else
-            for (int n = kq.TuNgay.Year; n <= kq.DenNgay.Year; n++)
-                ky.Add((n.ToString(vi), soTheoKy.GetValueOrDefault(n.ToString("0000", vi))));
-        var donVi = new[] { "ngày", "tháng", "quý", "năm" }[cheDoKy];
+        var donVi = new[] { "ngày", "tháng", "quý" }[cheDoKy];
         // Nhiều kỳ quá thì chỉ hiện các kỳ gần nhất; tổng vẫn tính đủ
         var hien = ky.Skip(Math.Max(0, ky.Count - ToiDaDong)).ToArray();
         decimal tong = ky.Sum(x => x.So);
 
-        dangDatKy = true;
-        try { chonKy.Chon = cheDoKy; }
-        finally { dangDatKy = false; }
-
-        var bieuDo = new BieuDoKy($"Doanh thu theo {donVi}", cheDoKy == 0 ? "Chỉ gồm những ngày có doanh thu" : "Đơn hoàn thành theo ngày lập",
+        var bieuDo = new BieuDoKy($"Doanh thu theo {donVi}", cheDoKy == 0 ? "Đơn hoàn thành theo ngày lập, gồm cả ngày chưa có doanh thu" : "Đơn hoàn thành theo ngày lập",
             hien.Select(x => x.Nhan).ToArray(), false, ("Doanh thu", MauThongKe.Thu, hien.Select(x => x.So).ToArray())) { Duong = cheDoKy == 0 && hien.Length > 20 };
         Them((bieuDo, 1, 340));
 

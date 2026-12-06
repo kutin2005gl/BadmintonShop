@@ -36,7 +36,7 @@ public static class BaoCaoService
         var thuChi = Bang("Kỳ", typeof(string), "Thu", typeof(decimal), "Chi", typeof(decimal), "Thu − Chi", typeof(decimal));
         for (var ky = DauKy(tu); ; ky = ky.AddMonths(theoQuy ? 3 : 1))
         {
-            var ten = theoQuy ? $"Q{(ky.Month - 1) / 3 + 1}/{ky.Year}" : ky.ToString("MM/yyyy", CultureInfo.InvariantCulture);
+            var ten = tu.Date == den.Date ? tu.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) : theoQuy ? $"Q{(ky.Month - 1) / 3 + 1}/{ky.Year}" : ky.ToString("MM/yyyy", CultureInfo.InvariantCulture);
             var thuKy = thu.GetValueOrDefault(ky);
             var chiKy = chi.GetValueOrDefault(ky);
             thuChi.Rows.Add(ten, thuKy, chiKy, thuKy - chiKy);
