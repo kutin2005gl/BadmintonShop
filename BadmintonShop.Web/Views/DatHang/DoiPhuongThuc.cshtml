@@ -1,0 +1,13 @@
+@model BadmintonShop.Core.Models.HoaDon
+@{ ViewData["Title"] = "Đổi phương thức thanh toán"; }
+
+<div class="container mx-auto px-4 py-12">
+<div class="mx-auto max-w-md bg-gray-50 p-8 text-center">
+    <h1 class="text-xl font-extrabold uppercase tracking-tight mb-2">Đổi phương thức thanh toán</h1>
+    <p class="text-sm mb-6">Đơn hàng <strong>#@Model.MaHD</strong> — @Model.TongTien.Dong()</p>
+    <form asp-action="DoiSangCOD" asp-route-id="@Model.MaHD" method="post" class="flex flex-col gap-3">
+        <button type="submit" class="btn-dark w-full">Thanh toán khi nhận hàng (COD)</button>
+        <a asp-action="ThanhToanOnline" asp-route-id="@Model.MaHD" class="btn-outline w-full">Tiếp tục thanh toán online</a>
+    </form>
+</div>
+</div>
