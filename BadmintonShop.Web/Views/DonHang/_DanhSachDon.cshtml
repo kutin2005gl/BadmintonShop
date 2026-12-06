@@ -1,0 +1,106 @@
+﻿@model System.Data.DataTable
+@using System.Data
+@{
+    // Partial dung chung cho "Don hang cua toi" va danh sach tra cuu: chip loc + bang don. ViewData["HanhDongXem"] = ten action xem chi tiet.
+    var hanhDong = ViewData["HanhDongXem"] as string ?? "ChiTiet";
+    var dem = new Dictionary<string, int>();
+    foreach (DataRow d in Model.Rows) { var k = (string)d["TrangThai"]; dem[k] = dem.GetValueOrDefault(k) + 1; }
+    int Dem(string k) => dem.GetValueOrDefault(k);
+    var chip = new (string Loc, string Nhan, int So, string Icon)[]
+    {
+        ("", "Tất cả", Model.Rows.Count, "M12 3 3 8l9 5 9-5-9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"),
+        ("Chờ xác nhận", "Chờ xác nhận", Dem("Chờ xác nhận"), "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"),
+        ("Đã xác nhận", "Đã xác nhận", Dem("Đã xác nhận"), "M9 12l2 2 4-4M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"),
+        ("Đang giao", "Đang giao", Dem("Đang giao"), "M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm10 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"),
+        ("Hoàn thành", "Đã giao", Dem("Hoàn thành"), "M5 13l4 4L19 7"),
+        ("Đã hủy", "Đã hủy", Dem("Đã hủy"), "M15 9l-6 6M9 9l6 6M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"),
+    };
+}
+<div class="mb-6 flex flex-wrap gap-3" role="group" aria-label="Lọc đơn theo trạng thái">
+    @for (var i = 0; i < chip.Length; i++)
+    {
+        var c = chip[i];
+        <button type="button" data-loc-don="@c.Loc" aria-pressed="@(i == 0 ? "true" : "false")"
+                class="don-chip inline-flex items-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition-colors @(i == 0 ? "border-black bg-black text-white" : "border-gray-200 bg-white text-gray-700 hover:border-gray-400")">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="@c.Icon" /></svg>
+            <span>@c.Nhan (@c.So)</span>
+        </button>
+    }
+</div>
+
+<div class="overflow-x-auto rounded-2xl border border-gray-200 bg-white">
+    <table class="w-full min-w-[720px] text-sm">
+        <thead>
+            <tr class="bg-gray-50 text-left font-semibold text-gray-700">
+                <th class="px-6 py-4">Mã đơn</th><th class="px-4 py-4">Ngày đặt</th><th class="px-4 py-4">Thanh toán</th>
+                <th class="px-4 py-4 text-right">Tổng tiền</th><th class="px-4 py-4">Trạng thái</th><th class="px-6 py-4 text-right">Thao tác</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+        @foreach (DataRow r in Model.Rows)
+        {
+            var tt = (string)r["TrangThai"];
+            var online = (string)r["HinhThucTT"] == "Online";
+            var mau = tt switch
+            {
+                "Chờ xác nhận" => "bg-orange-50 text-orange-600",
+                "Đã xác nhận" or "Đang giao" => "bg-blue-50 text-blue-600",
+                "Hoàn thành" => "bg-green-50 text-green-700",
+                "Đã hủy" => "bg-red-50 text-red-600",
+                _ => "bg-gray-100 text-gray-600"
+            };
+            var iconTT = tt switch
+            {
+                "Chờ xác nhận" => "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
+                "Đã xác nhận" => "M9 12l2 2 4-4M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
+                "Đang giao" => "M3 7h11v9H3zM14 10h4l3 3v3h-7",
+                "Hoàn thành" => "M5 13l4 4L19 7",
+                _ => "M15 9l-6 6M9 9l6 6M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
+            };
+            <tr data-trang-thai="@tt" class="hover:bg-gray-50">
+                <td class="px-6 py-4 font-bold">#@r["MaHD"]</td>
+                <td class="px-4 py-4 whitespace-nowrap">@(((DateTime)r["NgayLap"]).ToString("dd/MM/yyyy HH:mm"))</td>
+                <td class="px-4 py-4 whitespace-nowrap">
+                    <span class="inline-flex items-center gap-2">
+                        <svg class="h-5 w-5 text-gray-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            @if (online) { <path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Zm0 0 12-3v3M16 14h2" /> } else { <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" /> }
+                        </svg>
+                        @r["HinhThucTT"]
+                    </span>
+                </td>
+                <td class="px-4 py-4 text-right font-bold whitespace-nowrap">@(((decimal)r["TongTien"]).Dong())</td>
+                <td class="px-4 py-4 whitespace-nowrap">
+                    <span class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold @mau">
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="@iconTT" /></svg>
+                        @tt
+                    </span>
+                </td>
+                <td class="px-6 py-4 text-right">
+                    <a asp-action="@hanhDong" asp-route-id="@r["MaHD"]" class="inline-flex items-center gap-1 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium hover:border-black">Xem chi tiết <span aria-hidden="true">&rsaquo;</span></a>
+                </td>
+            </tr>
+        }
+        <tr id="don-rong" class="hidden"><td colspan="6" class="px-6 py-10 text-center text-gray-500">Không có đơn hàng ở trạng thái này.</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<script>
+(() => {
+    const chips = document.querySelectorAll('[data-loc-don]');
+    const rows = document.querySelectorAll('tr[data-trang-thai]');
+    const rong = document.getElementById('don-rong');
+    chips.forEach(chip => chip.addEventListener('click', () => {
+        const loc = chip.dataset.locDon;
+        let hien = 0;
+        rows.forEach(r => { const ok = !loc || r.dataset.trangThai === loc; r.classList.toggle('hidden', !ok); if (ok) hien++; });
+        rong.classList.toggle('hidden', hien > 0);
+        chips.forEach(c => {
+            const bat = c === chip;
+            c.setAttribute('aria-pressed', bat);
+            c.classList.toggle('border-black', bat); c.classList.toggle('bg-black', bat); c.classList.toggle('text-white', bat);
+            c.classList.toggle('border-gray-200', !bat); c.classList.toggle('bg-white', !bat); c.classList.toggle('text-gray-700', !bat);
+        });
+    }));
+})();
+</script>
