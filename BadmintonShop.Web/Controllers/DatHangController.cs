@@ -207,21 +207,7 @@ public class DatHangController : Controller
             ? RedirectToAction("ChiTiet", "DonHang", new { id })
             : RedirectToAction("XemDon", "DonHang", new { id });
 
-    // TV1: Trang chọn đổi phương thức thanh toán (COD hoặc tiếp tục online) cho đơn chưa thanh toán
-    [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public IActionResult DoiPhuongThuc(int id)
-    {
-        var hd = _donHang.LayDonCuaKhach(id, MaKHXemDon(HttpContext, id));
-        if (hd == null) return NotFound();
-        if (!DonThanhToanDuoc(hd, HttpContext))
-        {
-            TempData["Loi"] = "Đơn này không thể đổi phương thức thanh toán (đã thanh toán hoặc đã được xử lý).";
-            return VeChiTietDon(id);
-        }
-        return View(hd);
-    }
-
-    // TV1: Đổi đơn online chưa thanh toán sang thanh toán khi nhận hàng (COD), không tạo đơn mới
+    // TV1: Một chạm đổi đơn online chưa thanh toán sang COD rồi về trang đặt hàng thành công, không tạo đơn mới
     [HttpPost, ValidateAntiForgeryToken, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public IActionResult DoiSangCOD(int id)
     {
@@ -233,7 +219,7 @@ public class DatHangController : Controller
             return VeChiTietDon(id);
         }
         TempData["ThongBao"] = $"Đã chuyển đơn #{id} sang thanh toán khi nhận hàng.";
-        return VeChiTietDon(id);
+        return RedirectToAction(nameof(ThanhCong), new { id });
     }
 
     // TV1: Hiển thị đơn vừa đặt và xác định có thể tiếp tục thanh toán

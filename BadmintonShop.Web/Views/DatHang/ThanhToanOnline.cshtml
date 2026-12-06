@@ -22,7 +22,8 @@
     <p class="text-3xl font-extrabold tracking-tight mb-8">@Model.Don.TongTien.Dong()</p>
     <form asp-action="ThanhToanOnline" asp-route-id="@Model.Don.MaHD" method="post" class="flex flex-col gap-3">
         <button type="submit" class="btn-dark w-full">Xác nhận đã thanh toán</button>
-        <a asp-action="DoiPhuongThuc" asp-route-id="@Model.Don.MaHD" class="text-sm font-bold uppercase underline hover:text-primary">Đổi phương thức thanh toán</a>
+        <button type="submit" formaction="@Url.Action("DoiSangCOD", new { id = Model.Don.MaHD })" class="text-sm font-bold uppercase underline hover:text-primary">Đổi phương thức thanh toán</button>
+        <p class="text-xs text-gray-500">Đổi sang thanh toán khi nhận hàng (COD).</p>
     </form>
 </div>
 </div>
