@@ -200,35 +200,51 @@ internal static partial class Program
                 { using var bmp=new Bitmap(Math.Max(1,c.Width),Math.Max(1,c.Height));c.DrawToBitmap(bmp,new Rectangle(Point.Empty,bmp.Size)); }
             }
         });
-        Test("U11e bộ chia kỳ Ngày/Tháng/Quý/Năm nằm trên thanh lọc, chỉ hiện ở tab Theo thời gian, đổi là biểu đồ đổi / thanh lọc không chồng nhau / tab Thu–chi chỉ còn biểu đồ và bảng",()=>
+        Test("U11e bỏ bộ chia kỳ Ngày/Tháng/Quý/Năm; preset Ngày nằm giữa 12 tháng và Tùy chọn, chọn là kỳ hôm nay; đơn vị Theo thời gian tự chọn / thanh lọc không chồng nhau / tab Thu–chi chỉ còn biểu đồ và bảng",()=>
         {
-            var k=BaoCaoService.TaoTheoKy(ReportProgressFixture(),new DateTime(2025,1,1),new DateTime(2026,12,31),null,true);
             var nb=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+            var st=System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Public;
+            True(typeof(FrmThongKe).GetField("chonKy",nb)==null && typeof(FrmThongKe).GetField("cheDoKy",nb)==null);
+            var homNay=new DateTime(2026,12,6);
+            var khoang=typeof(FrmThongKe).GetMethod("KhoangTheoKy",st)!;
+            var (t0,d0)=((DateTime,DateTime))khoang.Invoke(null,[-2,2026,homNay,homNay,homNay])!;
+            Eq(homNay,t0);Eq(homNay,d0);
+            var (t12,d12)=((DateTime,DateTime))khoang.Invoke(null,[12,2026,homNay,homNay,homNay])!;
+            Eq(new DateTime(2026,1,1),t12);Eq(new DateTime(2026,12,31),d12);
+            var donVi=typeof(FrmThongKe).GetMethod("DonViTheoKy",st)!;
+            int Dv(int so,DateTime t,DateTime d)=>(int)donVi.Invoke(null,[so,t,d])!;
+            Eq(0,Dv(-2,homNay,homNay));Eq(2,Dv(0,new DateTime(2026,1,1),new DateTime(2026,12,31)));
+            foreach(int so in new[]{3,6,9,12})Eq(1,Dv(so,new DateTime(2026,1,1),new DateTime(2026,12,31)));
+            Eq(0,Dv(-1,new DateTime(2026,11,1),new DateTime(2026,12,31)));
+            Eq(1,Dv(-1,new DateTime(2026,10,1),new DateTime(2026,12,31)));Eq(1,Dv(-1,new DateTime(2025,1,1),new DateTime(2026,12,31)));
+            Eq(2,Dv(-1,new DateTime(2024,1,1),new DateTime(2026,12,31)));
+            var motNgay=BaoCaoService.TaoTheoKy(ReportProgressFixture(),homNay,homNay,null,false);   // kỳ một ngày không bị làm tròn thành cả tháng
+            Eq(homNay,motNgay.TuNgay);Eq(homNay,motNgay.DenNgay);Eq(2,motNgay.Bang[BaoCaoService.BangThuChi].Rows.Count);
+            var k=BaoCaoService.TaoTheoKy(ReportProgressFixture(),new DateTime(2025,1,1),new DateTime(2026,12,31),null,true);
             foreach(float factor in new[]{1f,1.5f})
             using(var f=new FrmThongKe())
             {
                 _=f.Handle;f.PerformLayout();typeof(FrmThongKe).GetField("khoaAnhSP",nb)!.SetValue(f,new Dictionary<int,string?>());
-                typeof(FrmThongKe).GetMethod("HienThi",nb)!.Invoke(f,[k]);
                 var tabs=(ThanhTab)typeof(FrmThongKe).GetField("tabs",nb)!.GetValue(f)!;
-                var chonKy=(ChonDoan)typeof(FrmThongKe).GetField("chonKy",nb)!.GetValue(f)!;
                 var theLoc=(Control)typeof(FrmThongKe).GetField("theLoc",nb)!.GetValue(f)!;
+                var khungKy=(Control)typeof(FrmThongKe).GetField("khungKy",nb)!.GetValue(f)!;
+                Eq("Theo quý|3 tháng|6 tháng|9 tháng|12 tháng|Ngày|Tùy chọn",string.Join("|",khungKy.Controls.Cast<Control>().Select(c=>c.Text)));
+                True(!theLoc.Controls.Cast<Control>().Any(c=>c is ChonDoan));
+                typeof(FrmThongKe).GetMethod("HienThi",nb)!.Invoke(f,[k]);
                 if(factor!=1f)f.Scale(new SizeF(factor,factor));
                 f.Width=factor==1f?820:1200;f.PerformLayout();
-                bool Hien()=>(bool)typeof(FrmThongKe).GetField("chonKyHien",nb)!.GetValue(f)!;   // form chưa Show nên Visible của control con luôn false
-                tabs.Chon=0;True(!Hien());
+                tabs.Chon=0;
                 Eq(2,Controls(f).OfType<KhoiVe>().Count(c=>c is BieuDoKy or BangVe));   // chỉ biểu đồ thu–chi và bảng chi tiết
-                tabs.Chon=1;True(Hien() && chonKy.Parent==theLoc);
+                tabs.Chon=1;
                 True(Controls(f).OfType<KhoiVe>().All(c=>c is not BieuDoKy kv || kv.AccessibleName!.StartsWith("Doanh thu theo",StringComparison.Ordinal)));
                 var oKhoang=typeof(FrmThongKe).GetField("oKhoang",nb)!.GetValue(f);   // ô khoảng tháng chỉ xếp khi chọn Tùy chọn
-                var xep=theLoc.Controls.Cast<Control>().Where(c=>c!=oKhoang && (c!=chonKy || Hien())).ToArray();
+                var xep=theLoc.Controls.Cast<Control>().Where(c=>c!=oKhoang).ToArray();
                 for(int a=0;a<xep.Length;a++)
                 {
                     True(xep[a].Right<=theLoc.Width && xep[a].Left>=0);
                     for(int b=a+1;b<xep.Length;b++)True(!xep[a].Bounds.IntersectsWith(xep[b].Bounds));
                 }
-                chonKy.Chon=1;True(Controls(f).OfType<BieuDoKy>().Single().AccessibleName!.StartsWith("Doanh thu theo tháng",StringComparison.Ordinal));
-                chonKy.Chon=3;True(Controls(f).OfType<BieuDoKy>().Single().AccessibleName!.StartsWith("Doanh thu theo năm",StringComparison.Ordinal));
-                tabs.Chon=3;True(!Hien());
+                tabs.Chon=3;
                 foreach(int tab in new[]{4,5})
                 {
                     tabs.Chon=tab;
