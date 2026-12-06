@@ -51,13 +51,8 @@ public class FrmTongQuan : Form, ITrangCoTieuDe
 
         var duoi = Hang(66, 34);
         Dat(duoi, DonGanDay(), 0);
-        var cotPhai = new TableLayoutPanel { ColumnCount = 1, RowCount = 2, BackColor = ShopTheme.Background, Margin = Padding.Empty };
-        cotPhai.RowStyles.Add(new RowStyle(SizeType.Percent, 50)); cotPhai.RowStyles.Add(new RowStyle(SizeType.Absolute, S(176)));
-        cotPhai.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        var ton = TheMuc($"Cần bổ sung (tồn ≤ {QuyTacBanHang.NguongSapHet})", dsTon);
-        ton.Dock = DockStyle.Fill; ton.Margin = new Padding(0, 0, 0, S(14)); cotPhai.Controls.Add(ton, 0, 0);
-        var nhanh = ThaoTacNhanh(); nhanh.Dock = DockStyle.Fill; nhanh.Margin = Padding.Empty; cotPhai.Controls.Add(nhanh, 0, 1);
-        Dat(duoi, cotPhai, 1);
+        // bỏ thẻ "Thao tác nhanh" (trùng menu trái): "Cần bổ sung" chiếm hết cột phải
+        Dat(duoi, TheMuc($"Cần bổ sung (tồn ≤ {QuyTacBanHang.NguongSapHet})", dsTon), 1);
 
         body.Controls.Add(the, 0, 0); body.Controls.Add(giua, 0, 1); body.Controls.Add(duoi, 0, 2);
         body.Dock = DockStyle.Top; cuon.Controls.Add(body); Controls.Add(cuon);
@@ -115,30 +110,6 @@ public class FrmTongQuan : Form, ITrangCoTieuDe
         var dau = new Label { Text = tieuDe, Dock = DockStyle.Top, Height = S(34), Font = ShopTheme.Face("Segoe UI", 12.5f, FontStyle.Bold), ForeColor = ShopTheme.Ink, BackColor = ShopTheme.Surface, UseMnemonic = false };
         noiDung.Dock = DockStyle.Fill; the.Controls.Add(noiDung); the.Controls.Add(dau);
         return the;
-    }
-
-    // TV1: thẻ "Thao tác nhanh": 4 nút theo quyền (bán tại quầy, lập phiếu nhập, thêm sản phẩm, duyệt đánh giá)
-    private TheTrang ThaoTacNhanh()
-    {
-        var luoi = new TableLayoutPanel { ColumnCount = 2, RowCount = 2, BackColor = ShopTheme.Surface };
-        luoi.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50)); luoi.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-        luoi.RowStyles.Add(new RowStyle(SizeType.Percent, 50)); luoi.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
-        (string Chu, string Icon, ChucNang Quyen, Action Lam)[] ds =
-        [
-            ("Bán tại quầy", "", ChucNang.DonHangPOS, () => KhungChinh?.MoTrangPOS()),
-            ("Lập phiếu nhập", "", ChucNang.NhaCungCapPhieuNhap, LapPhieuNhap),
-            ("Thêm sản phẩm", "", ChucNang.SanPhamDanhMucKhuyenMai, ThemSanPham),
-            ("Duyệt đánh giá", "", ChucNang.ThongKeBinhLuan, () => KhungChinh?.MoTrangDanhGia()),
-        ];
-        int i = 0;
-        foreach (var (chu, icon, quyen, lam) in ds)
-        {
-            var b = ShopTheme.Nut(new Button { Text = chu, Dock = DockStyle.Fill, Margin = new Padding(i % 2 == 0 ? 0 : S(6), i < 2 ? 0 : S(6), i % 2 == 0 ? S(6) : 0, 0),
-                TextAlign = ContentAlignment.MiddleLeft, Enabled = PhienDangNhap.CoQuyen(quyen) }, ShopTheme.KieuNut.Phu, icon, new Size(S(140), S(46)));
-            b.Click += (_, _) => lam();
-            luoi.Controls.Add(b, i % 2, i / 2); i++;
-        }
-        return TheMuc("Thao tác nhanh", luoi);
     }
 
     private FrmMain? KhungChinh => Application.OpenForms.OfType<FrmMain>().FirstOrDefault();
@@ -316,18 +287,6 @@ public class FrmTongQuan : Form, ITrangCoTieuDe
         if (!QuyenForm.DuQuyen(ChucNang.NhaCungCapPhieuNhap)) return;
         using var frm = new FrmPhieuNhap { MaSPChonSan = maSP };
         if (frm.ShowDialog(this) == DialogResult.OK) Tai();
-    }
-    private void LapPhieuNhap()
-    {
-        if (!QuyenForm.DuQuyen(ChucNang.NhaCungCapPhieuNhap)) return;
-        using var frm = new FrmPhieuNhap();
-        if (frm.ShowDialog(this) == DialogResult.OK) Tai();
-    }
-    private void ThemSanPham()
-    {
-        if (!QuyenForm.DuQuyen(ChucNang.SanPhamDanhMucKhuyenMai)) return;
-        using var f = new FrmSanPhamSua { MaSanPham = 0 };
-        if (f.ShowDialog(this) == DialogResult.OK) Tai();
     }
 
     protected override void Dispose(bool disposing)
