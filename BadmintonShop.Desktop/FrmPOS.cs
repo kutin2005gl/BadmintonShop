@@ -21,7 +21,8 @@ public class FrmPOS : Form, IUnsavedWork
 {
     private DataGridView gioLuoi=null!;
     private OTimKiem tim=null!;private TextBox voucher=null!;private NumericUpDown tien=null!;
-    private Label tongTien=null!,tamTinh=null!,giamSP=null!,giamHD=null!,nhanGiamHD=null!,tienThua=null!,nhanTienThua=null!,ketQua=null!,voucherInfo=null!,soSP=null!,soHang=null!;
+    private Label tongTien=null!,tamTinh=null!,giamSP=null!,giamHD=null!,nhanGiamHD=null!,tienThua=null!,nhanTienThua=null!,ketQua=null!,voucherInfo=null!;
+    private ViSoPOS soSP=null!;
     private Panel infoVoucher=null!;private FlowLayoutPanel chips=null!,the=null!,goiY=null!;private Button luu=null!,boMa=null!,apDung=null!,tiep=null!;
     private readonly BindingList<DongPOS> gio=new();
     private List<ThePOS> tatCaThe=new();private string? danhMucChon;
@@ -64,34 +65,33 @@ public class FrmPOS : Form, IUnsavedWork
         ketQua=new Label { Dock=DockStyle.Bottom,AutoSize=false,Height=S(30),ForeColor=t.Muted,BackColor=t.Bg,AutoEllipsis=true,TextAlign=ContentAlignment.MiddleLeft,UseMnemonic=false };
         trai.Controls.Add(the);trai.Controls.Add(ketQua);trai.Controls.Add(chips);trai.Controls.Add(hangTim);
 
-        // ---- phải: giỏ hàng (dòng hàng + voucher cuộn được; tổng tiền và nút thanh toán luôn hiện ở đáy) ----
-        var theGio=new TheTrang { Dock=DockStyle.Fill,Margin=Padding.Empty,Padding=new Padding(1,S(6),1,S(6)) };
-        var cuon=new Panel { Dock=DockStyle.Fill,AutoScroll=true,BackColor=t.Surface,Padding=new Padding(S(22),S(14),S(22),S(6)) };
+        // ---- phải: giỏ hàng gọn như panel chi tiết đơn: đầu, MỘT vùng cuộn duy nhất (danh sách dòng), đáy cố định (voucher, tổng, thu tiền, nút) ----
+        var theGio=new TheTrang { Dock=DockStyle.Fill,Margin=Padding.Empty,Padding=new Padding(1,S(4),1,S(4)) };
+        var cuon=new Panel { Dock=DockStyle.Fill,BackColor=t.Surface,Padding=new Padding(S(20),S(10),S(20),0) };
 
-        var dau=new Panel { Dock=DockStyle.Top,Height=S(64),BackColor=t.Surface };
-        var oIcon=new Panel { Size=new Size(S(44),S(44)),Location=new Point(0,S(4)),BackColor=t.Surface };
-        oIcon.Paint+=(_,e)=>
-        {
-            var g=e.Graphics;g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;var r=new Rectangle(0,0,oIcon.Width-1,oIcon.Height-1);
-            using(var p=ShopTheme.BoGoc(r,S(10)))using(var b=new SolidBrush(t.SurfaceAlt))g.FillPath(b,p);
-            TextRenderer.DrawText(g,"",ShopTheme.IconFace(15f),r,t.Muted,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding);
-        };
-        var tieuDe=new Label { Text="Giỏ hàng",AutoSize=true,Font=ShopTheme.Face("Segoe UI",15f,FontStyle.Bold),ForeColor=t.Ink,BackColor=t.Surface,Location=new Point(S(56),S(2)),UseMnemonic=false };
-        soSP=new Label { AutoSize=false,AutoEllipsis=true,Size=new Size(S(160),S(22)),Font=ShopTheme.Face("Segoe UI",9.5f),ForeColor=t.Muted,BackColor=t.Surface,Location=new Point(S(56),S(38)),UseMnemonic=false };
-        var gioMoi=ShopTheme.Nut(new Button { Text="Giỏ mới",Anchor=AnchorStyles.Top|AnchorStyles.Right },ShopTheme.KieuNut.Chu,"");
+        var dau=new Panel { Dock=DockStyle.Top,Height=S(40),BackColor=t.Surface };
+        var tieuDe=new Label { Text="Giỏ hàng",AutoSize=false,Dock=DockStyle.Left,Width=S(110),TextAlign=ContentAlignment.MiddleLeft,Font=ShopTheme.Face("Segoe UI",13f,FontStyle.Bold),ForeColor=t.Ink,BackColor=t.Surface,UseMnemonic=false };
+        soSP=new ViSoPOS { Text="0 sản phẩm",BackColor=t.Surface };
+        var gioMoi=ShopTheme.Nut(new Button { Text="+ Giỏ mới",AccessibleName="Giỏ mới" },ShopTheme.KieuNut.Chu,null,new Size(S(86),S(30)));
         gioMoi.Click+=(_,_)=>Chay(Moi);
-        dau.Controls.Add(oIcon);dau.Controls.Add(tieuDe);dau.Controls.Add(soSP);dau.Controls.Add(gioMoi);
-        dau.Resize+=(_,_)=> { gioMoi.Location=new Point(dau.Width-gioMoi.Width,0);soSP.Width=Math.Max(S(40),dau.Width-soSP.Left); };
-        tieuDe.SizeChanged+=(_,_)=>soSP.Top=Math.Max(tieuDe.Bottom,gioMoi.Bottom)+S(1);
+        dau.Controls.Add(soSP);dau.Controls.Add(gioMoi);dau.Controls.Add(tieuDe);
+        // TV1: xếp huy hiệu số sản phẩm và nút "+ Giỏ mới" sát mép phải của hàng đầu.
+        void XepDau()
+        {
+            gioMoi.Location=new Point(dau.Width-gioMoi.Width,(dau.Height-gioMoi.Height)/2);
+            soSP.Location=new Point(Math.Max(tieuDe.Right,gioMoi.Left-S(8)-soSP.Width),(dau.Height-soSP.Height)/2);
+        }
+        dau.Resize+=(_,_)=>XepDau();soSP.SizeChanged+=(_,_)=>XepDau();gioMoi.SizeChanged+=(_,_)=>XepDau();
 
         gioLuoi=new LuoiGioPOS { DataSource=gio };
         gioLuoi.CellMouseClick+=(_,e)=>
         {
             if(e.RowIndex<0 || gioLuoi.Rows[e.RowIndex].DataBoundItem is not DongPOS d)return;
-            var cell=gioLuoi.GetCellDisplayRectangle(e.ColumnIndex,e.RowIndex,false);var (tru,cong)=VeGioPOS.VungNut(gioLuoi.LogicalToDeviceUnits,cell);
+            var cell=gioLuoi.GetCellDisplayRectangle(e.ColumnIndex,e.RowIndex,false);
+            VeGioPOS.VungDong v;using(var gr=gioLuoi.CreateGraphics())v=VeGioPOS.BoCuc(gr,gioLuoi.LogicalToDeviceUnits,cell,d.GiamGia>0);
             var p=new Point(cell.X+e.X,cell.Y+e.Y);
-            if(tru.Contains(p))Chay(()=>DoiSoLuong(d,d.SoLuong-1));else if(cong.Contains(p))Chay(()=>DoiSoLuong(d,d.SoLuong+1));
-            else if(VeGioPOS.VungXoa(gioLuoi.LogicalToDeviceUnits,cell).Contains(p))Chay(()=> { gioLuoi.CurrentCell=gioLuoi.Rows[e.RowIndex].Cells[0];Bo(); });
+            if(v.Tru.Contains(p))Chay(()=>DoiSoLuong(d,d.SoLuong-1));else if(v.Cong.Contains(p))Chay(()=>DoiSoLuong(d,d.SoLuong+1));
+            else if(v.Xoa.Contains(p))Chay(()=> { gioLuoi.CurrentCell=gioLuoi.Rows[e.RowIndex].Cells[0];Bo(); });
         };
         gioLuoi.KeyDown+=(_,e)=>
         {
@@ -102,28 +102,28 @@ public class FrmPOS : Form, IUnsavedWork
         };
         // voucher
         voucher=new TextBox { MaxLength=30,PlaceholderText="Nhập mã voucher",AccessibleName="Mã voucher" };
-        var oVoucher=new OTimKiem("Nhập mã voucher","") { Dock=DockStyle.Fill,Margin=Padding.Empty };
+        var oVoucher=new OTimKiem("Nhập mã voucher","") { Dock=DockStyle.Fill,Margin=Padding.Empty };
         // dùng chính ô nhập của OTimKiem làm ô voucher (giữ AccessibleName cho bộ kiểm tra)
-        oVoucher.Controls.Remove(oVoucher.Hop);voucher.BorderStyle=BorderStyle.None;voucher.Font=ShopTheme.Face("Segoe UI",10.5f);
-        oVoucher.Controls.Add(voucher);oVoucher.Layout+=(_,_)=>voucher.SetBounds(S(38),(oVoucher.Height-voucher.PreferredHeight)/2,Math.Max(10,oVoucher.Width-S(48)),voucher.PreferredHeight);
-        apDung=ShopTheme.Nut(new Button { Text="Áp dụng",Dock=DockStyle.Right },ShopTheme.KieuNut.Nhat);
+        oVoucher.Controls.Remove(oVoucher.Hop);voucher.BorderStyle=BorderStyle.None;voucher.Font=ShopTheme.Face("Segoe UI",10f);
+        oVoucher.Controls.Add(voucher);oVoucher.Layout+=(_,_)=>voucher.SetBounds(S(12),(oVoucher.Height-voucher.PreferredHeight)/2,Math.Max(10,oVoucher.Width-S(22)),voucher.PreferredHeight);
+        apDung=ShopTheme.Nut(new Button { Text="Áp dụng",Dock=DockStyle.Right },ShopTheme.KieuNut.Nhat,null,new Size(S(84),S(36)));
         apDung.Click+=(_,_)=>Chay(()=> { voucherYeuCau=MaVoucher();TinhLai(); });
-        boMa=ShopTheme.Nut(new Button { Text="Bỏ mã",Dock=DockStyle.Right,Visible=false },ShopTheme.KieuNut.Chu);
+        boMa=ShopTheme.Nut(new Button { Text="Bỏ mã",Dock=DockStyle.Right,Visible=false },ShopTheme.KieuNut.Chu,null,new Size(S(70),S(36)));
         boMa.Click+=(_,_)=> { voucherYeuCau=null;voucher.Clear();TinhLai(); };
-        var hangVoucher=new Panel { Dock=DockStyle.Top,Height=S(44),BackColor=t.Surface,Margin=Padding.Empty };
-        hangVoucher.Controls.Add(oVoucher);hangVoucher.Controls.Add(new Panel { Dock=DockStyle.Right,Width=S(8),BackColor=t.Surface });hangVoucher.Controls.Add(apDung);hangVoucher.Controls.Add(boMa);
-        voucherInfo=new Label { Dock=DockStyle.Fill,AutoSize=false,ForeColor=Color.FromArgb(21,128,61),BackColor=Color.FromArgb(232,247,238),TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(S(30),0,S(8),0),UseMnemonic=false };
-        voucherInfo.Paint+=(_,e)=>TextRenderer.DrawText(e.Graphics,voucherInfo.ForeColor==ShopTheme.Danger?"":"",ShopTheme.IconFace(10f),new Rectangle(S(10),0,S(18),voucherInfo.Height),voucherInfo.ForeColor,TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding);
-        infoVoucher=new Panel { Dock=DockStyle.Top,Height=S(40),BackColor=t.Surface,Padding=new Padding(0,S(8),0,0) };infoVoucher.Controls.Add(voucherInfo);
+        var hangVoucher=new Panel { Dock=DockStyle.Top,Height=S(36),BackColor=t.Surface,Margin=Padding.Empty };
+        hangVoucher.Controls.Add(oVoucher);hangVoucher.Controls.Add(new Panel { Dock=DockStyle.Right,Width=S(6),BackColor=t.Surface });hangVoucher.Controls.Add(apDung);hangVoucher.Controls.Add(boMa);
+        voucherInfo=new Label { Dock=DockStyle.Fill,AutoSize=false,ForeColor=Color.FromArgb(21,128,61),BackColor=Color.FromArgb(232,247,238),TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(S(28),0,S(8),0),UseMnemonic=false };
+        voucherInfo.Paint+=(_,e)=>TextRenderer.DrawText(e.Graphics,voucherInfo.ForeColor==ShopTheme.Danger?"":"",ShopTheme.IconFace(10f),new Rectangle(S(8),0,S(18),voucherInfo.Height),voucherInfo.ForeColor,TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding);
+        infoVoucher=new Panel { Dock=DockStyle.Top,Height=S(28),BackColor=t.Surface,Padding=new Padding(0,S(4),0,0) };infoVoucher.Controls.Add(voucherInfo);
         voucherInfo.TextChanged+=(_,_)=>
         {
             voucherInfo.BackColor=voucherInfo.ForeColor==ShopTheme.Danger?t.DangerBg:Color.FromArgb(232,247,238);
             int h=TextRenderer.MeasureText(voucherInfo.Text,voucherInfo.Font,new Size(Math.Max(100,voucherInfo.Width-voucherInfo.Padding.Horizontal),0),TextFormatFlags.WordBreak).Height;
-            infoVoucher.Height=Math.Max(S(40),h+S(20));
+            infoVoucher.Height=Math.Max(S(28),h+S(10));
         };
 
-        // tổng tiền
-        var khoiTong=new Panel { Dock=DockStyle.Fill,BackColor=t.SurfaceAlt,Padding=new Padding(S(16),S(8),S(16),S(8)) };
+        // tổng tiền (cùng kiểu khối KhoiTien của panel chi tiết đơn: nền xám nhạt bo góc, "Tổng thanh toán" xanh đậm)
+        var khoiTong=new Panel { Dock=DockStyle.Fill,BackColor=t.SurfaceAlt,Padding=new Padding(S(14),S(6),S(14),S(6)) };
         // TV1: tạo nhãn cho phần tổng tiền.
         Label Nhan(string s)=>new() { Text=s,AutoSize=false,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft,AutoEllipsis=true,ForeColor=t.Muted,BackColor=t.SurfaceAlt,UseMnemonic=false };
         // TV1: tạo ô hiển thị số tiền.
@@ -131,59 +131,49 @@ public class FrmPOS : Form, IUnsavedWork
         // TV1: ghép nhãn bên trái và số tiền bên phải thành một dòng của khối tổng tiền.
         Panel Dong(Label nhan,Label giaTri,int cao) { var h=new Panel { Dock=DockStyle.Top,Height=S(cao),BackColor=t.SurfaceAlt };h.Controls.Add(nhan);h.Controls.Add(giaTri);return h; }
         tamTinh=GiaTri("Tạm tính");giamSP=GiaTri("Giảm theo sản phẩm");giamHD=GiaTri("Voucher / ưu đãi hóa đơn");nhanGiamHD=Nhan("Voucher / ưu đãi hóa đơn");
-        tongTien=GiaTri("Tổng thanh toán");tongTien.Font=ShopTheme.Face("Segoe UI",15f,FontStyle.Bold);
-        var nhanTong=Nhan("Tổng thanh toán");nhanTong.Font=ShopTheme.Face("Segoe UI Semibold",10.5f);nhanTong.ForeColor=t.Ink;
+        tongTien=GiaTri("Tổng thanh toán");tongTien.Font=ShopTheme.Face("Segoe UI",14f,FontStyle.Bold);tongTien.ForeColor=t.Accent;
+        var nhanTong=Nhan("Tổng thanh toán");nhanTong.Font=ShopTheme.Face("Segoe UI Semibold",10f);nhanTong.ForeColor=t.Ink;
         var vach=new Panel { Height=1,Dock=DockStyle.Top,BackColor=t.Line };
         // Dock=Top: thêm theo thứ tự ngược (cái thêm sau nằm trên)
-        foreach(var c in new Control[]{Dong(Nhan("Tạm tính"),tamTinh,26),Dong(Nhan("Giảm theo sản phẩm"),giamSP,26),Dong(nhanGiamHD,giamHD,26),new Panel { Dock=DockStyle.Top,Height=S(6),BackColor=t.SurfaceAlt },vach,Dong(nhanTong,tongTien,44)}.Reverse())khoiTong.Controls.Add(c);
-        var boTong=new TheTrang { Dock=DockStyle.Top,BanKinh=10,Padding=new Padding(S(2)),Height=S(26*3+6+1+44+16+4) };
+        foreach(var c in new Control[]{Dong(Nhan("Tạm tính"),tamTinh,20),Dong(Nhan("Giảm theo sản phẩm"),giamSP,20),Dong(nhanGiamHD,giamHD,20),new Panel { Dock=DockStyle.Top,Height=S(3),BackColor=t.SurfaceAlt },vach,Dong(nhanTong,tongTien,32)}.Reverse())khoiTong.Controls.Add(c);
+        var boTong=new TheTrang { Dock=DockStyle.Top,BanKinh=10,Padding=new Padding(S(2)),Height=S(20*3+3+1+32+12+4) };
         boTong.Controls.Add(khoiTong);
 
-        // tiền khách đưa
-        var nhanDua=new Label { Dock=DockStyle.Left,Text="Khách đưa",Width=S(84),TextAlign=ContentAlignment.MiddleLeft,ForeColor=t.Ink,BackColor=t.Surface,UseMnemonic=false };
-        tien=new NumericUpDown { Maximum=999999999999999999m,ThousandsSeparator=true,BorderStyle=BorderStyle.None,Font=ShopTheme.Face("Segoe UI",12f),AccessibleName="Tiền khách đưa",Width=S(200) };
-        var oTien=new KhungO() { Dock=DockStyle.Fill,AutoSize=false,Height=S(46),Padding=new Padding(S(12),S(10),S(12),S(4)) };oTien.Controls.Add(tien);
+        // tiền khách đưa: một hàng nhãn + ô nhập, gợi ý nhanh và dòng còn thiếu / tiền thừa
+        var nhanDua=new Label { Dock=DockStyle.Left,Text="Khách đưa",Width=S(80),TextAlign=ContentAlignment.MiddleLeft,ForeColor=t.Ink,BackColor=t.Surface,UseMnemonic=false };
+        tien=new NumericUpDown { Maximum=999999999999999999m,ThousandsSeparator=true,BorderStyle=BorderStyle.None,Font=ShopTheme.Face("Segoe UI",11f),AccessibleName="Tiền khách đưa",Width=S(200) };
+        var oTien=new KhungO() { Dock=DockStyle.Fill,AutoSize=false,Height=S(36),MinimumSize=new Size(0,S(36)),Padding=new Padding(S(12),S(6),S(12),S(2)) };oTien.Controls.Add(tien);
         oTien.Resize+=(_,_)=>tien.Width=Math.Max(S(80),oTien.ClientSize.Width-oTien.Padding.Horizontal-S(30));
         var donVi=new Label { Text="đ",AutoSize=true,ForeColor=t.Muted,BackColor=t.Surface,Margin=new Padding(S(4),S(2),0,0) };oTien.Controls.Add(donVi);
         goiY=new FlowLayoutPanel { Dock=DockStyle.Top,AutoSize=true,WrapContents=true,BackColor=t.Surface,Padding=new Padding(0,S(6),0,0) };
-        var hangThua=new Panel { Dock=DockStyle.Top,Height=S(38),BackColor=t.Surface };
-        nhanTienThua=new Label { Dock=DockStyle.Left,AutoSize=true,Text="Tiền thừa trả khách",ForeColor=t.Muted,BackColor=t.Surface,Padding=new Padding(0,S(10),0,0),Font=ShopTheme.Face("Segoe UI",10.5f) };
-        tienThua=new Label { Dock=DockStyle.Right,AutoSize=true,Font=ShopTheme.Face("Segoe UI",13f,FontStyle.Bold),ForeColor=Color.FromArgb(21,128,61),BackColor=t.Surface,Padding=new Padding(0,S(4),0,0),AccessibleName="Tiền thừa" };
+        var hangThua=new Panel { Dock=DockStyle.Top,Height=S(26),BackColor=t.Surface };
+        nhanTienThua=new Label { Dock=DockStyle.Left,AutoSize=true,Text="Tiền thừa trả khách",ForeColor=t.Muted,BackColor=t.Surface,Padding=new Padding(0,S(5),0,0) };
+        tienThua=new Label { Dock=DockStyle.Right,AutoSize=true,Font=ShopTheme.Face("Segoe UI",11f,FontStyle.Bold),ForeColor=Color.FromArgb(21,128,61),BackColor=t.Surface,Padding=new Padding(0,S(2),0,0),AccessibleName="Tiền thừa" };
         hangThua.Controls.Add(nhanTienThua);hangThua.Controls.Add(tienThua);
 
-        luu=ShopTheme.Nut(new Button { Text="Thanh toán",Dock=DockStyle.Fill,Margin=Padding.Empty,AccessibleName="Thanh toán" },ShopTheme.KieuNut.Chinh,"\uE8C7",new Size(S(120),S(50)));
-        luu.Font=ShopTheme.Face("Segoe UI Semibold",10.5f);luu.Click+=(_,_)=>Chay(ThanhToan);
+        // nút chính toàn chiều rộng như "Xác nhận đơn", hàng nút phụ như "In hóa đơn / Hủy đơn"
+        luu=ShopTheme.Nut(new Button { Text="Thanh toán",Dock=DockStyle.Top,AccessibleName="Thanh toán" },ShopTheme.KieuNut.Chinh,"\uE8C7",new Size(S(300),S(42)));
+        luu.Click+=(_,_)=>Chay(ThanhToan);
         // "Tiếp tục mua sắm" = quay lại ô tìm sản phẩm để thêm tiếp
-        tiep=ShopTheme.Nut(new Button { Text="Tiếp tục mua sắm",AccessibleName="Tiếp tục mua sắm",Anchor=AnchorStyles.Left,Margin=new Padding(0,0,S(8),0) },ShopTheme.KieuNut.Phu,"\uE72B");
-        tiep.AutoSizeMode=AutoSizeMode.GrowAndShrink;tiep.MinimumSize=new Size(S(48),S(50));
+        tiep=ShopTheme.Nut(new Button { Text="← Tiếp tục mua sắm",AccessibleName="Tiếp tục mua sắm",Dock=DockStyle.Fill,Margin=new Padding(0,0,S(4),0) },ShopTheme.KieuNut.Phu,null,new Size(S(130),S(34)));
         tiep.Click+=(_,_)=> { tim.Hop.Focus();tim.Hop.SelectAll(); };
-        var chan=new TableLayoutPanel { Dock=DockStyle.Top,Height=S(50),ColumnCount=2,RowCount=1,BackColor=t.Surface,Margin=Padding.Empty };
-        chan.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));chan.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));chan.RowStyles.Add(new RowStyle(SizeType.Percent,100));
-        chan.Controls.Add(tiep,0,0);chan.Controls.Add(luu,1,0);
-        // hẹp thì rút gọn chữ nút "Tiếp tục" để nút thanh toán còn đủ chỗ
-        chan.Resize+=(_,_)=> { var chu=chan.Width<S(330)?"":chan.Width<S(390)?"Tiếp tục":"Tiếp tục mua sắm";if(tiep.Text!=chu)tiep.Text=chu; };
-        var inLai=new LinkLabel { Text="In lại hóa đơn gần nhất",Dock=DockStyle.Top,Height=S(40),TextAlign=ContentAlignment.MiddleCenter,LinkBehavior=LinkBehavior.HoverUnderline,
-            LinkColor=t.Accent,ActiveLinkColor=t.Accent,BackColor=t.Surface,Font=ShopTheme.Face("Segoe UI Semibold",10f) };
-        inLai.LinkClicked+=(_,_)=>Chay(Xuat);
-
-        // card "Sản phẩm (N)": hàng tiêu đề nhạt + lưới dòng hàng (tối đa 4 dòng, hơn thì cuộn trong lưới)
-        soHang=new Label { Dock=DockStyle.Fill,Text="Sản phẩm (0)",Font=ShopTheme.Face("Segoe UI Semibold",11f),ForeColor=t.Ink,BackColor=t.SurfaceAlt,TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(S(12),0,0,0),UseMnemonic=false };
-        var dauThe=new Panel { Dock=DockStyle.Top,Height=S(40),BackColor=t.SurfaceAlt };dauThe.Controls.Add(soHang);
-        var theHang=new TheTrang { Dock=DockStyle.Top,BanKinh=10,Padding=new Padding(S(2)) };
-        theHang.Controls.Add(gioLuoi);theHang.Controls.Add(dauThe);
-        // TV1: cao thẻ = tiêu đề + lưới (lưới tự đổi chiều cao theo số dòng).
-        void CanThe() => theHang.Height=dauThe.Height+gioLuoi.Height+theHang.Padding.Vertical;
-        gioLuoi.SizeChanged+=(_,_)=>CanThe();CanThe();
+        var inLai=ShopTheme.Nut(new Button { Text="In lại hóa đơn",AccessibleName="In lại hóa đơn gần nhất",Dock=DockStyle.Fill,Margin=new Padding(S(4),0,0,0) },ShopTheme.KieuNut.Phu,null,new Size(S(130),S(34)));
+        inLai.Click+=(_,_)=>Chay(Xuat);
+        var chan=new TableLayoutPanel { Dock=DockStyle.Top,Height=S(34),ColumnCount=2,RowCount=1,BackColor=t.Surface,Margin=Padding.Empty };
+        chan.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,50));chan.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,50));chan.RowStyles.Add(new RowStyle(SizeType.Percent,100));
+        chan.Controls.Add(tiep,0,0);chan.Controls.Add(inLai,1,0);
+        // hẹp thì rút gọn chữ nút "Tiếp tục mua sắm"
+        chan.Resize+=(_,_)=> { var chu=chan.Width<S(300)?"← Tiếp tục":"← Tiếp tục mua sắm";if(tiep.Text!=chu)tiep.Text=chu; };
 
         // TV1: tạo khoảng cách dọc giữa các phần của giỏ.
         Control Cach(int h)=>new Panel { Dock=DockStyle.Top,Height=S(h),BackColor=t.Surface };
         var vachGio=new Panel { Dock=DockStyle.Top,Height=1,BackColor=t.Line };
-        // Dock=Top: thêm theo thứ tự ngược (cái thêm sau nằm trên)
-        foreach(var c in new Control[]{dau,theHang,Cach(14),hangVoucher,infoVoucher,Cach(8),inLai}.Reverse())cuon.Controls.Add(c);
-        // đáy cố định: tổng tiền, tiền khách đưa, nút thanh toán (không cuộn mất khi giỏ dài)
-        var duoi=new Panel { Dock=DockStyle.Bottom,BackColor=t.Surface,Padding=new Padding(S(22),0,S(22),S(10)),Height=S(320) };
-        var hangDua=new Panel { Dock=DockStyle.Top,Height=S(46),BackColor=t.Surface };hangDua.Controls.Add(oTien);hangDua.Controls.Add(nhanDua);
-        var phanDuoi=new Control[]{vachGio,Cach(8),boTong,Cach(6),hangDua,goiY,hangThua,Cach(2),chan};
+        // vùng giữa: tiêu đề + danh sách dòng (vùng cuộn duy nhất, chiếm hết chỗ còn lại)
+        cuon.Controls.Add(gioLuoi);cuon.Controls.Add(new Panel { Dock=DockStyle.Top,Height=1,BackColor=t.Line });cuon.Controls.Add(dau);
+        // đáy cố định: voucher, tổng tiền, tiền khách đưa, nút thanh toán (không cuộn mất khi giỏ dài)
+        var duoi=new Panel { Dock=DockStyle.Bottom,BackColor=t.Surface,Padding=new Padding(S(20),0,S(20),S(10)),Height=S(300) };
+        var hangDua=new Panel { Dock=DockStyle.Top,Height=S(36),BackColor=t.Surface };hangDua.Controls.Add(oTien);hangDua.Controls.Add(nhanDua);
+        var phanDuoi=new Control[]{vachGio,Cach(6),hangVoucher,infoVoucher,Cach(2),boTong,Cach(6),hangDua,goiY,hangThua,Cach(4),luu,Cach(6),chan};
         // TV1: đặt chiều cao đáy bằng tổng chiều cao các phần (goiY tự xuống dòng nên cao thay đổi theo bề rộng).
         void CanDuoi() { int h=duoi.Padding.Vertical;foreach(Control c in phanDuoi)h+=c.Height;if(duoi.Height!=h)duoi.Height=h; }
         foreach(var c in phanDuoi.Reverse()) { duoi.Controls.Add(c);c.SizeChanged+=(_,_)=>CanDuoi(); }
@@ -297,11 +287,11 @@ public class FrmPOS : Form, IUnsavedWork
         foreach(var c in tatCaThe) { c.Width=rong;c.Height=(int)(rong*1.42);c.Margin=new Padding(0,0,gap,gap); }
         the.ResumeLayout();
     }
-    // TV1: cập nhật số lượng trong giỏ trên thẻ sản phẩm, phụ đề "N sản phẩm trong giỏ" và tiêu đề card "Sản phẩm (N)".
+    // TV1: cập nhật số lượng trong giỏ trên thẻ sản phẩm, huy hiệu "N sản phẩm" ở đầu giỏ.
     private void CapNhatTheTrongGio()
     {
         foreach(var c in tatCaThe)c.TrongGio=gio.FirstOrDefault(x=>x.MaSP==c.SanPham.MaSP)?.SoLuong??0;
-        soSP.Text=gio.Count>0?$"{gio.Count} sản phẩm trong giỏ":"Chưa có sản phẩm trong giỏ";soHang.Text=$"Sản phẩm ({gio.Count})";
+        soSP.Text=$"{gio.Count} sản phẩm";
     }
 
     private void Them(SanPham s,int them)
@@ -397,7 +387,8 @@ public class FrmPOS : Form, IUnsavedWork
             }
             foreach(var (chu,v) in muc.Take(4))
             {
-                var b=ShopTheme.Nut(new Button { Text=chu,Margin=new Padding(0,0,S(8),S(4)) },ShopTheme.KieuNut.Phu);b.MinimumSize=new Size(S(70),S(36));
+                int rong=TextRenderer.MeasureText(chu,ShopTheme.Face("Segoe UI Semibold",10f),Size.Empty,TextFormatFlags.NoPadding).Width+S(26);
+                var b=ShopTheme.Nut(new Button { Text=chu,Margin=new Padding(0,0,S(6),0) },ShopTheme.KieuNut.Phu,null,new Size(Math.Max(S(56),rong),S(28)));
                 b.Click+=(_,_)=>tien.Value=v;goiY.Controls.Add(b);
             }
         }
