@@ -331,6 +331,17 @@ public class FrmThongKe : Form, ITrangCoTieuDe
             .Where(x => x.Item3.Sum() > 0)
             .OrderByDescending(x => x.Item3.Sum()).ThenBy(x => x.Key).ToArray();
 
+    // TV1: cột nhóm theo tháng của Top 5 cả kỳ: mỗi tháng một nhóm, mỗi sản phẩm / người một màu cố định theo hạng cả kỳ, chú giải dưới biểu đồ, rê chuột xem số từng tháng
+    private static KhoiVe CotTop5TheoThang(string ten, string phu, DateTime[] thang, (int Ma, string Ten, decimal[] So)[] dong)
+    {
+        var top = dong.Take(BieuDoTopKy.SoHang).ToArray();
+        if (top.Length == 0) return VeThanhNgang(ten, phu, []);
+        bool kemNam = thang[0].Year != thang[^1].Year;
+        return new BieuDoKy(ten, phu, thang.Select(t => NhanThang(t, thang.Length > 6, kemNam)).ToArray(), false,
+            top.Select((x, i) => (x.Ten, MauThongKe.HangTop[i], x.So)).ToArray())
+        { HienNhanCot = false, ChuGiaiDuoi = true };
+    }
+
     // TV1: thẻ chứa một biểu đồ: tiêu đề + dòng phụ, bộ chọn năm (nếu có) ở góc phải hoặc xuống hàng khi hẹp, biểu đồ chiếm phần còn lại
     private KhoiVe TheBieuDo(string ten, string phu, Control bieuDo, ChonMuc? chon)
     {
@@ -614,7 +625,7 @@ public class FrmThongKe : Form, ITrangCoTieuDe
         Them((theDM, 1f, Math.Max(150, 80 + danhMuc.Length * 34)));
     }
 
-    // TV1: thẻ Top 5 sản phẩm theo bộ lọc: một ngày → thanh ngang Top 5 trong ngày; ≤ 6 tháng → cột nhóm Top 5 từng tháng; 7–12 tháng → bảng nhiệt Top 5 cả kỳ × tháng; năm hoặc hơn 12 tháng → cột nhóm Top 5 từng quý kèm chọn năm
+    // TV1: thẻ Top 5 sản phẩm theo bộ lọc: một ngày → thanh ngang Top 5 trong ngày; ≤ 6 tháng → cột nhóm Top 5 từng tháng; 7–12 tháng → cột nhóm theo tháng của Top 5 cả kỳ; năm hoặc hơn 12 tháng → cột nhóm Top 5 từng quý kèm chọn năm
     private KhoiVe TheTopSanPham(KetQuaBaoCao kq, DataTable theoQuy, int nam, int soNam)
     {
         var (cheDo, thang) = KyBieuDo(soThangDaNap, kq.TuNgay, kq.DenNgay);
@@ -635,10 +646,7 @@ public class FrmThongKe : Form, ITrangCoTieuDe
                 cot.DuLieu = thang.Select((_, i) => dong.Select(x => (x.Ten, x.So[i])).ToArray()).ToArray();
                 return TheBieuDo("Top 5 sản phẩm theo tháng", "Xếp theo doanh thu trong từng tháng · " + khoangLoc, cot, null);
             }
-            var nhiet = new BieuDoNhiet { Cot = thang.Select(t => NhanThang(t, true, kemNam)).ToArray(), ThongBaoTrong = "Chưa có doanh thu trong kỳ lọc" };
-            nhiet.TenCotDayDu = thang.Select(t => NhanThang(t, false, true)).ToArray();
-            nhiet.Dong = dong.Take(BieuDoTopKy.SoHang).Select(x => (x.Ten, x.So)).ToArray();
-            return TheBieuDo("Top 5 sản phẩm · doanh thu theo tháng", "5 sản phẩm doanh thu cao nhất cả kỳ, ô càng đậm doanh thu càng cao · " + khoangLoc, nhiet, null);
+            return CotTop5TheoThang("Top 5 sản phẩm theo tháng", "5 sản phẩm doanh thu cao nhất cả kỳ · " + khoangLoc, thang, dong);
         }
         ChonMuc? chonNam = null;
         if (soNam > 1) { chonNam = TaoChonNam(kq, soNam, nam, i => namSP = i); chonNam.AccessibleName = "Chọn năm của biểu đồ theo quý"; }
@@ -793,7 +801,7 @@ public class FrmThongKe : Form, ITrangCoTieuDe
     }
 
     // ---- tab Nhân viên ----
-    // TV1: dựng tab Nhân viên: biểu đồ doanh thu theo nhân viên chia kỳ theo bộ lọc (ngày / ≤ 3 tháng cột nhóm / 4–12 tháng bảng nhiệt / năm theo quý), vành cơ cấu doanh thu, top nhân viên và bảng chi tiết
+    // TV1: dựng tab Nhân viên: biểu đồ doanh thu theo nhân viên chia kỳ theo bộ lọc (ngày / ≤ 3 tháng cột nhóm theo người / 4–12 tháng cột nhóm theo tháng của Top 5 người / năm theo quý), vành cơ cấu doanh thu, top nhân viên và bảng chi tiết
     private void TabNhanVien(KetQuaBaoCao kq)
     {
         boCucHep = TrangHep();
@@ -834,14 +842,8 @@ public class FrmThongKe : Form, ITrangCoTieuDe
         }
         else if (cheDo == CheDoBieuDo.Thang)
         {
-            // 4–12 tháng: bảng nhiệt nhân viên × tháng
-            bool kemNam = thang[0].Year != thang[^1].Year;
-            var theoThang = TheoThang(kq.NhanVienTheoThang, thang);
-            var nhiet = new BieuDoNhiet { Cot = thang.Select(t => NhanThang(t, true, kemNam)).ToArray(), ThongBaoTrong = "Chưa có doanh thu trong kỳ lọc" };
-            nhiet.TenCotDayDu = thang.Select(t => NhanThang(t, false, true)).ToArray();
-            nhiet.Dong = theoThang.Take(toiDaCot).Select(x => (x.Ten, x.So)).ToArray();
-            bieuDo = TheBieuDo("Doanh thu nhân viên theo tháng",
-                "Mỗi dòng một người, ô càng đậm doanh thu càng cao · " + khoangLoc + (toiDaCot < theoThang.Length ? $" · {toiDaCot} người cao nhất" : ""), nhiet, null);
+            // 4–12 tháng: mỗi tháng một nhóm cột, 5 người doanh thu cao nhất cả kỳ
+            bieuDo = CotTop5TheoThang("Doanh thu nhân viên theo tháng", "5 người doanh thu cao nhất cả kỳ · " + khoangLoc, thang, TheoThang(kq.NhanVienTheoThang, thang));
         }
         else
         {

@@ -203,9 +203,12 @@ internal static partial class Program
                 { using var bmp=new Bitmap(Math.Max(1,c.Width),Math.Max(1,c.Height));c.DrawToBitmap(bmp,new Rectangle(Point.Empty,bmp.Size)); }
             }
         });
-        Test("U11f tab Sản phẩm / Nhân viên chia kỳ theo bộ lọc: Ngày → thanh ngang, ≤ 6 tháng SP / ≤ 3 tháng NV → cột nhóm theo tháng, còn lại ≤ 12 tháng → bảng nhiệt, Năm hoặc > 12 tháng → quý; doanh thu tháng khớp hóa đơn",()=>
+        Test("U11f tab Sản phẩm / Nhân viên chia kỳ theo bộ lọc: Ngày → thanh ngang, ≤ 6 tháng SP → Top 5 từng tháng, ≤ 3 tháng NV → cột theo người, còn lại ≤ 12 tháng → cột theo tháng của Top 5 cả kỳ, Năm hoặc > 12 tháng → quý; doanh thu tháng khớp hóa đơn",()=>
         {
             var nb=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+            (string[] Ky,(string Ten,Color Mau,decimal[] So)[] Chuoi) Doc(BieuDoKy b)=>((string[])typeof(BieuDoKy).GetField("ky",nb)!.GetValue(b)!,
+                ((string,Color,decimal[])[])typeof(BieuDoKy).GetField("chuoi",nb)!.GetValue(b)!);
+            BieuDoKy Ten(FrmThongKe f,string ten)=>Controls(f).OfType<BieuDoKy>().Single(b=>b.AccessibleName!=null && b.AccessibleName.StartsWith(ten+":",StringComparison.Ordinal));
             // chọn chế độ
             Eq(FrmThongKe.CheDoBieuDo.Ngay,FrmThongKe.KyBieuDo(-2,new DateTime(2026,12,7),new DateTime(2026,12,7)).CheDo);
             var ba=FrmThongKe.KyBieuDo(3,new DateTime(2026,10,1),new DateTime(2026,12,31));
@@ -229,7 +232,7 @@ internal static partial class Program
                 typeof(FrmThongKe).GetField("soThangDaNap",nb)!.SetValue(f,soThang);
                 typeof(FrmThongKe).GetMethod("HienThi",nb)!.Invoke(f,[kq]);
                 ((ThanhTab)typeof(FrmThongKe).GetField("tabs",nb)!.GetValue(f)!).Chon=tab;
-                foreach(var c in Controls(f).Where(c=>c is KhoiVe or BieuDoTopKy or BieuDoNhiet))
+                foreach(var c in Controls(f).Where(c=>c is KhoiVe or BieuDoTopKy))
                 { using var bmp=new Bitmap(Math.Max(1,c.Width),Math.Max(1,c.Height));c.DrawToBitmap(bmp,new Rectangle(Point.Empty,bmp.Size)); }
                 return lay(f);
             }
@@ -237,20 +240,24 @@ internal static partial class Program
             var sp6=DungTab(6,new DateTime(2025,7,1),new DateTime(2025,12,31),2,f=>Controls(f).OfType<BieuDoTopKy>().Single());
             True(sp6.Ky.SequenceEqual(new[]{"Tháng 7","Tháng 8","Tháng 9","Tháng 10","Tháng 11","Tháng 12"}));
             True(sp6.DuLieu[0].SequenceEqual(new[]{("Sản phẩm 1",120m)}) && sp6.DuLieu[5].SequenceEqual(new[]{("Sản phẩm 2",40m)}) && sp6.DuLieu[1].Length==0);
-            // SP 9 tháng: bảng nhiệt Top 5 cả kỳ × T1..T9, không còn cột nhóm
-            var sp9=DungTab(9,new DateTime(2025,1,1),new DateTime(2025,9,30),2,f=>(Controls(f).OfType<BieuDoTopKy>().Count(),Controls(f).OfType<BieuDoNhiet>().Single()));
-            Eq(0,sp9.Item1);True(sp9.Item2.Cot.SequenceEqual(Enumerable.Range(1,9).Select(m=>$"T{m}")));
-            Eq("Sản phẩm 1",sp9.Item2.Dong[0].Ten);True(sp9.Item2.Dong[0].So.SequenceEqual(new[]{51m,0,60m,0,0,0,120m,0,0}));
+            // SP 9 tháng: cột theo tháng T1..T9, mỗi chuỗi là một sản phẩm của Top 5 cả kỳ (màu theo hạng), không còn Top 5 từng tháng
+            var sp9=DungTab(9,new DateTime(2025,1,1),new DateTime(2025,9,30),2,f=>(Controls(f).OfType<BieuDoTopKy>().Count(),Doc(Ten(f,"Top 5 sản phẩm theo tháng")),Ten(f,"Top 5 sản phẩm theo tháng").ChuGiaiDuoi));
+            Eq(0,sp9.Item1);True(sp9.Item3);True(sp9.Item2.Ky.SequenceEqual(Enumerable.Range(1,9).Select(m=>$"T{m}")));
+            Eq(2,sp9.Item2.Chuoi.Length);Eq("Sản phẩm 1",sp9.Item2.Chuoi[0].Ten);Eq(MauThongKe.HangTop[0],sp9.Item2.Chuoi[0].Mau);
+            True(sp9.Item2.Chuoi[0].So.SequenceEqual(new[]{51m,0,60m,0,0,0,120m,0,0}));True(sp9.Item2.Chuoi[1].So.SequenceEqual(new[]{50m,0,0,90m,0,0,0,0,0}));
             // SP một ngày: thanh ngang, không chia kỳ
-            var spNgay=DungTab(-2,new DateTime(2025,1,1),new DateTime(2025,1,1),2,f=>(Controls(f).OfType<BieuDoTopKy>().Count()+Controls(f).OfType<BieuDoNhiet>().Count(),
+            var spNgay=DungTab(-2,new DateTime(2025,1,1),new DateTime(2025,1,1),2,f=>(Controls(f).OfType<BieuDoTopKy>().Count()+Controls(f).OfType<BieuDoKy>().Count(),
                 Controls(f).OfType<KhoiVe>().Count(c=>c.AccessibleName!=null && c.AccessibleName.StartsWith("Top 5 sản phẩm ngày 01/01/2025",StringComparison.Ordinal))));
             Eq(0,spNgay.Item1);Eq(1,spNgay.Item2);
             // SP nút Năm: vẫn theo quý
             True(DungTab(0,new DateTime(2025,1,1),new DateTime(2025,12,31),2,f=>Controls(f).OfType<BieuDoTopKy>().Single().Ky.SequenceEqual(new[]{"Quý 1","Quý 2","Quý 3","Quý 4"})));
-            // NV 3 tháng: cột nhóm, không bảng nhiệt; NV 6 tháng: bảng nhiệt
-            Eq(0,DungTab(3,new DateTime(2025,1,1),new DateTime(2025,3,31),4,f=>Controls(f).OfType<BieuDoNhiet>().Count()));
-            var nv6=DungTab(6,new DateTime(2025,7,1),new DateTime(2025,12,31),4,f=>Controls(f).OfType<BieuDoNhiet>().Single());
-            Eq(1,nv6.Dong.Length);Eq("Nhân viên 2",nv6.Dong[0].Ten);True(nv6.Dong[0].So.SequenceEqual(new[]{120m,0,0,0,0,40m}));
+            // NV 3 tháng: mỗi người một nhóm, mỗi tháng một cột; NV 6 tháng: mỗi tháng một nhóm, mỗi người (Top 5 cả kỳ) một cột
+            var nv3=DungTab(3,new DateTime(2025,1,1),new DateTime(2025,3,31),4,f=>Doc(Ten(f,"Doanh thu theo nhân viên")));
+            True(nv3.Ky.SequenceEqual(new[]{"Nhân viên 1"}));True(nv3.Chuoi.Select(c=>c.Ten).SequenceEqual(new[]{"Tháng 1","Tháng 2","Tháng 3"}));
+            True(nv3.Chuoi.Select(c=>c.So[0]).SequenceEqual(new[]{101m,0,60m}));
+            var nv6=DungTab(6,new DateTime(2025,7,1),new DateTime(2025,12,31),4,f=>Doc(Ten(f,"Doanh thu nhân viên theo tháng")));
+            True(nv6.Ky.SequenceEqual(Enumerable.Range(7,6).Select(m=>$"Tháng {m}")));
+            Eq(1,nv6.Chuoi.Length);Eq("Nhân viên 2",nv6.Chuoi[0].Ten);True(nv6.Chuoi[0].So.SequenceEqual(new[]{120m,0,0,0,0,40m}));
             Eq(1,DungTab(-2,new DateTime(2025,1,1),new DateTime(2025,1,1),4,f=>Controls(f).OfType<KhoiVe>().Count(c=>c.AccessibleName!=null && c.AccessibleName.StartsWith("Doanh thu nhân viên ngày 01/01/2025",StringComparison.Ordinal))));
         });
         Test("U11e bỏ bộ chia kỳ Ngày/Tháng/Quý/Năm; preset Ngày nằm giữa 12 tháng và Tùy chọn, chọn là kỳ hôm nay; đơn vị Theo thời gian tự chọn / thanh lọc không chồng nhau / tab Thu–chi chỉ còn biểu đồ và bảng",()=>

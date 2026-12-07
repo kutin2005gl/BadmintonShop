@@ -137,7 +137,7 @@ internal static class ShopTheme
             case NumericUpDown n: n.BackColor = Current.Field; n.ForeColor = Current.Ink; return;
             case DateTimePicker d: d.CalendarMonthBackground = Current.Field; d.CalendarForeColor = Current.Ink; d.CalendarTitleBackColor = Current.Accent; d.CalendarTitleForeColor = Current.OnAccent; return;
             case ListBox or ListView or TreeView: c.BackColor = Current.Field; c.ForeColor = Current.Ink; return;
-            case BieuDoCot or BieuDoThuChi or BieuDoTopKy or BieuDoNhiet: c.BackColor = Current.Surface; c.Invalidate(); return;
+            case BieuDoCot or BieuDoThuChi or BieuDoTopKy: c.BackColor = Current.Surface; c.Invalidate(); return;
         }
         var back = backRoles.GetValueOrDefault(c.BackColor.ToArgb());
         if (back != Role.None) c.BackColor = Of(back);
