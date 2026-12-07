@@ -12,6 +12,9 @@ public static class LoiCsdl
     // ma loi ket noi thuong gap: khong tim thay server/instance (LocalDB = 50), het thoi gian, dang nhap that bai, mat ket noi
     private static readonly int[] LoiKetNoi = { -1, 2, 26, 40, 50, 53, 64, 121, 233, 1225, 4060, 10054, 10060, 11001, 18456 };
 
+    /// <summary>Ma THROW quy uoc cho cau bao nghiep vu tieng Viet trong repository (khong chua chi tiet ky thuat).</summary>
+    public const int MaCauBaoNghiepVu = 50001;
+
     /// <summary>Web gan true khi khoi dong: thong bao cho khach khong lo chi tiet ky thuat (SQL Server, chuoi ket noi, nhap hang). Desktop de false.</summary>
     public static bool DungChoKhachWeb { get; set; }
 
@@ -20,6 +23,10 @@ public static class LoiCsdl
     {
         if (ex is UnauthorizedAccessException) return ex.Message;
         if (ex is not SqlException sql) return "Có lỗi xảy ra:\n" + ex.Message;
+
+        // THROW 50001 trong repository = cau bao nghiep vu viet san cho nguoi dung (vd. "Danh mục đang có sản phẩm..."): hien nguyen van
+        var nghiepVu = sql.Errors.Cast<SqlError>().FirstOrDefault(e => e.Number == MaCauBaoNghiepVu);
+        if (nghiepVu != null) return nghiepVu.Message;
 
         // loi do trigger trong 02_Triggers.sql RAISERROR (tieng Viet khong dau)
         if (CoNoiDung(sql, "khong du ton kho"))
