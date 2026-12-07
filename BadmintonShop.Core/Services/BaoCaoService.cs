@@ -7,7 +7,15 @@ namespace BadmintonShop.Core.Services;
 
 // SV4: kết quả chụp một lần, dùng chung cho bảng, biểu đồ, Excel và PDF.
 public sealed record KetQuaBaoCao(DateTime TuNgay,DateTime DenNgay,string LoaiBan,decimal TongDoanhThu,
-    IReadOnlyDictionary<string,DataTable> Bang);
+    IReadOnlyDictionary<string,DataTable> Bang)
+{
+    // TV1: doanh thu từng sản phẩm / nhân viên theo tháng trong khoảng lọc (đơn Hoàn thành); chỉ dùng vẽ biểu đồ, không xuất Excel/PDF
+    public IReadOnlyList<DoanhThuThang> SanPhamTheoThang { get; init; } = [];
+    public IReadOnlyList<DoanhThuThang> NhanVienTheoThang { get; init; } = [];
+}
+
+// TV1: một ô doanh thu theo tháng; Thang là ngày 1 của tháng
+public sealed record DoanhThuThang(int Ma,string Ten,DateTime Thang,decimal Tien);
 
 public static class BaoCaoService
 {
@@ -126,7 +134,7 @@ public static class BaoCaoService
             banChay.Rows.Add(g.Ma,g.Ten,g.SL);
         bang.Add("Bán chạy",banChay);
         var dmTong=new Dictionary<int,decimal>();var tenDM=new Dictionary<int,string>();
-        var doanhThuDong=new List<(int MaSP,string TenSP,int Nam,int Quy,decimal Tien)>();
+        var doanhThuDong=new List<(int MaSP,string TenSP,int Nam,int Quy,DateTime Thang,decimal Tien)>();
         foreach(var hd in hoanThanh)
         {
             // Phân bổ một lần theo sản phẩm; mọi chiều cộng lại từ cùng số tiền dòng.
@@ -136,7 +144,7 @@ public static class BaoCaoService
             foreach(var sp in hd.Where(x=>!x.IsNull("MaSP")).GroupBy(x=>x.Field<int>("MaSP")))
             {
                 var row=sp.First();var ngay=row.Field<DateTime>("NgayLap");var tien=phanBo[sp.Key];
-                doanhThuDong.Add((sp.Key,row.Field<string>("TenSP")!,ngay.Year,(ngay.Month-1)/3+1,tien));
+                doanhThuDong.Add((sp.Key,row.Field<string>("TenSP")!,ngay.Year,(ngay.Month-1)/3+1,new DateTime(ngay.Year,ngay.Month,1),tien));
                 var maDM=row.Field<int>("MaDM");tenDM[maDM]=row.Field<string>("TenDanhMuc")!;
                 dmTong[maDM]=dmTong.GetValueOrDefault(maDM)+tien;
             }
@@ -210,7 +218,15 @@ public static class BaoCaoService
             // Một năm: tên gọn "Theo sản phẩm"; nhiều năm: mỗi năm một bảng, thêm số năm để không trùng tên.
             bang.Add(tu.Year==den.Year?"Theo sản phẩm":$"Theo sản phẩm {nam}",dt);
         }
-        return new KetQuaBaoCao(tu.Date,den.Date,loai??"Tất cả",tong,bang);
+        var spThang=doanhThuDong.GroupBy(x=>(x.MaSP,x.Thang))
+            .Select(g=>new DoanhThuThang(g.Key.MaSP,g.First().TenSP,g.Key.Thang,g.Sum(x=>x.Tien)))
+            .OrderBy(x=>x.Thang).ThenBy(x=>x.Ma).ToList();
+        // Đơn không có nhân viên (mua online) không thuộc ai nên không vào biểu đồ nhân viên theo tháng
+        var nvThang=hoanThanh.Where(h=>!h.First().IsNull("MaNV"))
+            .GroupBy(h=>{ var d=h.First();var ngay=d.Field<DateTime>("NgayLap");return (Ma:d.Field<int>("MaNV"),Thang:new DateTime(ngay.Year,ngay.Month,1)); })
+            .Select(g=>new DoanhThuThang(g.Key.Ma,g.First().First().Field<string>("TenNhanVien")??$"Mã {g.Key.Ma}",g.Key.Thang,g.Sum(h=>h.First().Field<decimal>("TongTien"))))
+            .OrderBy(x=>x.Thang).ThenBy(x=>x.Ma).ToList();
+        return new KetQuaBaoCao(tu.Date,den.Date,loai??"Tất cả",tong,bang){ SanPhamTheoThang=spThang,NhanVienTheoThang=nvThang };
     }
 
     // SV4: tạo bảng có kiểu số để file xuất và lưới giữ nguyên kiểu dữ liệu.
