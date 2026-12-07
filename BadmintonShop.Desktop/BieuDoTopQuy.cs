@@ -95,10 +95,12 @@ internal sealed class BieuDoTopQuy : Control
             }
 
         float slot = (phai - trai) / 4, khe = s(4);
-        float rongCot = Math.Min(s(26), (slot * 0.82f - khe * (SoHang - 1)) / SoHang), rongNhom = rongCot * SoHang + khe * (SoHang - 1);
+        float rongCot = Math.Min(s(26), (slot * 0.82f - khe * (SoHang - 1)) / SoHang);
         for (int q = 0; q < 4; q++)
         {
-            float cx = trai + slot * (q + .5f), x0 = cx - rongNhom / 2;
+            // nhóm cột của quý luôn nằm giữa ô quý, kể cả khi quý có ít hơn 5 sản phẩm
+            int n = quy[q].Length;
+            float cx = trai + slot * (q + .5f), x0 = cx - (rongCot * n + khe * Math.Max(0, n - 1)) / 2;
             Ve.Chu(g, $"Quý {q + 1}", fDam, new Rectangle((int)(cx - slot / 2), (int)duoi + s(8), (int)slot, s(20)), t.Ink, TextFormatFlags.HorizontalCenter);
             for (int h = 0; h < quy[q].Length; h++)
             {
