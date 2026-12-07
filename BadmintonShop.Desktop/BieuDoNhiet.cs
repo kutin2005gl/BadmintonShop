@@ -53,7 +53,7 @@ internal sealed class BieuDoNhiet : Control
     private static Color MauO(float tiLe) => Ve.Tron(Nhat, Dam, 0.08f + 0.92f * tiLe);
 
     // TV1: số trong ô: triệu đồng một chữ số lẻ ("2,4"); 0 đồng ghi gạch ngang
-    private static string SoTrongO(decimal v) => v <= 0 ? "—" : (v / 1_000_000m).ToString("0.#", ShopTheme.Vietnamese);
+    private static string SoTrongO(decimal v) => v <= 0 ? "—" : (v / 1_000_000m).ToString("0.0", ShopTheme.Vietnamese);
 
     // TV1: vẽ tiêu đề cột, tên dòng, các ô màu có số, cột tổng kỳ, thang màu Thấp–Cao và ô số liệu khi trỏ chuột
     protected override void OnPaint(PaintEventArgs e)
@@ -78,7 +78,7 @@ internal sealed class BieuDoNhiet : Control
 
         for (int i = 0; i < n; i++)
             Ve.Chu(g, cot[i], fTen, new Rectangle((int)(wTen + wO * i), 0, (int)wO, dauCot - s(4)), t.Ink, TextFormatFlags.HorizontalCenter);
-        Ve.Chu(g, "Tổng kỳ", fTen, new Rectangle(Width - wTong, 0, wTong, dauCot - s(4)), t.Ink, TextFormatFlags.Right);
+        Ve.Chu(g, "Tổng kỳ", fTen, new Rectangle(Width - wTong, 0, wTong - s(4), dauCot - s(4)), t.Ink, TextFormatFlags.Right);
 
         for (int r = 0; r < dong.Length; r++)
         {
@@ -95,7 +95,7 @@ internal sealed class BieuDoNhiet : Control
                 string tenCot = i < TenCotDayDu.Length ? TenCotDayDu[i] : cot[i];
                 cacO.Add((o, $"{dong[r].Ten} · {tenCot} · {MauThongKe.Tien(v)}"));
             }
-            Ve.Chu(g, BieuDoTopKy.Nhan(dong[r].So.Sum()), fTen, new Rectangle(Width - wTong, y, wTong, caoDong - s(4)), t.Ink, TextFormatFlags.Right);
+            Ve.Chu(g, BieuDoTopKy.Nhan(dong[r].So.Sum()), fTen, new Rectangle(Width - wTong, y, wTong - s(4), caoDong - s(4)), t.Ink, TextFormatFlags.Right);
         }
 
         // ---- thang màu Thấp → Cao và ghi chú đơn vị ----
