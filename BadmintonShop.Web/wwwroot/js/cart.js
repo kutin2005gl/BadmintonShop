@@ -68,20 +68,47 @@
         setCount(count);
     }
 
-    // TV1: tai lai noi dung ngan gio
-    async function refreshDrawer() {
+    // TV1: tai lai noi dung ngan gio; giuNoiDung=true thi giu noi dung cu den khi co ban moi (khong nhay trang)
+    async function refreshDrawer(giuNoiDung = false, tieuDiem = null) {
         drawerRequest?.abort();
         const request = new AbortController();
         drawerRequest = request;
-        drawerContent.textContent = 'Đang tải giỏ hàng…';
+        if (!giuNoiDung || drawerContent.childElementCount === 0) drawerContent.textContent = 'Đang tải giỏ hàng…';
+        drawerContent.setAttribute('aria-busy', 'true');
         try {
             const response = await fetch(drawerContent.dataset.url, { signal: request.signal });
             if (!response.ok) throw new Error();
             const html = await response.text();
-            if (!request.signal.aborted) drawerContent.innerHTML = html;
+            if (!request.signal.aborted) {
+                const cuon = drawerContent.querySelector('.overflow-y-auto')?.scrollTop ?? 0;
+                drawerContent.innerHTML = html;
+                const danhSach = drawerContent.querySelector('.overflow-y-auto');
+                if (danhSach) danhSach.scrollTop = cuon;
+                traTieuDiem(tieuDiem);
+            }
         } catch {
             if (!request.signal.aborted) drawerContent.textContent = 'Chưa tải được giỏ hàng. Hãy mở lại để thử lại.';
+        } finally {
+            if (drawerRequest === request) drawerContent.removeAttribute('aria-busy');
         }
+    }
+
+    // TV1: ghi nho nut vua bam trong ngan gio (form, ma SP, nhan) de tra tieu diem sau khi tai lai
+    function nhoTieuDiem(form, button) {
+        if (document.activeElement !== button) return null;
+        return { action: form.action, maSP: form.elements.maSP?.value, nhan: button.getAttribute('aria-label') };
+    }
+
+    // TV1: tra tieu diem ve nut tuong ung sau khi tai lai; khong con thi ve nut dong ngan gio
+    function traTieuDiem(tieuDiem) {
+        if (!tieuDiem) return;
+        const form = [...drawerContent.querySelectorAll('form')].find(
+            // TV1: tim form cung hanh dong va cung san pham
+            f => f.action === tieuDiem.action && f.elements.maSP?.value === tieuDiem.maSP);
+        const nut = [...(form?.querySelectorAll('button[type="submit"]') ?? [])].find(
+            // TV1: tim nut cung nhan (Giam/Tang/Xoa)
+            b => b.getAttribute('aria-label') === tieuDiem.nhan);
+        (nut && !nut.disabled ? nut : document.getElementById('gio-dong')).focus({ preventScroll: true });
     }
 
     // TV1: dong ngan gio va tra tieu diem ve nut gio
@@ -144,6 +171,7 @@
         if (button.disabled || (inDrawer && drawerUpdatePending)) return;
         const productImage = inDrawer ? null : form.closest('[data-cart-scope]')?.querySelector('[data-cart-image]');
         const body = new URLSearchParams(new FormData(form));
+        const tieuDiem = inDrawer ? nhoTieuDiem(form, button) : null;
         if (inDrawer) {
             body.set('returnUrl', location.pathname + location.search);
             drawerUpdatePending = true;
@@ -172,7 +200,7 @@
                 } catch {
                     showToast('Chưa xác nhận được kết quả. Hãy kiểm tra giỏ hàng rồi thử lại.', false);
                 } finally {
-                    if (drawer && !drawer.inert) await refreshDrawer();
+                    if (drawer && !drawer.inert) await refreshDrawer(true, tieuDiem);
                     if (inDrawer) drawerUpdatePending = false;
                     button.disabled = false;
                 }
