@@ -285,7 +285,8 @@
 
 @section Scripts {
     <script>
-        document.addEventListener("DOMContentLoaded", function () {
+        // TV1: gắn sự kiện cho khu đánh giá (gọi lại sau mỗi lần thay nội dung khu này)
+        function khoiTaoDanhGia() {
             const cacNutSao = document.querySelectorAll(".nut-sao");
             const inputSoSao = document.getElementById("SoSao");
             const thongBaoSoSao = document.getElementById("thongBaoSoSao");
@@ -357,8 +358,37 @@
                     event.preventDefault();
                     hopLoi.textContent = loi;
                     hopLoi.classList.remove("hidden");
+                    return;
                 }
+                event.preventDefault();
+                guiKhongTaiLai();
             });
-        });
+
+            // TV1: gửi form bằng fetch rồi chỉ thay khu đánh giá, trang không bị chớp
+            async function guiKhongTaiLai() {
+                const nutGui = form.querySelector('[type="submit"]');
+                nutGui.disabled = true;
+                try {
+                    const res = await fetch(form.action, { method: "POST", body: new FormData(form) });
+                    const trang = new DOMParser().parseFromString(await res.text(), "text/html");
+                    const khuMoi = trang.getElementById("danh-gia");
+                    // Hết phiên đăng nhập hoặc server lỗi: tải lại trang để hiện đúng trạng thái
+                    if (!res.ok || !khuMoi) return location.reload();
+
+                    // Số sao trung bình ở đầu trang cũng đổi theo
+                    const tomTat = 'a[href="#danh-gia"]';
+                    document.querySelector(tomTat).replaceWith(trang.querySelector(tomTat));
+                    document.getElementById("danh-gia").replaceWith(khuMoi);
+                    if (khuMoi.getBoundingClientRect().top < 0) khuMoi.scrollIntoView();
+                    khoiTaoDanhGia();
+                } catch {
+                    nutGui.disabled = false;
+                    hopLoi.textContent = "Không gửi được, vui lòng kiểm tra mạng và thử lại.";
+                    hopLoi.classList.remove("hidden");
+                }
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", khoiTaoDanhGia);
     </script>
 }
