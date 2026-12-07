@@ -106,6 +106,7 @@ internal static partial class Program
             {
                 var res=Sua(ownerClient,Token(page),3,"  noi dung moi  ").GetAwaiter().GetResult();
                 Eq(HttpStatusCode.Redirect,res.StatusCode);
+                True(res.Headers.Location!.ToString().EndsWith($"/SanPham/ChiTiet/{product}#danh-gia"));
                 Eq("3|noi dung moi|Chờ duyệt",Row(owner));
                 Eq(1,Dem("SELECT COUNT(*) FROM DanhGiaSanPham WHERE MaSP=@p AND MaKH=@k",new SqlParameter("@p",product),new SqlParameter("@k",owner)));
                 var after=GiaiMaHtml(GetHtml(ownerClient,$"/SanPham/ChiTiet/{product}").GetAwaiter().GetResult());

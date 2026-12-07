@@ -9,6 +9,14 @@
     var danhGia = ViewBag.DanhSachDanhGia as List<DanhGia> ?? new List<DanhGia>();
     var danhGiaCuaToi = ViewBag.DanhGiaCuaToi as DanhGia;
     bool dangSua = danhGiaCuaToi != null;
+    // Đã đánh giá thì chỉ xem lại; form mở khi bấm sửa (hoặc khi lần gửi trước bị lỗi)
+    bool moForm = !dangSua || TempData.Peek("LoiDanhGia") != null;
+    string mauTrangThai = danhGiaCuaToi?.TrangThai switch
+    {
+        "Đã duyệt" => "bg-green-100 text-green-800",
+        "Từ chối" => "bg-red-100 text-red-700",
+        _ => "bg-yellow-100 text-yellow-800"
+    };
     int tongDanhGia = danhGia.Count;
     double saoTrungBinh = tongDanhGia > 0 ? danhGia.Average(dg => dg.SoSao) : 0;
     int saoLamTron = (int)Math.Round(saoTrungBinh, MidpointRounding.AwayFromZero);
@@ -151,25 +159,43 @@
         </div>
     </div>
 
-    <section class="mt-20 pt-12 border-t border-gray-200" id="danh-gia">
+    <section class="mt-20 pt-12 border-t border-gray-200 scroll-mt-32" id="danh-gia">
         <h2 class="text-2xl md:text-3xl font-extrabold uppercase tracking-tight mb-8">Đánh giá sản phẩm</h2>
-
-        @if (TempData["ThanhCongDanhGia"] != null)
-        {
-            <div class="alert-ok">@TempData["ThanhCongDanhGia"]</div>
-        }
-        @if (TempData["LoiDanhGia"] != null)
-        {
-            <div class="alert-err">@TempData["LoiDanhGia"]</div>
-        }
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16">
             <div class="lg:col-span-5">
-                <div class="bg-gray-50 p-6 md:p-8">
-                    <h3 class="text-sm font-bold uppercase tracking-wider mb-5">@(dangSua ? "Sửa đánh giá của bạn" : "Viết đánh giá của bạn")</h3>
+                <div class="bg-gray-50 rounded-xl p-6 md:p-8">
+                    @if (TempData["ThanhCongDanhGia"] != null)
+                    {
+                        <div class="alert-ok rounded-lg" role="status" id="baoThanhCong">@TempData["ThanhCongDanhGia"]</div>
+                    }
+                    @if (TempData["LoiDanhGia"] != null)
+                    {
+                        <div class="alert-err rounded-lg" role="alert">@TempData["LoiDanhGia"]</div>
+                    }
+
                     @if (dangSua)
                     {
-                        <p class="text-xs text-gray-500 mb-4">Trạng thái hiện tại: <strong>@danhGiaCuaToi!.TrangThai</strong>. Sau khi sửa, đánh giá sẽ chờ quản trị viên duyệt lại.</p>
+                        <div id="xemDanhGia" class="@(moForm ? "hidden" : "")">
+                            <div class="flex items-center justify-between gap-3 mb-4">
+                                <h3 class="text-sm font-bold uppercase tracking-wider">Đánh giá của bạn</h3>
+                                <span class="badge rounded-full @mauTrangThai">@danhGiaCuaToi!.TrangThai</span>
+                            </div>
+                            <p class="sao text-2xl mb-3" role="img" aria-label="@danhGiaCuaToi.SoSao trên 5 sao">@sao(danhGiaCuaToi.SoSao)</p>
+                            <p class="text-sm leading-relaxed text-gray-800 whitespace-pre-line break-words mb-3">@danhGiaCuaToi.NoiDung</p>
+                            @if (danhGiaCuaToi.TrangThai == "Chờ duyệt")
+                            {
+                                <p class="text-xs text-gray-500 mb-4">Mọi người sẽ thấy sau khi quản trị viên duyệt.</p>
+                            }
+                            <button type="button" id="nutMoSua" class="btn-outline rounded-lg" aria-controls="khungForm">Sửa đánh giá</button>
+                        </div>
+                    }
+
+                    <div id="khungForm" class="@(moForm ? "" : "hidden")">
+                    <h3 class="text-sm font-bold uppercase tracking-wider mb-5">@(dangSua ? "Chỉnh sửa nhận xét của bạn" : "Viết đánh giá của bạn")</h3>
+                    @if (dangSua)
+                    {
+                        <p class="text-xs text-gray-500 mb-4">Sau khi sửa, đánh giá sẽ chờ quản trị viên duyệt lại.</p>
                     }
 
                     @if (daDangNhap)
@@ -180,28 +206,37 @@
 
                             <div class="field">
                                 <span class="field-label" id="nhanSao">Chất lượng sản phẩm</span>
-                                <div class="flex gap-1" id="chonSoSao" role="group" aria-labelledby="nhanSao">
+                                <div class="flex items-center gap-1" id="chonSoSao" role="group" aria-labelledby="nhanSao">
                                     @for (int i = 1; i <= 5; i++)
                                     {
                                         <button type="button" class="nut-sao" data-sao="@i" aria-label="Đánh giá @i sao">★</button>
                                     }
                                 </div>
                                 <input type="hidden" id="SoSao" name="SoSao" value="@(danhGiaCuaToi?.SoSao ?? 0)" />
-                                <span id="thongBaoSoSao" class="field-help" aria-live="polite">@(dangSua ? "Bạn đã chọn " + danhGiaCuaToi!.SoSao + "/5 sao" : "Chưa chọn số sao")</span>
+                                <span id="thongBaoSoSao" class="field-help" aria-live="polite">@(dangSua ? danhGiaCuaToi!.SoSao + "/5 sao" : "Chưa chọn số sao")</span>
                             </div>
 
                             <div class="field">
                                 <label for="NoiDung" class="field-label">Nội dung nhận xét</label>
-                                <textarea id="NoiDung" name="NoiDung" class="input-box" rows="5" maxlength="1000" required
+                                <textarea id="NoiDung" name="NoiDung" class="input-box rounded-lg" rows="4" maxlength="1000" required
                                           oninvalid="this.setCustomValidity('Vui lòng nhập nội dung nhận xét.')" oninput="this.setCustomValidity('')"
                                           placeholder="Chia sẻ trải nghiệm của bạn về sản phẩm...">@danhGiaCuaToi?.NoiDung</textarea>
-                                <span class="field-help">Tối đa 1000 ký tự.</span>
+                                <span class="field-help text-right tabular-nums" id="demKyTu">0/1000</span>
                             </div>
 
-                            <div id="loiDanhGia" class="alert-err hidden" role="alert"></div>
+                            <div id="loiDanhGia" class="alert-err rounded-lg hidden" role="alert"></div>
 
-                            <button type="submit" class="btn-dark w-full">@(dangSua ? "Sửa đánh giá" : "Gửi đánh giá")</button>
-                            <p class="text-xs text-gray-500 mt-4">Đánh giá sẽ hiển thị sau khi quản trị viên duyệt.</p>
+                            <div class="flex gap-3">
+                                <button type="submit" class="btn-dark flex-1 rounded-lg">@(dangSua ? "Lưu thay đổi" : "Gửi đánh giá")</button>
+                                @if (dangSua)
+                                {
+                                    <button type="button" id="nutHuySua" class="btn-outline rounded-lg">Hủy</button>
+                                }
+                            </div>
+                            @if (!dangSua)
+                            {
+                                <p class="text-xs text-gray-500 mt-4">Đánh giá sẽ hiển thị sau khi quản trị viên duyệt.</p>
+                            }
                         </form>
                     }
                     else
@@ -209,6 +244,7 @@
                         <p class="text-sm text-gray-700 mb-5">Bạn cần đăng nhập để đánh giá sản phẩm này.</p>
                         <a asp-controller="TaiKhoan" asp-action="DangNhap" asp-route-returnUrl="@(Context.Request.Path + "#danh-gia")" class="btn-dark w-full">Đăng nhập để đánh giá</a>
                     }
+                    </div>
                 </div>
             </div>
 
@@ -217,9 +253,10 @@
 
                 @if (tongDanhGia == 0)
                 {
-                    <div class="border border-gray-200 py-14 text-center">
+                    <div class="border border-gray-200 rounded-xl px-6 py-14 text-center">
                         <p class="font-bold mb-1">Chưa có đánh giá được duyệt</p>
-                        <p class="text-sm text-gray-600">Hãy là người đầu tiên đánh giá sản phẩm này.</p>
+                        <p class="text-sm text-gray-600">@(!dangSua ? "Hãy là người đầu tiên đánh giá sản phẩm này."
+                            : danhGiaCuaToi!.TrangThai == "Chờ duyệt" ? "Đánh giá của bạn đang chờ duyệt." : "Nhận xét được duyệt sẽ hiển thị tại đây.")</p>
                     </div>
                 }
                 else
@@ -256,13 +293,49 @@
             const hopLoi = document.getElementById("loiDanhGia");
 
             if (!inputSoSao || !form) return;
+            const oNoiDung = document.getElementById("NoiDung");
+            const demKyTu = document.getElementById("demKyTu");
+            const saoBanDau = inputSoSao.value;
+            const tenMuc = ["Chưa chọn số sao", "Rất tệ", "Chưa tốt", "Bình thường", "Tốt", "Rất tốt"];
             capNhatSao(Number(inputSoSao.value));
+            demChu();
+            oNoiDung.addEventListener("input", demChu);
 
+            // TV1: đếm số ký tự nhận xét
+            function demChu() {
+                demKyTu.textContent = oNoiDung.value.length + "/1000";
+            }
+
+            // TV1: đổi qua lại giữa thẻ xem đánh giá và form chỉnh sửa
+            function hienForm(mo) {
+                document.getElementById("khungForm").classList.toggle("hidden", !mo);
+                document.getElementById("xemDanhGia").classList.toggle("hidden", mo);
+                document.getElementById("baoThanhCong")?.classList.add("hidden");
+            }
+
+            document.getElementById("nutMoSua")?.addEventListener("click", function () {
+                hienForm(true);
+                oNoiDung.focus({ preventScroll: true });
+            });
+
+            // TV1: hủy thì trả form về nội dung đang lưu
+            document.getElementById("nutHuySua")?.addEventListener("click", function () {
+                form.reset();
+                oNoiDung.setCustomValidity("");
+                inputSoSao.value = saoBanDau;
+                capNhatSao(Number(saoBanDau));
+                demChu();
+                hopLoi.classList.add("hidden");
+                hienForm(false);
+                document.getElementById("nutMoSua").focus();
+            });
+
+            // TV1: tô sao đã chọn và ghi mức đánh giá
             function capNhatSao(soSao) {
                 cacNutSao.forEach(function (nut) {
                     nut.classList.toggle("bat", Number(nut.dataset.sao) <= soSao);
                 });
-                thongBaoSoSao.textContent = soSao > 0 ? "Bạn đã chọn " + soSao + "/5 sao" : "Chưa chọn số sao";
+                thongBaoSoSao.textContent = soSao > 0 ? soSao + "/5 sao · " + tenMuc[soSao] : tenMuc[0];
             }
 
             cacNutSao.forEach(function (nut) {
