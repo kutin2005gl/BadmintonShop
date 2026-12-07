@@ -9,6 +9,11 @@ internal static class MauThongKe
     public static readonly Color Thu = Color.FromArgb(40, 76, 133);
     public static readonly Color Chi = Color.FromArgb(228, 87, 46);
     public static readonly Color Nhat = Color.FromArgb(242, 244, 248);
+    // Màu cột Top 5 theo hạng 1 → 5: cùng tông navy của Thu, hạng càng cao càng đậm
+    public static readonly Color[] HangTop =
+    [
+        Color.FromArgb(27, 52, 96), Thu, Color.FromArgb(79, 111, 163), Color.FromArgb(129, 153, 194), Color.FromArgb(182, 197, 222)
+    ];
     public static readonly Color Tang = Color.FromArgb(2, 122, 72), TangNen = Color.FromArgb(232, 247, 238);
     public static readonly Color Giam = Color.FromArgb(180, 35, 24), GiamNen = Color.FromArgb(254, 236, 236);
 
@@ -267,6 +272,8 @@ internal sealed class BieuDoKy : KhoiVe
     public ChonDoan? KieuVe { get; }
     // TV1: có vẽ số rút gọn trên đầu cột hay không (tắt khi nhiều cột sát nhau, số xem bằng cách rê chuột)
     public bool HienNhanCot { get; set; } = true;
+    // TV1: chú giải nằm dưới biểu đồ và tự xuống dòng (dùng khi tên chuỗi dài như tên sản phẩm / nhân viên); mặc định ở góc phải trên
+    public bool ChuGiaiDuoi { get; set; }
     private Control? boChon;
     private Control? GocPhai => KieuVe ?? boChon;
 
@@ -300,22 +307,46 @@ internal sealed class BieuDoKy : KhoiVe
     {
         base.OnPaint(e);
         var g = e.Graphics; var t = ShopTheme.Current; g.SmoothingMode = SmoothingMode.AntiAlias;
-        TieuDe(g, ten, phu, S(300));
+        TieuDe(g, ten, phu, ChuGiaiDuoi ? (GocPhai == null ? 0 : Width - GocPhai.Left + S(12)) : S(300));
         var fNho = ShopTheme.Face("Segoe UI", 9f); var fSo = ShopTheme.Face("Segoe UI Semibold", 9f);
-        // chú giải bên trái bộ chọn kiểu
-        int xCg = GocPhai == null ? Width - S(20) : GocPhai.Left - S(14);
-        for (int i = chuoi.Length - 1; i >= 0; i--)
+        int caoCg = 0;
+        if (ChuGiaiDuoi)
         {
-            int w = Ve.Rong(g, chuoi[i].Ten, fNho) + 2; xCg -= w;
-            Ve.Chu(g, chuoi[i].Ten, fNho, new Rectangle(xCg, S(22), w, S(20)), t.Ink);
-            xCg -= S(16); Ve.Hop(g, new Rectangle(xCg, S(27), S(10), S(10)), S(3), chuoi[i].Mau); xCg -= S(14);
+            // chú giải dưới: xếp từ trái sang, hết chỗ thì xuống dòng; tên quá dài cắt "…"
+            var viTri = new List<(int X, int Y, int W)>();
+            int x = S(20), y = 0, hang = S(22);
+            foreach (var c in chuoi)
+            {
+                int w = Math.Min(Ve.Rong(g, c.Ten, fNho) + 2, S(220));
+                if (x > S(20) && x + S(16) + w > Width - S(20)) { x = S(20); y += hang; }
+                viTri.Add((x, y, w)); x += S(16) + w + S(18);
+            }
+            caoCg = chuoi.Length == 0 ? 0 : y + hang + S(8);
+            int y0 = Height - caoCg;
+            for (int i = 0; i < chuoi.Length; i++)
+            {
+                var (cx, cy, cw) = viTri[i];
+                Ve.Hop(g, new Rectangle(cx, y0 + cy + S(5), S(10), S(10)), S(3), chuoi[i].Mau);
+                Ve.Chu(g, chuoi[i].Ten, fNho, new Rectangle(cx + S(16), y0 + cy, cw, S(20)), t.Ink);
+            }
+        }
+        else
+        {
+            // chú giải bên trái bộ chọn kiểu
+            int xCg = GocPhai == null ? Width - S(20) : GocPhai.Left - S(14);
+            for (int i = chuoi.Length - 1; i >= 0; i--)
+            {
+                int w = Ve.Rong(g, chuoi[i].Ten, fNho) + 2; xCg -= w;
+                Ve.Chu(g, chuoi[i].Ten, fNho, new Rectangle(xCg, S(22), w, S(20)), t.Ink);
+                xCg -= S(16); Ve.Hop(g, new Rectangle(xCg, S(27), S(10), S(10)), S(3), chuoi[i].Mau); xCg -= S(14);
+            }
         }
         tam.Clear();
         if (ky.Length == 0) { Ve.Chu(g, "Chưa có dữ liệu trong kỳ", ShopTheme.Face("Segoe UI", 10), new Rectangle(0, S(70), Width, Height - S(70)), t.Muted, TextFormatFlags.HorizontalCenter); return; }
 
         // nhãn trục dài (tên người) cho xuống hai dòng nên chừa thêm chỗ phía dưới
         bool haiDong = ky.Any(k => Ve.Rong(g, k, fNho) > S(80));
-        float trai = S(62), phai = Width - S(20), tren = S(94), duoi = Height - S(haiDong ? 54 : 40);
+        float trai = S(62), phai = Width - S(20), tren = S(ChuGiaiDuoi ? 80 : 94), duoi = Height - S(haiDong ? 54 : 40) - caoCg;
         decimal max = Math.Max(0, chuoi.Max(c => c.So.Length == 0 ? 0 : c.So.Max()));
         double tho = (double)Math.Max(max, 4) / 4, bac = Math.Pow(10, Math.Floor(Math.Log10(tho))), he = tho / bac;
         decimal buoc = (decimal)(bac * (he <= 1 ? 1 : he <= 2 ? 2 : he <= 2.5 ? 2.5 : he <= 5 ? 5 : 10));
@@ -331,7 +362,9 @@ internal sealed class BieuDoKy : KhoiVe
         float buocX = (phai - trai) / ky.Length;
         for (int i = 0; i < ky.Length; i++) tam.Add(trai + buocX * (i + .5f));
         float Cao(decimal v) => max == 0 ? 0 : (float)(Math.Max(0, v) / tran) * (duoi - tren);
-        int cachNhan = Math.Max(1, (int)Math.Ceiling(S(58) / Math.Max(1f, buocX)));
+        // bỏ bớt nhãn trục khi nhãn rộng hơn khoảng cách giữa các kỳ (nhãn ngắn như "T10" thì hiện đủ)
+        int rongNhan = Math.Min(S(58), ky.Max(k => Ve.Rong(g, k, fNho)) + S(8));
+        int cachNhan = Math.Max(1, (int)Math.Ceiling(rongNhan / Math.Max(1f, buocX)));
         if (duong)
         {
             foreach (var c in chuoi)
