@@ -255,10 +255,7 @@ public class SanPhamController : Controller
             TempData["LoiDanhGia"] =
                 "Vui lòng kiểm tra số sao và nội dung đánh giá.";
 
-            return RedirectToAction(
-                "ChiTiet",
-                new { id = model.MaSP }
-            );
+            return VeKhuDanhGia(model.MaSP);
         }
 
         var sanPham = _sanPhamRepository.LayTheoMa(model.MaSP);
@@ -268,7 +265,7 @@ public class SanPhamController : Controller
             TempData["LoiDanhGia"] =
                 "Chỉ khách đã mua sản phẩm này (đơn đã hoàn thành) mới được đánh giá.";
 
-            return RedirectToAction("ChiTiet", new { id = model.MaSP });
+            return VeKhuDanhGia(model.MaSP);
         }
 
         if (sanPham == null || sanPham.TrangThai != "Đang bán")
@@ -294,10 +291,7 @@ public class SanPhamController : Controller
             TempData["LoiDanhGia"] = ex.Message;
         }
 
-        return RedirectToAction(
-            "ChiTiet",
-            new { id = model.MaSP }
-        );
+        return VeKhuDanhGia(model.MaSP);
     }
 
     // POST: /SanPham/SuaDanhGia
@@ -319,7 +313,7 @@ public class SanPhamController : Controller
             TempData["LoiDanhGia"] =
                 "Vui lòng kiểm tra số sao và nội dung đánh giá.";
 
-            return RedirectToAction("ChiTiet", new { id = model.MaSP });
+            return VeKhuDanhGia(model.MaSP);
         }
 
         try
@@ -339,7 +333,10 @@ public class SanPhamController : Controller
             TempData["LoiDanhGia"] = ex.Message;
         }
 
-        return RedirectToAction("ChiTiet", new { id = model.MaSP });
+        return VeKhuDanhGia(model.MaSP);
     }
 
+    // TV1: quay lại đúng khu đánh giá (neo #danh-gia) sau khi gửi/sửa, không nhảy lên đầu trang
+    private IActionResult VeKhuDanhGia(int maSP) =>
+        RedirectToAction("ChiTiet", "SanPham", new { id = maSP }, "danh-gia");
 }
