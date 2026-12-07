@@ -339,7 +339,24 @@ internal static partial class Program
             finally { LoiCsdl.GhiNhatKy = cuHook; }
         });
 
-        Test("S60 SEC-01 dua nhau: 12 request sai + 1 dung dong thoi -> tai khoan van bi khoa, KhoaDen khong bi xoa; mat khau dung sau do van TamKhoa (Web)", () =>
+        Test("S55B THROW 50001 (cau bao nghiep vu) hien nguyen van, khong sinh ma loi; RAISERROR thuong (50000) van an chi tiet", () =>
+        {
+            var cuHook = LoiCsdl.GhiNhatKy; var soLanGhi = 0;
+            LoiCsdl.GhiNhatKy = (_, _) => soLanGhi++;
+            try
+            {
+                SqlException? nghiepVu = null;
+                try { DbHelper.ExecuteNonQuery("THROW 50001, N'Danh mục đang có sản phẩm. Hãy chuyển sản phẩm sang danh mục khác trước.', 1;"); } catch (SqlException ex) { nghiepVu = ex; }
+                True(nghiepVu != null && LoiCsdl.ThongBao(nghiepVu!) == "Danh mục đang có sản phẩm. Hãy chuyển sản phẩm sang danh mục khác trước.");
+                True(soLanGhi == 0);
+                SqlException? thuong = null;
+                try { DbHelper.ExecuteNonQuery("RAISERROR(N'bang_bi_mat loi', 16, 1)"); } catch (SqlException ex) { thuong = ex; }
+                True(thuong != null && !LoiCsdl.ThongBao(thuong!).Contains("bang_bi_mat") && LoiCsdl.ThongBao(thuong!).Contains("mã lỗi"));
+            }
+            finally { LoiCsdl.GhiNhatKy = cuHook; }
+        });
+
+        Test("S60SEC-01 dua nhau: 12 request sai + 1 dung dong thoi -> tai khoan van bi khoa, KhoaDen khong bi xoa; mat khau dung sau do van TamKhoa (Web)", () =>
         {
             int ma = KhachBaoMat(out var email);
             var kq = new KetQuaDangNhap[13];
