@@ -9,6 +9,11 @@ internal static class MauThongKe
     public static readonly Color Thu = Color.FromArgb(40, 76, 133);
     public static readonly Color Chi = Color.FromArgb(228, 87, 46);
     public static readonly Color Nhat = Color.FromArgb(242, 244, 248);
+    // Màu cột Top 5 theo hạng 1 → 5: cùng tông navy của Thu, hạng càng cao càng đậm
+    public static readonly Color[] HangTop =
+    [
+        Color.FromArgb(27, 52, 96), Thu, Color.FromArgb(79, 111, 163), Color.FromArgb(129, 153, 194), Color.FromArgb(182, 197, 222)
+    ];
     public static readonly Color Tang = Color.FromArgb(2, 122, 72), TangNen = Color.FromArgb(232, 247, 238);
     public static readonly Color Giam = Color.FromArgb(180, 35, 24), GiamNen = Color.FromArgb(254, 236, 236);
 

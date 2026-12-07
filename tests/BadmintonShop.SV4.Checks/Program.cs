@@ -174,14 +174,17 @@ internal static partial class Program
             }
             Eq(0,FrmThongKe.QuyCuaDong(bang.Clone(),null).Rows.Count);
         });
-        Test("U11d tab Sản phẩm: mở ra biểu đồ quý hiện Top 1, bấm dòng khác trong Top 10 đổi biểu đồ ở 100% và 150% / không còn ô chọn sản phẩm và bảng quý đầy đủ",()=>
+        Test("U11d tab Sản phẩm: biểu đồ Top 5 sản phẩm của từng quý (xếp theo doanh thu trong quý, bỏ 0 đồng) ở 100% và 150% / không còn ô chọn sản phẩm và bảng quý đầy đủ",()=>
         {
             var k=BaoCaoService.TaoTheoKy(ReportProgressFixture(),new DateTime(2025,1,1),new DateTime(2026,12,31),null,true);
             var nb=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
-            var banChay=k.Bang["Bán chạy"].AsEnumerable().ToArray();
-            var quy2026=k.Bang["Theo sản phẩm 2026"];
-            decimal[] Quy(DataRow sp)=>Enumerable.Range(1,4).Select(q=>quy2026.AsEnumerable().Single(r=>r.Field<int?>("Mã SP")==sp.Field<int>("Mã SP")).Field<decimal>($"Q{q}")).ToArray();
-            True(banChay.Length>=2 && !Quy(banChay[0]).SequenceEqual(Quy(banChay[1])));
+            var dong2026=k.Bang["Theo sản phẩm 2026"].AsEnumerable().Where(r=>!r.IsNull("Mã SP")).ToArray();
+            (string,decimal)[] Top(int q)=>dong2026.Select(r=>(r.Field<string>("Sản phẩm")!,r.Field<decimal>($"Q{q}"))).Where(x=>x.Item2>0)
+                .OrderByDescending(x=>x.Item2).Take(BieuDoTopQuy.SoHang).ToArray();
+            True(Enumerable.Range(1,4).Any(q=>Top(q).Length>0));
+            // control tự lọc: bỏ 0 đồng, giữ tối đa 5, xếp giảm dần
+            var thu=new BieuDoTopQuy{DuLieu=[[("A",1m),("B",0m),("C",5m),("D",2m),("E",3m),("F",4m),("G",6m)],[],[("X",0m)]]};
+            True(thu.DuLieu.Length==4 && thu.DuLieu[0].Select(x=>x.Ten).SequenceEqual(new[]{"G","C","F","E","D"}) && thu.DuLieu[1].Length==0 && thu.DuLieu[2].Length==0 && thu.DuLieu[3].Length==0);
             foreach(float factor in new[]{1f,1.5f})
             using(var f=new FrmThongKe())
             {
@@ -193,12 +196,10 @@ internal static partial class Program
                 True(!Controls(f).OfType<ChonMuc>().Any(c=>c.AccessibleName!=null && c.AccessibleName.Contains("sản phẩm",StringComparison.OrdinalIgnoreCase)));
                 True(!Controls(f).OfType<Button>().Any(b=>b.Text.StartsWith("Xem tất cả",StringComparison.Ordinal)));
                 var top=Controls(f).OfType<BangVe>().Single(b=>b.AccessibleName=="Top 10 sản phẩm bán chạy");
-                var chart=Controls(f).OfType<BieuDoQuySanPham>().Single();
+                var chart=Controls(f).OfType<BieuDoTopQuy>().Single();
                 True(top.Width>0 && top.Height>0 && chart.Width>0 && chart.Height>0);
-                Eq(0,top.Chon);True(chart.DuLieu.SequenceEqual(Quy(banChay[0])));   // mở ra: biểu đồ là Top 1
-                top.BamDong!(1);   // bấm dòng thứ hai: biểu đồ chuyển sang sản phẩm đó
-                Eq(1,top.Chon);True(chart.DuLieu.SequenceEqual(Quy(banChay[1])));True(!chart.DuLieu.SequenceEqual(Quy(banChay[0])));
-                foreach(var c in Controls(f).Where(c=>c is KhoiVe or BieuDoQuySanPham))
+                for(int q=1;q<=4;q++)True(chart.DuLieu[q-1].SequenceEqual(Top(q)));   // năm mặc định là năm cuối (2026)
+                foreach(var c in Controls(f).Where(c=>c is KhoiVe or BieuDoTopQuy))
                 { using var bmp=new Bitmap(Math.Max(1,c.Width),Math.Max(1,c.Height));c.DrawToBitmap(bmp,new Rectangle(Point.Empty,bmp.Size)); }
             }
         });

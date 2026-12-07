@@ -25,7 +25,7 @@ public class FrmThongKe : Form, ITrangCoTieuDe
     private readonly List<(Control Khoi, float TiLe, int Cao)[]> hang = new();
     private bool dangSapXep;
     private int soThang;
-    private int sapXepSP, namSP = -1, namNV = -1, maSPChon = -1;
+    private int sapXepSP, namSP = -1, namNV = -1;
     private bool boCucHep;
     // Cách chọn kỳ của kết quả đang xem (cùng quy ước soThang), dùng để tự chọn đơn vị thời gian
     private int soThangDaNap;
@@ -96,7 +96,7 @@ public class FrmThongKe : Form, ITrangCoTieuDe
 
         // ---- tab ----
         tabs = new ThanhTab("Thu – chi", "Theo thời gian", "Sản phẩm", "Trạng thái đơn", "Nhân viên", "Khách hàng") { BackColor = ShopTheme.Background };
-        tabs.DaChon += (_, _) => { maSPChon = -1; DungTab(); };
+        tabs.DaChon += (_, _) => DungTab();
         nutLamMoi = ShopTheme.Nut(new Button { Text = "Làm mới" }, ShopTheme.KieuNut.Chu, "\uE72C");
         nutLamMoi.Click += (_, _) => Chay(() => { boNho.Xoa(); Nap(); });
 
@@ -276,7 +276,7 @@ public class FrmThongKe : Form, ITrangCoTieuDe
         if (ReferenceEquals(kq, ketQua)) return;
         var cu = ketQua;
         ketQua = kq;
-        if (cu == null || cu.TuNgay != kq.TuNgay || cu.DenNgay != kq.DenNgay) { namSP = -1; namNV = -1; maSPChon = -1; }
+        if (cu == null || cu.TuNgay != kq.TuNgay || cu.DenNgay != kq.DenNgay) { namSP = -1; namNV = -1; }
         foreach (var luoi in kho.Controls.Cast<Control>().ToArray()) { kho.Controls.Remove(luoi); luoi.Dispose(); }
         foreach (var (ten, dt) in kq.Bang)
         {
@@ -512,7 +512,7 @@ public class FrmThongKe : Form, ITrangCoTieuDe
     }
 
     // ---- tab Sản phẩm ----
-    // TV1: dựng tab Sản phẩm: Top 10 bán chạy cạnh biểu đồ doanh thu quý của sản phẩm đang chọn (mặc định Top 1, bấm dòng khác để đổi) và doanh thu theo danh mục
+    // TV1: dựng tab Sản phẩm: Top 10 bán chạy cạnh biểu đồ Top 5 sản phẩm của từng quý và doanh thu theo danh mục
     private void TabSanPham(KetQuaBaoCao kq)
     {
         var banChay = kq.Bang["Bán chạy"];
@@ -525,14 +525,12 @@ public class FrmThongKe : Form, ITrangCoTieuDe
         var tatCa = banChay.AsEnumerable().Select(r => (Ma: r.Field<int>("Mã SP"), Ten: r.Field<string>("Sản phẩm")!, So: r.Field<long>("Số lượng"),
             Tien: doanhThu.GetValueOrDefault(r.Field<int>("Mã SP")))).ToArray();
         var top = (sapXepSP == 1 ? tatCa.OrderByDescending(x => x.Tien).ThenBy(x => x.Ma) : tatCa.AsEnumerable()).Take(10).ToArray();
-        var quyCuaSP = theoQuy.AsEnumerable().Where(r => !r.IsNull("Mã SP"))
-            .ToDictionary(r => r.Field<int>("Mã SP"), r => Enumerable.Range(1, 4).Select(q => r.Field<decimal>($"Q{q}")).ToArray());
-        // chưa chọn (hoặc sản phẩm đã chọn không còn trong Top 10) thì về sản phẩm đứng đầu
-        if (top.All(x => x.Ma != maSPChon)) maSPChon = top.Length > 0 ? top[0].Ma : -1;
+        var dongSP = theoQuy.AsEnumerable().Where(r => !r.IsNull("Mã SP")).ToArray();
+        var topQuy = Enumerable.Range(1, 4).Select(q => dongSP.Select(r => (Ten: r.Field<string>("Sản phẩm")!, Tien: r.Field<decimal>($"Q{q}"))).ToArray()).ToArray();
         var khoaAnh = khoaAnhSP ??= TaiKhoaAnhSP();
         var anhTop = top.ToDictionary(x => x.Ma, x => TaiAnhSP(khoaAnh.GetValueOrDefault(x.Ma)));
 
-        // ---- hàng 1 bên trái: Top 10 sản phẩm bán chạy; bấm một dòng để xem doanh thu quý của sản phẩm đó ----
+        // ---- hàng 1 bên trái: Top 10 sản phẩm bán chạy ----
         bool tron1Nam = kq.TuNgay.Year == kq.DenNgay.Year && kq.TuNgay.Month == 1 && kq.TuNgay.Day == 1 && kq.DenNgay.Month == 12 && kq.DenNgay.Day == 31;
         string khoang = tron1Nam ? $"trong năm {kq.TuNgay.Year}" : "trong kỳ lọc";
         var bangTop = new BangVe(
@@ -554,66 +552,37 @@ public class FrmThongKe : Form, ITrangCoTieuDe
             SoDong = top.Length, CaoDong = 40, Vien = ShopTheme.Surface, AccessibleName = "Top 10 sản phẩm bán chạy"
         };
         var sapXep = new ChonDoan("Số lượng", "Doanh thu") { BackColor = ShopTheme.Surface, Chon = sapXepSP, AccessibleName = "Xếp sản phẩm theo" };
-        sapXep.DaChon += (_, _) => { sapXepSP = sapXep.Chon; maSPChon = -1; DungLaiSau(); };
+        sapXep.DaChon += (_, _) => { sapXepSP = sapXep.Chon; DungLaiSau(); };
         var theTop = new KhoiVe { AccessibleName = "Top 10 sản phẩm bán chạy" };
         theTop.Controls.Add(bangTop); theTop.Controls.Add(sapXep); theTop.DatGocPhai(sapXep, S(14));
         theTop.VeNoiDung = (g, k) => VeDauThe(g, k, "", "Top 10 sản phẩm bán chạy",
             $"Theo {(sapXepSP == 0 ? "số lượng bán" : "doanh thu")} {khoang}", k.Width - sapXep.Left + k.S(12));
         theTop.Resize += (_, _) => bangTop.SetBounds(S(1), S(68), Math.Max(0, theTop.Width - S(2)), bangTop.CaoCan);
 
-        // ---- hàng 1 bên phải: doanh thu Q1–Q4 của sản phẩm đang chọn ----
+        // ---- hàng 1 bên phải: Top 5 sản phẩm của từng quý (cột nhóm theo quý, chú thích riêng từng quý) ----
         ChonMuc? chonNamQuy = null;
         if (bangNam.Length > 1) { chonNamQuy = TaoChonNam(kq, bangNam.Length, nam, i => namSP = i); chonNamQuy.AccessibleName = "Chọn năm của biểu đồ theo quý"; }
-        var chart = new BieuDoQuySanPham { ThongBaoTrong = $"Chưa có doanh thu trong năm {nam}" };
-        var theQuy = new KhoiVe { AccessibleName = "Doanh thu theo quý của sản phẩm" };
+        var chart = new BieuDoTopQuy { ThongBaoTrong = $"Chưa có doanh thu trong năm {nam}", DuLieu = topQuy };
+        var theQuy = new KhoiVe { AccessibleName = "Top 5 sản phẩm theo quý", AccessibleDescription = chart.AccessibleName };
         theQuy.Controls.Add(chart);
         if (chonNamQuy != null) theQuy.Controls.Add(chonNamQuy);
-        bool haiHang = false; int caoDau = S(70);
+        bool haiHang = false;
 
-        // TV1: sản phẩm đang chọn: doanh thu bốn quý của năm đang xem, tên và số lượng đã bán trong kỳ lọc
-        (decimal[] Quy, string Ten, long DaBan) DangChon()
-        {
-            var sp = tatCa.FirstOrDefault(x => x.Ma == maSPChon);
-            return (quyCuaSP.TryGetValue(maSPChon, out var q) ? q : new decimal[4], sp.Ten ?? "Chưa có sản phẩm", sp.So);
-        }
-        // TV1: xếp bộ chọn năm lên góc phải hoặc xuống hàng dưới khi thẻ hẹp, rồi đặt vùng biểu đồ giữa đầu thẻ và hai ô tổng
+        // TV1: xếp bộ chọn năm lên góc phải hoặc xuống hàng dưới khi thẻ hẹp, rồi cho biểu đồ chiếm phần còn lại của thẻ
         void XepThePhai()
         {
             int rong = theQuy.Width; if (rong <= 0) return;
             int pW = chonNamQuy?.Width ?? 0;
-            int tieuW = TextRenderer.MeasureText("Doanh thu theo quý của sản phẩm", ShopTheme.Face("Segoe UI", 12f, FontStyle.Bold)).Width;
+            int tieuW = TextRenderer.MeasureText("Top 5 sản phẩm theo quý", ShopTheme.Face("Segoe UI", 12f, FontStyle.Bold)).Width;
             haiHang = chonNamQuy != null && rong < S(20 + 40 + 12 + 16 + 18) + tieuW + pW;
             if (chonNamQuy != null) chonNamQuy.Location = haiHang ? new Point(S(20), S(68)) : new Point(rong - S(18) - pW, S(16));
-            caoDau = haiHang ? S(68) + chonNamQuy!.Height + S(10) : S(70);
-            chart.SetBounds(S(8), caoDau, Math.Max(0, rong - S(16)), Math.Max(0, theQuy.Height - caoDau - S(96)));
+            int caoDau = haiHang ? S(68) + chonNamQuy!.Height + S(10) : S(70);
+            chart.SetBounds(S(12), caoDau, Math.Max(0, rong - S(24)), Math.Max(0, theQuy.Height - caoDau - S(14)));
             theQuy.Invalidate();
         }
         theQuy.Resize += (_, _) => XepThePhai();
-        theQuy.VeNoiDung = (g, k) =>
-        {
-            var c = DangChon();
-            VeDauThe(g, k, "", "Doanh thu theo quý của sản phẩm", "Sản phẩm: " + c.Ten + (bangNam.Length > 1 ? $" · năm {nam}" : ""),
-                haiHang || chonNamQuy == null ? k.S(18) : k.Width - chonNamQuy.Left + k.S(12));
-            int fy = k.Height - k.S(96), mid = k.Width / 2;
-            using (var ke = new Pen(ShopTheme.Line)) { g.DrawLine(ke, k.S(20), fy, k.Width - k.S(20), fy); g.DrawLine(ke, mid, fy + k.S(18), mid, k.Height - k.S(18)); }
-            VeToNgan(g, k, new Rectangle(k.S(20), fy + k.S(12), mid - k.S(36), k.S(72)), "", MauThongKe.Tang, MauThongKe.TangNen,
-                "Tổng doanh thu sản phẩm", MauThongKe.Tien(c.Quy.Sum()));
-            VeToNgan(g, k, new Rectangle(mid + k.S(20), fy + k.S(12), k.Width - mid - k.S(40), k.S(72)), "", ShopTheme.Accent, ShopTheme.AccentSoft,
-                "Tổng đã bán", $"{c.DaBan:N0} sản phẩm");
-        };
-
-        // TV1: chọn một sản phẩm của Top 10: ghi nhớ mã, tô dòng đang chọn rồi vẽ lại biểu đồ và hai ô tổng
-        void ChonSP(int ma)
-        {
-            maSPChon = ma;
-            bangTop.Chon = Array.FindIndex(top, x => x.Ma == ma);
-            var c = DangChon();
-            chart.DuLieu = c.Quy;
-            theQuy.AccessibleDescription = $"{c.Ten}: {MauThongKe.Tien(c.Quy.Sum())} doanh thu, đã bán {c.DaBan:N0}";
-            theQuy.Invalidate();
-        }
-        bangTop.BamDong = r => ChonSP(top[r].Ma);
-        ChonSP(maSPChon);
+        theQuy.VeNoiDung = (g, k) => VeDauThe(g, k, "", "Top 5 sản phẩm theo quý",
+            $"Xếp theo doanh thu trong từng quý · năm {nam}", haiHang || chonNamQuy == null ? k.S(18) : k.Width - chonNamQuy.Left + k.S(12));
 
         var danhMuc = kq.Bang["Theo danh mục"].AsEnumerable().Select(r => (Ten: r.Field<string>("Danh mục")!, So: r.Field<decimal>("Doanh thu")))
             .OrderByDescending(x => x.So).ToArray();
@@ -641,17 +610,6 @@ public class FrmThongKe : Form, ITrangCoTieuDe
         int x = o.Right + k.S(12), w = Math.Max(0, k.Width - x - chuaPhai);
         Ve.Chu(g, tieuDe, ShopTheme.Face("Segoe UI", 12f, FontStyle.Bold), new Rectangle(x, k.S(12), w, k.S(26)), ShopTheme.Ink);
         Ve.Chu(g, phu, ShopTheme.Face("Segoe UI", 9.5f), new Rectangle(x, k.S(38), w, k.S(20)), ShopTheme.Muted);
-    }
-
-    // TV1: vẽ một ô tổng ở chân thẻ: biểu tượng trong ô màu, nhãn xám và số lớn đậm vừa bề rộng
-    private static void VeToNgan(Graphics g, KhoiVe k, Rectangle vung, string bieuTuong, Color mau, Color nen, string nhan, string giaTri)
-    {
-        var o = new Rectangle(vung.X, vung.Y + (vung.Height - k.S(44)) / 2, k.S(44), k.S(44));
-        Ve.Hop(g, o, k.S(10), nen);
-        Ve.BieuTuong(g, bieuTuong, 14, o, mau);
-        int x = o.Right + k.S(12), w = Math.Max(0, vung.Right - x);
-        Ve.Chu(g, nhan, ShopTheme.Face("Segoe UI", 9.5f), new Rectangle(x, vung.Y + k.S(8), w, k.S(22)), ShopTheme.Muted);
-        Ve.Chu(g, giaTri, MauThongKe.Vua(g, giaTri, w, 16f, 14f, 12.5f, 11f), new Rectangle(x, vung.Y + k.S(30), w, k.S(32)), ShopTheme.Ink);
     }
 
     // TV1: vẽ ảnh sản phẩm bo góc (cắt vuông giữa ảnh); chưa có ảnh thì ô giữ chỗ màu nhạt kèm chữ cái đầu của tên
