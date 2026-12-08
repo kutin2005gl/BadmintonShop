@@ -14,7 +14,7 @@ public class FrmNhanVien : Form, ITrangCoTieuDe
     private static readonly string[] ChucVuGoiY = { "Quản lý", "Nhân viên bán hàng", "Kho" };
     private static readonly string[] DanhSachVaiTro = { VaiTro.Admin, VaiTro.QuanLy, VaiTro.NhanVien, VaiTro.Kho };
 
-    private readonly NhanVienRepository _nvRepo = new();
+    private readonly NhanVienBUS _nvBus = new();
     private readonly TaiKhoanRepository _tkRepo = new();
     private int _maNVDangChon;   // 0 = che do them moi
     private int _maTKDangChon;   // 0 = nhan vien dang chon chua co tai khoan
@@ -205,27 +205,29 @@ public class FrmNhanVien : Form, ITrangCoTieuDe
 
     // ===================== NHAN VIEN =====================
 
-    // TV1: nap lai tai khoan va luoi nhan vien theo tu khoa tim kiem
+    // TV1: nap lai tai khoan va danh sach nhan vien tu CSDL (khi mo form va sau moi thao tac ghi), roi loc theo o tim
     private void NapLuoiNhanVien()
     {
         try
         {
             _taiKhoan = _tkRepo.LayDanhSachHienThi().AsEnumerable().ToDictionary(r => r.Field<int>("MaNV"));
-            var tuKhoa = txtTimKiem.Hop.Text.Trim();
-            foreach (var cot in new[] { "TenDangNhap", "VaiTro" })
-                if (!dgvNV.Columns.Contains(cot))
-                    dgvNV.Columns.Add(new DataGridViewTextBoxColumn { Name = cot, ReadOnly = true });
-            var ds = _nvRepo.LayTatCa(tuKhoa);
-            dgvNV.DataSource = ds;
-            DinhDangCot();
-            dgvNV.ClearSelection();
-            if (tuKhoa.Length == 0)
-            {
-                phuDe = $"{ds.Count:N0} nhân viên · {_taiKhoan.Values.Count(r => (bool)r["TrangThai"]):N0} tài khoản đang hoạt động";
-                TieuDeDoi?.Invoke(this, EventArgs.Empty);
-            }
+            var tatCa = _nvBus.NapLai();
+            phuDe = $"{tatCa.Count:N0} nhân viên · {_taiKhoan.Values.Count(r => (bool)r["TrangThai"]):N0} tài khoản đang hoạt động";
+            TieuDeDoi?.Invoke(this, EventArgs.Empty);
+            HienKetQuaTim();
         }
         catch (Exception ex) { BaoLoiHeThong(ex); }
+    }
+
+    // TV1: loc danh sach nhan vien da nap theo tu khoa (trong bo nho, khong truy van lai CSDL)
+    private void HienKetQuaTim()
+    {
+        foreach (var cot in new[] { "TenDangNhap", "VaiTro" })
+            if (!dgvNV.Columns.Contains(cot))
+                dgvNV.Columns.Add(new DataGridViewTextBoxColumn { Name = cot, ReadOnly = true });
+        dgvNV.DataSource = _nvBus.Tim(txtTimKiem.Hop.Text);
+        DinhDangCot();
+        dgvNV.ClearSelection();
     }
 
     private void DinhDangCot()
@@ -330,7 +332,7 @@ public class FrmNhanVien : Form, ITrangCoTieuDe
     }
 
     // TV1: tim nhan vien theo ten / SDT / email
-    private void Tim() { NapLuoiNhanVien(); LamMoiNhanVien(); }
+    private void Tim() { HienKetQuaTim(); LamMoiNhanVien(); }
 
     // TV1: Enter trong o tim kiem = bam Tim
     private void txtTimKiem_KeyDown(object? sender, KeyEventArgs e)
@@ -340,41 +342,32 @@ public class FrmNhanVien : Form, ITrangCoTieuDe
         Tim();
     }
 
-    // TV1: doc o nhap va kiem tra, tra ve null (kem thong bao) neu khong hop le
+    // TV1: doc o nhap thanh doi tuong NhanVien va nho NhanVienBUS kiem tra; sai thi bao loi, tro ve o can sua va tra ve null
     private NhanVien? DocVaKiemTraNhanVien()
     {
-        var ten = txtHoTen.Text.Trim();
-        var sdt = txtSDT.Text.Trim();
-        var email = txtEmail.Text.Trim();
-        var chucVu = cboChucVu.Text.Trim();
-        decimal? luong = null;
-
-        if (ten.Length == 0) { BaoLoi("Vui lòng nhập họ tên nhân viên.", txtHoTen); return null; }
-        if (sdt.Length > 0 && !KiemTraDuLieu.LaSoDienThoai(sdt)) { BaoLoi("Số điện thoại chỉ gồm chữ số, dài 10–11 ký tự.", txtSDT); return null; }
-        if (email.Length > 0 && !KiemTraDuLieu.LaEmail(email)) { BaoLoi("Email không hợp lệ.", txtEmail); return null; }
-        if (chucVu.Length == 0) { BaoLoi("Vui lòng nhập hoặc chọn chức vụ.", cboChucVu); return null; }
-        if (txtLuong.Text.Trim().Length > 0)
+        var nv = new NhanVien
         {
-            if (!decimal.TryParse(txtLuong.Text.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out var l) || l < 0)
-            { BaoLoi("Lương phải là số không âm (chỉ nhập chữ số).", txtLuong); return null; }
-            luong = l;
-        }
-        if (dtpNgayVaoLam.Value.Date > DateTime.Today) { BaoLoi("Ngày vào làm không được ở tương lai.", dtpNgayVaoLam); return null; }
-
-        DateTime? ngaySinh = coNgaySinh ? dtpNgaySinh.Value.Date : null;
-        if (ngaySinh.HasValue)
-        {
-            if (ngaySinh.Value > DateTime.Today.AddYears(-16)) { BaoLoi("Nhân viên phải đủ 16 tuổi.", dtpNgaySinh); return null; }
-            if (ngaySinh.Value > dtpNgayVaoLam.Value.Date) { BaoLoi("Ngày sinh phải trước ngày vào làm.", dtpNgaySinh); return null; }
-        }
-
-        return new NhanVien
-        {
-            MaNV = _maNVDangChon, HoTen = ten, SDT = sdt, Email = email,
-            DiaChi = txtDiaChi.Text.Trim(), ChucVu = chucVu, Luong = luong, NgaySinh = ngaySinh,
+            MaNV = _maNVDangChon, HoTen = txtHoTen.Text, SDT = txtSDT.Text, Email = txtEmail.Text,
+            DiaChi = txtDiaChi.Text, ChucVu = cboChucVu.Text,
+            NgaySinh = coNgaySinh ? dtpNgaySinh.Value.Date : null,
             NgayVaoLam = dtpNgayVaoLam.Value.Date,
         };
+        try { NhanVienBUS.KiemTra(nv, txtLuong.Text); }
+        catch (LoiNghiepVu ex) { BaoLoi(ex.Message, OCuaTruong(ex.Truong)); return null; }
+        return nv;
     }
+
+    // TV1: o nhap tuong ung voi truong bi loi do BUS bao
+    private Control OCuaTruong(string? truong) => truong switch
+    {
+        nameof(NhanVien.SDT) => txtSDT,
+        nameof(NhanVien.Email) => txtEmail,
+        nameof(NhanVien.ChucVu) => cboChucVu,
+        nameof(NhanVien.Luong) => txtLuong,
+        nameof(NhanVien.NgayVaoLam) => dtpNgayVaoLam,
+        nameof(NhanVien.NgaySinh) => dtpNgaySinh,
+        _ => txtHoTen,
+    };
 
     // TV1: them nhan vien moi
     private void ThemNhanVien()
@@ -384,10 +377,11 @@ public class FrmNhanVien : Form, ITrangCoTieuDe
         if (nv == null) return;
         try
         {
-            var ma = _nvRepo.Them(nv);
+            var ma = _nvBus.Them(nv);
             NapLuoiNhanVien(); ChonNhanVien(ma);
             ThongBao("Đã thêm nhân viên.");
         }
+        catch (LoiNghiepVu ex) { BaoLoi(ex.Message, OCuaTruong(ex.Truong)); }
         catch (Exception ex) { BaoLoiHeThong(ex); }
     }
 
@@ -398,10 +392,11 @@ public class FrmNhanVien : Form, ITrangCoTieuDe
         if (nv == null) return;
         try
         {
-            _nvRepo.Sua(nv);
+            _nvBus.Sua(nv);
             NapLuoiNhanVien(); ChonNhanVien(nv.MaNV);
             ThongBao("Đã cập nhật nhân viên.");
         }
+        catch (LoiNghiepVu ex) { BaoLoi(ex.Message, OCuaTruong(ex.Truong)); }
         catch (Exception ex) { BaoLoiHeThong(ex); }
     }
 
@@ -412,19 +407,18 @@ public class FrmNhanVien : Form, ITrangCoTieuDe
         if (_maNVDangChon == 0) return;
         try
         {
-            if (!_nvRepo.CoTheXoa(_maNVDangChon))
+            if (!_nvBus.CoTheXoa(_maNVDangChon))
             {
-                MessageBox.Show("Không thể xóa: nhân viên này đã có tài khoản, phiếu nhập hoặc hóa đơn.\n" +
-                                "Hãy khóa tài khoản thay vì xóa nhân viên.",
-                                "Nhân viên", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(NhanVienBUS.ThongBaoKhongTheXoa, "Nhân viên", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             if (MessageBox.Show($"Xóa nhân viên \"{txtHoTen.Text}\"?", "Xác nhận xóa",
                                 MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
-            _nvRepo.Xoa(_maNVDangChon);
+            _nvBus.Xoa(_maNVDangChon);
             NapLuoiNhanVien(); LamMoiNhanVien();
             ThongBao("Đã xóa nhân viên.");
         }
+        catch (LoiNghiepVu ex) { MessageBox.Show(ex.Message, "Nhân viên", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
         catch (Exception ex) { BaoLoiHeThong(ex); }
     }
 

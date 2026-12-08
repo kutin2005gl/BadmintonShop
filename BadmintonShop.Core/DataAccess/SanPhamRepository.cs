@@ -19,15 +19,10 @@ public class SanPhamRepository
         FROM SanPham sp JOIN DanhMuc dm ON dm.MaDM=sp.MaDM ORDER BY sp.TenSP");
 
     // SV4: thêm tồn = 0; sửa tuyệt đối không ghi SoLuongTon, tồn do phiếu nhập/trigger quản lý.
+    // Kiểm tra dữ liệu nằm ở SanPhamBUS.KiemTra; form và nơi gọi khác đi qua SanPhamBUS.Luu.
     public int Luu(SanPham sp)
     {
         KiemTraQuyen.YeuCau(ChucNang.SanPhamDanhMucKhuyenMai);
-        sp.TenSP = Services.QuyTacBanHang.BatBuoc(sp.TenSP, 150, "Tên sản phẩm");
-        sp.DonViTinh = Services.QuyTacBanHang.BatBuoc(sp.DonViTinh, 20, "Đơn vị tính");
-        if (sp.ThuongHieu?.Length > 50 || sp.MaDM <= 0) throw new ArgumentException("Thương hiệu tối đa 50 ký tự, phải chọn danh mục.");
-        if (sp.TrangThai is not ("Đang bán" or "Ngừng bán")) throw new ArgumentException("Trạng thái sản phẩm không hợp lệ.");
-        Services.QuyTacBanHang.KiemTraTien(sp.DonGiaBan);
-        Services.KhoAnhSanPham.DuongDanDayDu(sp.HinhAnh);
         const string sql = @"
             IF @ma=0 BEGIN
                 INSERT SanPham(TenSP,MaDM,ThuongHieu,DonGiaBan,DonViTinh,HinhAnh,MoTa,TrangThai,SoLuongTon)
