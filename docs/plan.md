@@ -1,0 +1,65 @@
+# Kế hoạch sửa đồ án trước bảo vệ
+
+Lập ngày 08/12/2026. Đóng băng code: **09/12**. Bảo vệ: **10/12**.
+
+Trạng thái: chưa bắt đầu code.
+
+## Việc cần làm (theo thứ tự)
+
+### [ ] 1. Thêm lớp BUS (tối 08/12)
+
+Lý do: form đang gọi thẳng Repository, thiếu lớp nghiệp vụ của mô hình 3 lớp.
+
+```
+Form (GUI)  →  BUS (kiểm tra dữ liệu)  →  Repository (DAO, chạy SQL)
+```
+
+- [ ] `NhanVienBUS`: Thêm, Sửa, Xóa, Tìm. Chuyển phần kiểm tra dữ liệu từ `FrmNhanVien` sang.
+- [ ] `NhaCungCapBUS`: Thêm, Sửa, Xóa, Tìm. Chuyển phần kiểm tra dữ liệu từ `FrmNhaCungCap` sang.
+- [ ] `SanPhamBUS`: Thêm, Sửa, Ngừng bán, Tìm. Chuyển phần kiểm tra dữ liệu từ `SanPhamRepository.Luu` sang.
+- [ ] `KhachHangBUS`: Tìm, Khóa / Mở khóa.
+- [ ] Các form `FrmNhanVien`, `FrmNhaCungCap`, `FrmSanPham`, `FrmSanPhamSua`, `FrmKhachHang` gọi qua BUS.
+- [ ] Tìm kiếm Nhân viên và Nhà cung cấp dùng lại danh sách trong bộ nhớ, không truy vấn lại mỗi lần gõ.
+
+Nơi đặt file: `BadmintonShop.Core/Services/`.
+Quy tắc: giữ nguyên cách chạy và câu thông báo lỗi, chỉ đổi chỗ code.
+
+### [ ] 2. Bộ lọc sản phẩm (09/12)
+
+Theo mockup "Bộ lọc sản phẩm": giá từ–đến, tồn kho, danh mục, thương hiệu, đang bán.
+Mockup: https://claude.ai/artifact/DAFnf1KNKjzNosenAZ22q9
+
+### [ ] 3. Dọn dữ liệu demo, trên máy sẽ chạy demo (09/12)
+
+Mở màn Khuyến mãi và kiểm tra:
+
+- [ ] "Voucher chào khách mới" đang bật (để dùng được WELCOME10, BADMINTON20).
+- [ ] Tắt các chương trình thử nghiệm, ví dụ chương trình tên "test".
+
+### [ ] 4. Nhập khách hàng từ Excel (09/12)
+
+Theo mockup "Nhập khách hàng từ Excel" (cùng link trên). Có thêm nghiệp vụ mới nên báo cả nhóm trước khi gộp.
+
+### [ ] 5. Nếu còn giờ
+
+Đổi bộ lọc Đơn hàng và Khách hàng theo mockup. Hai phần này hiện đã đạt yêu cầu.
+
+## Chốt sổ tối 09/12
+
+- [ ] Mọi người lấy code mới nhất từ nhánh `develop`, build lại.
+- [ ] Chạy thử trọn kịch bản demo trên máy sẽ chạy demo.
+- [ ] Mục nào chưa chắc chạy ổn thì bỏ.
+
+## Ngày 10/12
+
+Không sửa code. Ai chọn gói 50 thì ôn Thêm / Sửa / Xóa / Tìm của 3 thực thể.
+
+## Không làm trong đợt này
+
+- Thống kê và biểu đồ: giữ theo mẫu của cô. Lưu ý đề ghi Top 10 sản phẩm theo quý, biểu đồ hiện vẽ Top 5.
+- Nhập hóa đơn từ Excel: đụng tồn kho và khuyến mãi, rủi ro cao.
+- Nút trái tim và 5 liên kết ở chân trang web: giữ nguyên.
+
+## Cách làm
+
+Mỗi mục một nhánh và PR riêng, kiểm thử xong mới gộp vào `develop`.
