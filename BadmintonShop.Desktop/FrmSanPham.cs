@@ -10,7 +10,7 @@ namespace BadmintonShop.Desktop;
 // Nghiệp vụ SV4 giữ nguyên: bộ nhớ phiên, lọc LINQ (không ghép chuỗi DataView), tồn kho chỉ xem.
 public class FrmSanPham : Form, ITrangCoTieuDe
 {
-    private DataGridView grid=null!;private OTimKiem tim=null!;private ChonMuc dm=null!,thuongHieu=null!,tt=null!,ton=null!;
+    private DataGridView grid=null!;private OTimKiem tim=null!;private TextBox giaTu=null!,giaDen=null!;private ChonMuc dm=null!,thuongHieu=null!,tt=null!,ton=null!;
     private TheDem demBan=null!,demSapHet=null!,demHet=null!,demNgung=null!;
     private DataTable? data;private int anhVersion;
     private readonly Dictionary<string,Image> anh=new();
@@ -57,13 +57,26 @@ public class FrmSanPham : Form, ITrangCoTieuDe
         dm=new ChonMuc("Mọi danh mục");thuongHieu=new ChonMuc("Mọi thương hiệu");tt=new ChonMuc("Mọi trạng thái","Đang bán","Ngừng bán");
         ton=new ChonMuc("Mọi mức tồn","Hết hàng",$"Sắp hết (1–{QuyTacBanHang.NguongSapHet})",$"Còn hàng (>{QuyTacBanHang.NguongSapHet})");
         foreach(var c in new[]{dm,thuongHieu,tt,ton})c.DaChon+=(_,_)=>GanBoLoc();
+        // khoảng giá bán (đồng): để trống = không giới hạn; chỉ nhận chữ số, tự thêm dấu chấm ngăn nghìn
+        giaTu=new TextBox { BorderStyle=BorderStyle.None,PlaceholderText="Giá từ",Width=S(96),BackColor=ShopTheme.Surface,Margin=new Padding(0,S(4),0,0) };
+        giaDen=new TextBox { BorderStyle=BorderStyle.None,PlaceholderText="đến",Width=S(96),BackColor=ShopTheme.Surface,Margin=new Padding(0,S(4),0,0) };
+        foreach(var o in new[]{giaTu,giaDen})
+        {
+            o.KeyPress+=(_,e)=> { if(!char.IsControl(e.KeyChar) && !char.IsDigit(e.KeyChar))e.Handled=true; };
+            o.TextChanged+=(_,_)=> { DinhDangGia(o);hoanTim.Stop();hoanTim.Start(); };
+            o.KeyDown+=(_,e)=> { if(e.KeyCode==Keys.Enter) { e.SuppressKeyPress=true;hoanTim.Stop();Loc(); } };
+        }
+        var khungGia=new KhungO();
+        khungGia.Controls.AddRange([giaTu,new Label { Text="–",AutoSize=true,ForeColor=ShopTheme.Muted,BackColor=ShopTheme.Surface,Margin=new Padding(S(4),S(4),S(4),0) },giaDen,new Label { Text="đ",AutoSize=true,ForeColor=ShopTheme.Muted,BackColor=ShopTheme.Surface,Margin=new Padding(S(2),S(4),0,0) }]);
+        var boLoc=ShopTheme.Nut(new Button { Text="Bỏ lọc" },ShopTheme.KieuNut.Nhat,"");
+        boLoc.Click+=(_,_)=>BoLoc();
         var taiLai=ShopTheme.Nut(new Button { Text="Tải lại" },ShopTheme.KieuNut.Nhat,"");
         taiLai.Click+=(_,_)=>Chay(Nap);
         var thanhLoc=new FlowLayoutPanel { Dock=DockStyle.Top,AutoSize=true,WrapContents=true,BackColor=ShopTheme.Background,Padding=new Padding(0,S(18),0,S(12)) };
-        foreach(Control c in new Control[]{tim,dm,thuongHieu,tt,ton,taiLai}) { c.Margin=new Padding(0,0,S(10),S(6));thanhLoc.Controls.Add(c); }
+        foreach(Control c in new Control[]{tim,dm,thuongHieu,tt,ton,khungGia,boLoc,taiLai}) { c.Margin=new Padding(0,0,S(10),S(6));thanhLoc.Controls.Add(c); }
         thanhLoc.Resize+=(_,_)=>
         {
-            int khac=new Control[]{dm,thuongHieu,tt,ton,taiLai}.Sum(c=>c.Width+c.Margin.Horizontal)+tim.Margin.Horizontal;
+            int khac=new Control[]{dm,thuongHieu,tt,ton,khungGia,boLoc,taiLai}.Sum(c=>c.Width+c.Margin.Horizontal)+tim.Margin.Horizontal;
             tim.Width=Math.Clamp(thanhLoc.ClientSize.Width-khac-S(4),S(190),S(420));
         };
 
@@ -115,7 +128,7 @@ public class FrmSanPham : Form, ITrangCoTieuDe
     private void GanBoLoc()
     {
         if(data==null)return;
-        var view=data.Clone();var keyword=tim.Hop.Text.Trim();int nguong=QuyTacBanHang.NguongSapHet;
+        var view=data.Clone();var keyword=tim.Hop.Text.Trim();int nguong=QuyTacBanHang.NguongSapHet;decimal? tu=DocGia(giaTu),den=DocGia(giaDen);
         foreach(var r in data.AsEnumerable().Where(r=>
             (keyword.Length==0 || $"{r["MaSP"]} {r["TenSP"]} {r["ThuongHieu"]}".Contains(keyword,StringComparison.CurrentCultureIgnoreCase)) &&
             (dm.Chon<=0 || r.Field<string>("TenDanhMuc")==dm.TenChon) &&
@@ -123,11 +136,38 @@ public class FrmSanPham : Form, ITrangCoTieuDe
             (tt.Chon<=0 || r.Field<string>("TrangThai")==tt.TenChon) &&
             (ton.Chon==0 || ton.Chon==1 && r.Field<int>("SoLuongTon")==0 ||
              ton.Chon==2 && r.Field<int>("SoLuongTon") is >0 and var n && n<=nguong ||
-             ton.Chon==3 && r.Field<int>("SoLuongTon")>nguong))) view.ImportRow(r);
+             ton.Chon==3 && r.Field<int>("SoLuongTon")>nguong) &&
+            TrongKhoangGia(r.Field<decimal>("DonGiaBan"),tu,den))) view.ImportRow(r);
         grid.DataSource=view;DinhDangCot();
         demBan.DangChon=tt.Chon==1;demNgung.DangChon=tt.Chon==2;demHet.DangChon=ton.Chon==1;demSapHet.DangChon=ton.Chon==2;
     }
-    private void DemTrangThai()
+    // Giá trong ô lọc: bỏ dấu chấm ngăn nghìn; trống hoặc sai = không giới hạn
+    internal static decimal? DocGia(string? s)
+    {
+        var so=new string((s??"").Where(char.IsDigit).ToArray());
+        return so.Length==0 || so.Length>18?null:decimal.Parse(so);
+    }
+    private static decimal? DocGia(TextBox o)=>DocGia(o.Text);
+    internal static bool TrongKhoangGia(decimal gia,decimal? tu,decimal? den)
+    {
+        if(tu is decimal a && den is decimal b && a>b)(tu,den)=(b,a);   // nhập ngược "từ" lớn hơn "đến" thì tự đảo lại
+        return (tu==null || gia>=tu) && (den==null || gia<=den);
+    }
+    private bool dangDinhDang;
+    private void DinhDangGia(TextBox o)
+    {
+        if(dangDinhDang)return;
+        var gia=DocGia(o.Text);var moi=gia==null?"":gia.Value.ToString("#,##0",System.Globalization.CultureInfo.GetCultureInfo("vi-VN"));
+        if(moi==o.Text)return;
+        dangDinhDang=true;int sauCon=o.Text.Length-o.SelectionStart;o.Text=moi;o.SelectionStart=Math.Max(0,moi.Length-sauCon);dangDinhDang=false;
+    }
+    // Bỏ mọi điều kiện lọc, hiện lại toàn bộ sản phẩm
+    private void BoLoc()
+    {
+        hoanTim.Stop();tim.Hop.Clear();giaTu.Clear();giaDen.Clear();
+        foreach(var o in new[]{dm,thuongHieu,tt,ton})o.DatMuc(o.Muc,o.Muc[0]);
+        hoanTim.Stop();GanBoLoc();
+    }    private void DemTrangThai()
     {
         if(data==null)return;var rows=data.AsEnumerable().ToArray();
         demBan.So=rows.Count(r=>r.Field<string>("TrangThai")=="Đang bán");demNgung.So=rows.Count(r=>r.Field<string>("TrangThai")=="Ngừng bán");
