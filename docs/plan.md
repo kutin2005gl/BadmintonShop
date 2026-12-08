@@ -36,7 +36,7 @@ Mở màn Khuyến mãi và kiểm tra:
 - [ ] "Voucher chào khách mới" đang bật (để dùng được WELCOME10, BADMINTON20).
 - [ ] Tắt các chương trình thử nghiệm, ví dụ chương trình tên "test".
 
-### [ ] 4. Nhập khách hàng từ Excel (09/12)
+### [x] 4. Nhập khách hàng từ Excel (09/12)
 
 Theo mockup "Nhập khách hàng từ Excel" (cùng link trên). Có thêm nghiệp vụ mới nên báo cả nhóm trước khi gộp.
 
