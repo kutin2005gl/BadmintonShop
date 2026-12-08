@@ -2,11 +2,11 @@
 
 Lập ngày 08/12/2026. Đóng băng code: **09/12**. Bảo vệ: **10/12**.
 
-Trạng thái: chưa bắt đầu code.
+Trạng thái: mục 1 đã xong (nhánh `feature/them-lop-bus`), các mục khác chưa bắt đầu.
 
 ## Việc cần làm (theo thứ tự)
 
-### [ ] 1. Thêm lớp BUS (tối 08/12)
+### [x] 1. Thêm lớp BUS (tối 08/12)
 
 Lý do: form đang gọi thẳng Repository, thiếu lớp nghiệp vụ của mô hình 3 lớp.
 
@@ -14,12 +14,12 @@ Lý do: form đang gọi thẳng Repository, thiếu lớp nghiệp vụ của m
 Form (GUI)  →  BUS (kiểm tra dữ liệu)  →  Repository (DAO, chạy SQL)
 ```
 
-- [ ] `NhanVienBUS`: Thêm, Sửa, Xóa, Tìm. Chuyển phần kiểm tra dữ liệu từ `FrmNhanVien` sang.
-- [ ] `NhaCungCapBUS`: Thêm, Sửa, Xóa, Tìm. Chuyển phần kiểm tra dữ liệu từ `FrmNhaCungCap` sang.
-- [ ] `SanPhamBUS`: Thêm, Sửa, Ngừng bán, Tìm. Chuyển phần kiểm tra dữ liệu từ `SanPhamRepository.Luu` sang.
-- [ ] `KhachHangBUS`: Tìm, Khóa / Mở khóa.
-- [ ] Các form `FrmNhanVien`, `FrmNhaCungCap`, `FrmSanPham`, `FrmSanPhamSua`, `FrmKhachHang` gọi qua BUS.
-- [ ] Tìm kiếm Nhân viên và Nhà cung cấp dùng lại danh sách trong bộ nhớ, không truy vấn lại mỗi lần gõ.
+- [x] `NhanVienBUS`: Thêm, Sửa, Xóa, Tìm. Chuyển phần kiểm tra dữ liệu từ `FrmNhanVien` sang.
+- [x] `NhaCungCapBUS`: Thêm, Sửa, Xóa, Tìm. Chuyển phần kiểm tra dữ liệu từ `FrmNhaCungCap` sang.
+- [x] `SanPhamBUS`: Thêm, Sửa, Ngừng bán, Tìm. Chuyển phần kiểm tra dữ liệu từ `SanPhamRepository.Luu` sang.
+- [x] `KhachHangBUS`: Tìm, Khóa / Mở khóa.
+- [x] Các form `FrmNhanVien`, `FrmNhaCungCap`, `FrmSanPham`, `FrmSanPhamSua`, `FrmKhachHang` gọi qua BUS.
+- [x] Tìm kiếm Nhân viên và Nhà cung cấp dùng lại danh sách trong bộ nhớ, không truy vấn lại mỗi lần gõ.
 
 Nơi đặt file: `BadmintonShop.Core/Services/`.
 Quy tắc: giữ nguyên cách chạy và câu thông báo lỗi, chỉ đổi chỗ code.

@@ -13,6 +13,7 @@ public class FrmSanPham : Form, ITrangCoTieuDe
     private DataGridView grid=null!;private OTimKiem tim=null!;private ChonMuc dm=null!,thuongHieu=null!,tt=null!,ton=null!;
     private TheDem demBan=null!,demSapHet=null!,demHet=null!,demNgung=null!;
     private DataTable? data;private int anhVersion;
+    private readonly SanPhamBUS _bus=new();
     private readonly LocSanPham locNC=new();private Button nutLoc=null!;   // cửa sổ "Bộ lọc sản phẩm" (plan mục 2)
     private readonly Dictionary<string,Image> anh=new();
     private readonly Button nutExcel,nutThem;
@@ -99,7 +100,7 @@ public class FrmSanPham : Form, ITrangCoTieuDe
     private async void Nap()
     {
         boNho.Xoa();var scope=PhamVi;
-        await ShopTheme.Load(this,()=>boNho.Lay(0,scope,()=>new SanPhamRepository().LayDanhSachHienThi()),rows=>
+        await ShopTheme.Load(this,()=>boNho.Lay(0,scope,()=>_bus.LayDanhSachHienThi()),rows=>
         {
             data=rows;
             dm.DatMuc(["Mọi danh mục",..data.AsEnumerable().Select(r=>r.Field<string>("TenDanhMuc")!).Distinct().Order()],dm.TenChon);
@@ -112,7 +113,7 @@ public class FrmSanPham : Form, ITrangCoTieuDe
     {
         hoanTim.Stop();if(data==null)return;
         var scope=PhamVi;var cu=data;
-        await ShopTheme.Load(this,()=>boNho.Lay(0,scope,()=>new SanPhamRepository().LayDanhSachHienThi()),rows=>
+        await ShopTheme.Load(this,()=>boNho.Lay(0,scope,()=>_bus.LayDanhSachHienThi()),rows=>
         { data=rows;GanBoLoc();if(!ReferenceEquals(cu,rows)) { DemTrangThai();NapAnh();TieuDeDoi?.Invoke(this,EventArgs.Empty); } });
     }
     private void GanBoLoc()
@@ -120,7 +121,7 @@ public class FrmSanPham : Form, ITrangCoTieuDe
         if(data==null)return;
         var view=data.Clone();var keyword=tim.Hop.Text.Trim();int nguong=QuyTacBanHang.NguongSapHet;
         foreach(var r in data.AsEnumerable().Where(r=>
-            (keyword.Length==0 || $"{r["MaSP"]} {r["TenSP"]} {r["ThuongHieu"]}".Contains(keyword,StringComparison.CurrentCultureIgnoreCase)) &&
+            SanPhamBUS.KhopTuKhoa(r,keyword) &&
             (dm.Chon<=0 || r.Field<string>("TenDanhMuc")==dm.TenChon) &&
             (thuongHieu.Chon<=0 || (r.Field<string?>("ThuongHieu")??"")==thuongHieu.TenChon) &&
             (tt.Chon<=0 || r.Field<string>("TrangThai")==tt.TenChon) &&
@@ -305,7 +306,7 @@ public class FrmSanPham : Form, ITrangCoTieuDe
     }
     private async void GhiNgung(int ma)
     {
-        var success=await ShopTheme.Load(this,()=> { new SanPhamRepository().NgungBan(ma);return true; },_=>{});
+        var success=await ShopTheme.Load(this,()=> { _bus.NgungBan(ma);return true; },_=>{});
         if(success)Nap();
     }
     private void Ngung(int ma)

@@ -65,6 +65,7 @@ internal static partial class Program
         GiaoDienWebUnit();
         LocNhieuLuaChonUnit();
         BoLocSanPhamUnit();
+        BusUnit();
         DanhGiaUnit();
         DatabaseP2Unit();
         SecurityP5Unit();
@@ -428,7 +429,7 @@ internal static partial class Program
         { var id=dm.Luu(new DanhMuc { TenDanhMuc="  Temporary  " });Eq("Temporary",dm.LayTheoMa(id)!.TenDanhMuc);
           Reject(()=>dm.Luu(new DanhMuc { TenDanhMuc="Temporary" }));dm.Luu(new DanhMuc { MaDM=id,TenDanhMuc="Changed" });dm.Xoa(id);True(dm.LayTheoMa(id)==null);Reject(()=>dm.Xoa(dm1)); });
         Test("I03 invalid products / imports / edits preserve stock",()=>
-        { Reject(()=>sp.Luu(new SanPham { TenSP="",MaDM=dm1,DonViTinh="Cây",TrangThai="Đang bán" }));Reject(()=>sp.Luu(new SanPham { TenSP="Bad",MaDM=dm1,DonViTinh="Cây",TrangThai="Đang bán",DonGiaBan=-1 }));
+        { var spBus=new SanPhamBUS();Reject(()=>spBus.Luu(new SanPham { TenSP="",MaDM=dm1,DonViTinh="Cây",TrangThai="Đang bán" }));Reject(()=>spBus.Luu(new SanPham { TenSP="Bad",MaDM=dm1,DonViTinh="Cây",TrangThai="Đang bán",DonGiaBan=-1 }));
           new PhieuNhapRepository().Them(new PhieuNhap { MaNV=nv,MaNCC=ncc },[new ChiTietPhieuNhap { MaSP=sp1,SoLuong=100,DonGia=70 },new ChiTietPhieuNhap { MaSP=sp2,SoLuong=100,DonGia=30 }]);
           var p=sp.LayTheoMa(sp1)!;p.SoLuongTon=100000;p.ThuongHieu="SV4";sp.Luu(p);Eq(100,Stock(sp1)); });
         Test("I04 POS success / trigger / cash / walk-in / retry",()=>
