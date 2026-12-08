@@ -7,7 +7,7 @@ namespace BadmintonShop.Desktop;
 /// <summary>Quan ly nha cung cap: tim kiem, them, sua, xoa (SV1 - ROADMAP 2.3).</summary>
 public partial class FrmNhaCungCap : Form, ITrangCoTieuDe
 {
-    private readonly NhaCungCapRepository _repo = new();
+    private readonly NhaCungCapBUS _bus = new();
     private int _maDangChon;   // 0 = dang o che do them moi
     private Label nhanMa = null!, nhanPhu = null!;
     private readonly Dictionary<int, int> soPhieu = new();   // MaNCC -> so phieu nhap (chi de hien thi)
@@ -81,21 +81,26 @@ public partial class FrmNhaCungCap : Form, ITrangCoTieuDe
         LamMoiForm();
     }
 
-    // TV1: nap lai luoi theo tu khoa tim kiem
+    // TV1: nap lai danh sach nha cung cap tu CSDL (khi mo form va sau moi thao tac ghi), roi loc theo o tim
     private void NapLuoi()
     {
         try
         {
             soPhieu.Clear();
             foreach (var g in new PhieuNhapRepository().LayTatCa().GroupBy(p => p.MaNCC)) soPhieu[g.Key] = g.Count();
-            var tuKhoa = txtTimKiem.Text.Trim();
-            var ds = _repo.LayTatCa(tuKhoa);
-            dgvNCC.DataSource = ds;
-            DinhDangCot();
-            dgvNCC.ClearSelection();
-            if (tuKhoa.Length == 0) { tongNCC = ds.Count; TieuDeDoi?.Invoke(this, EventArgs.Empty); }
+            tongNCC = _bus.NapLai().Count;
+            TieuDeDoi?.Invoke(this, EventArgs.Empty);
+            HienKetQuaTim();
         }
         catch (Exception ex) { BaoLoiHeThong(ex); }
+    }
+
+    // TV1: loc danh sach da nap theo tu khoa (trong bo nho, khong truy van lai CSDL)
+    private void HienKetQuaTim()
+    {
+        dgvNCC.DataSource = _bus.Tim(txtTimKiem.Text);
+        DinhDangCot();
+        dgvNCC.ClearSelection();
     }
 
     private void DinhDangCot()
@@ -175,7 +180,7 @@ public partial class FrmNhaCungCap : Form, ITrangCoTieuDe
     }
 
     // TV1: tim kiem theo ten / SDT
-    private void btnTim_Click(object? sender, EventArgs e) { NapLuoi(); LamMoiForm(); }
+    private void btnTim_Click(object? sender, EventArgs e) { HienKetQuaTim(); LamMoiForm(); }
 
     // TV1: Enter trong o tim kiem = bam Tim
     private void txtTimKiem_KeyDown(object? sender, KeyEventArgs e)
@@ -185,26 +190,30 @@ public partial class FrmNhaCungCap : Form, ITrangCoTieuDe
         btnTim_Click(sender, e);
     }
 
-    // TV1: doc o nhap va kiem tra, tra ve null (kem thong bao) neu khong hop le
+    // TV1: doc o nhap thanh doi tuong NhaCungCap va nho NhaCungCapBUS kiem tra; sai thi bao loi va tra ve null
     private NhaCungCap? DocVaKiemTra()
     {
-        var ten = txtTen.Text.Trim();
-        var sdt = txtSDT.Text.Trim();
-        var email = txtEmail.Text.Trim();
-
-        if (ten.Length == 0) { BaoLoi("Vui lòng nhập tên nhà cung cấp.", txtTen); return null; }
-        if (sdt.Length > 0 && !KiemTraDuLieu.LaSoDienThoai(sdt)) { BaoLoi("Số điện thoại chỉ gồm chữ số, dài 10–11 ký tự.", txtSDT); return null; }
-        if (email.Length > 0 && !KiemTraDuLieu.LaEmail(email)) { BaoLoi("Email không hợp lệ.", txtEmail); return null; }
-
-        return new NhaCungCap
+        var ncc = new NhaCungCap
         {
             MaNCC = _maDangChon,
-            TenNCC = ten,
-            DiaChi = txtDiaChi.Text.Trim(),
-            SDT = sdt,
-            Email = email,
+            TenNCC = txtTen.Text,
+            DiaChi = txtDiaChi.Text,
+            SDT = txtSDT.Text,
+            Email = txtEmail.Text,
         };
+        try { NhaCungCapBUS.KiemTra(ncc); }
+        catch (LoiNghiepVu ex) { BaoLoi(ex.Message, OCuaTruong(ex.Truong)); return null; }
+        return ncc;
     }
+
+    // TV1: o nhap tuong ung voi truong bi loi do BUS bao
+    private TextBox OCuaTruong(string? truong) => truong switch
+    {
+        nameof(NhaCungCap.SDT) => txtSDT,
+        nameof(NhaCungCap.Email) => txtEmail,
+        nameof(NhaCungCap.DiaChi) => txtDiaChi,
+        _ => txtTen,
+    };
 
     // TV1: them nha cung cap moi
     private void btnThem_Click(object? sender, EventArgs e)
@@ -214,10 +223,11 @@ public partial class FrmNhaCungCap : Form, ITrangCoTieuDe
         if (ncc == null) return;
         try
         {
-            _repo.Them(ncc);
+            _bus.Them(ncc);
             NapLuoi(); LamMoiForm();
             ThongBao("Đã thêm nhà cung cấp.");
         }
+        catch (LoiNghiepVu ex) { BaoLoi(ex.Message, OCuaTruong(ex.Truong)); }
         catch (Exception ex) { BaoLoiHeThong(ex); }
     }
 
@@ -229,10 +239,11 @@ public partial class FrmNhaCungCap : Form, ITrangCoTieuDe
         if (ncc == null) return;
         try
         {
-            _repo.Sua(ncc);
+            _bus.Sua(ncc);
             NapLuoi(); LamMoiForm();
             ThongBao("Đã cập nhật nhà cung cấp.");
         }
+        catch (LoiNghiepVu ex) { BaoLoi(ex.Message, OCuaTruong(ex.Truong)); }
         catch (Exception ex) { BaoLoiHeThong(ex); }
     }
 
@@ -243,18 +254,19 @@ public partial class FrmNhaCungCap : Form, ITrangCoTieuDe
         if (_maDangChon == 0) return;
         try
         {
-            if (!_repo.CoTheXoa(_maDangChon))
+            if (!_bus.CoTheXoa(_maDangChon))
             {
-                MessageBox.Show("Không thể xóa: nhà cung cấp này đã có phiếu nhập hàng.\nBạn chỉ có thể sửa thông tin.",
+                MessageBox.Show(NhaCungCapBUS.ThongBaoKhongTheXoa,
                                 "Nhà cung cấp", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             if (MessageBox.Show($"Xóa nhà cung cấp \"{txtTen.Text}\"?", "Xác nhận xóa",
                                 MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
-            _repo.Xoa(_maDangChon);
+            _bus.Xoa(_maDangChon);
             NapLuoi(); LamMoiForm();
             ThongBao("Đã xóa nhà cung cấp.");
         }
+        catch (LoiNghiepVu ex) { MessageBox.Show(ex.Message, "Nhà cung cấp", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
         catch (Exception ex) { BaoLoiHeThong(ex); }
     }
 

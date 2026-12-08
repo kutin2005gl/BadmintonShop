@@ -38,7 +38,7 @@ public class FrmSanPhamSua : Form, IUnsavedWork
     private async void Tai()
     {
         int id=MaSanPham;
-        await ShopTheme.Load(this,()=> (DanhMuc:new DanhMucRepository().LayTatCa(),SanPham:id==0?null:new SanPhamRepository().LayTheoMa(id)),result=>
+        await ShopTheme.Load(this,()=> (DanhMuc:new DanhMucRepository().LayTatCa(),SanPham:id==0?null:new SanPhamBUS().LayTheoMa(id)),result=>
         {
             dm.DisplayMember="TenDanhMuc";dm.ValueMember="MaDM";dm.DataSource=result.DanhMuc;
             if(id!=0)
@@ -73,11 +73,10 @@ public class FrmSanPhamSua : Form, IUnsavedWork
     private void HienAnh(Image? image) { var old=preview.Image;preview.Image=image==null?null:new Bitmap(image);old?.Dispose(); }
     private void Luu()
     {
-        if(dm.SelectedValue is not int maDM)throw new ArgumentException("Hãy tạo/chọn danh mục trước.");
-        QuyTacBanHang.BatBuoc(ten.Text,150,"Tên sản phẩm");QuyTacBanHang.BatBuoc(dv.Text,20,"Đơn vị tính");
-        if(!Sv4Ui.XacNhan(this,"Lưu thông tin sản phẩm? Tồn kho không bị thay đổi."))return;
-        var product=new SanPham { MaSP=MaSanPham,TenSP=ten.Text,MaDM=maDM,ThuongHieu=th.Text,
+        var product=new SanPham { MaSP=MaSanPham,TenSP=ten.Text,MaDM=dm.SelectedValue is int maDM?maDM:0,ThuongHieu=th.Text,
             DonGiaBan=gia.Value,DonViTinh=dv.Text,MoTa=mt.Text,TrangThai=tt.Text,HinhAnh=khoaAnh };
+        SanPhamBUS.KiemTraTruocXacNhan(product);
+        if(!Sv4Ui.XacNhan(this,"Lưu thông tin sản phẩm? Tồn kho không bị thay đổi."))return;
         Ghi(product);
     }
     private async void Ghi(SanPham product)
@@ -90,7 +89,7 @@ public class FrmSanPhamSua : Form, IUnsavedWork
             {
                 if(image!=null)moi=AnhSanPham.Luu(image);
                 product.HinhAnh=moi??product.HinhAnh;
-                return new SanPhamRepository().Luu(product);
+                return new SanPhamBUS().Luu(product);
             }
             catch { if(moi!=null) { try { File.Delete(KhoAnhSanPham.DuongDanDayDu(moi)!); } catch(IOException) { } }throw; }
         },_=>{});

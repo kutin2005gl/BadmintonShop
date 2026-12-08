@@ -8,7 +8,7 @@ namespace BadmintonShop.Desktop;
 public class FrmKhachHang : Form, ITrangCoTieuDe
 {
     private const ChucNang Quyen = ChucNang.DonHangPOS;
-    private readonly KhachHangRepository _repo = new();
+    private readonly KhachHangBUS _bus = new();
     private readonly BoNhoPhien<int, DataTable> boNho = new(BoNhoPhien<int, DataTable>.ThoiHanMacDinh);
     private DataGridView luoi = null!;
     private OTimKiem tim = null!;
@@ -94,7 +94,7 @@ public class FrmKhachHang : Form, ITrangCoTieuDe
         if (!QuyenForm.DuQuyen(Quyen)) return;
         var tuKhoa = tim.Hop.Text.Trim();
         var phamVi = $"{DbHelper.ConnectionString}|{PhienDangNhap.MaTK}|{PhienDangNhap.VaiTro}|{DbHelper.DauHieuDuLieu}";
-        await ShopTheme.Load(this, () => boNho.Lay(0, phamVi, () => _repo.LayDanhSach(), taiMoi), dt =>
+        await ShopTheme.Load(this, () => boNho.Lay(0, phamVi, () => _bus.LayDanhSach(), taiMoi), dt =>
         {
             bool duLieuDoi = !ReferenceEquals(data, dt);
             data = dt;
@@ -131,7 +131,7 @@ public class FrmKhachHang : Form, ITrangCoTieuDe
     private void GanBoLoc()
     {
         if (data == null) return;
-        var ketQuaTim = data.AsEnumerable().Where(KhopTuKhoaDaTim).ToArray();
+        var ketQuaTim = KhachHangBUS.Tim(data, tuKhoaDaTim);
         var rows = ketQuaTim.Where(r => (trangThai.Chon == 0 || r.Field<bool>("TrangThai") == (trangThai.Chon == 1))
             && (locNangCao?.Invoke(r) ?? true));
         rows = sapXep.Chon switch
@@ -148,13 +148,6 @@ public class FrmKhachHang : Form, ITrangCoTieuDe
         luoi.ClearSelection();
         tong.Text = $"Hiển thị {view.Rows.Count:N0} khách hàng" + (view.Rows.Count < ketQuaTim.Length ? $" trên {ketQuaTim.Length:N0}" : "");
     }
-
-    // TV1: Tìm từ khóa theo từng cột tên, số điện thoại hoặc email trong bộ nhớ.
-    private bool KhopTuKhoaDaTim(DataRow dong)
-        => tuKhoaDaTim.Length == 0
-            || dong.Field<string>("HoTen")?.Contains(tuKhoaDaTim, StringComparison.CurrentCultureIgnoreCase) == true
-            || dong.Field<string>("SDT")?.Contains(tuKhoaDaTim, StringComparison.CurrentCultureIgnoreCase) == true
-            || dong.Field<string>("Email")?.Contains(tuKhoaDaTim, StringComparison.CurrentCultureIgnoreCase) == true;
 
     // TV1: Định dạng lưới khách hàng và ghi rõ phạm vi tổng mua.
     private void DinhDangCot()
@@ -232,7 +225,7 @@ public class FrmKhachHang : Form, ITrangCoTieuDe
             bool hienTai = (bool)luoi.CurrentRow!.Cells["TrangThai"].Value;
             string ten = luoi.CurrentRow.Cells["HoTen"].Value?.ToString() ?? "";
             if (!Sv4Ui.XacNhan(this, (hienTai ? "Khóa" : "Mở khóa") + $" tài khoản của {ten}?")) return;
-            _repo.DatTrangThai(ma, !hienTai);
+            _bus.DoiTrangThai(ma, hienTai);
             Nap(taiMoi: true);
         });
 }
