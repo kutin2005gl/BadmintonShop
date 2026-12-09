@@ -64,6 +64,7 @@ internal static partial class Program
         PromotionFixUnit();
         GiaoDienWebUnit();
         LocNhieuLuaChonUnit();
+        BoLocSanPhamUnit();
         BusUnit();
         DanhGiaUnit();
         DatabaseP2Unit();

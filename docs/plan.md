@@ -24,7 +24,7 @@ Form (GUI)  →  BUS (kiểm tra dữ liệu)  →  Repository (DAO, chạy SQL)
 Nơi đặt file: `BadmintonShop.Core/Services/`.
 Quy tắc: giữ nguyên cách chạy và câu thông báo lỗi, chỉ đổi chỗ code.
 
-### [ ] 2. Bộ lọc sản phẩm (09/12)
+### [x] 2. Bộ lọc sản phẩm (09/12)
 
 Theo mockup "Bộ lọc sản phẩm": giá từ–đến, tồn kho, danh mục, thương hiệu, đang bán.
 Mockup: https://claude.ai/artifact/DAFnf1KNKjzNosenAZ22q9
