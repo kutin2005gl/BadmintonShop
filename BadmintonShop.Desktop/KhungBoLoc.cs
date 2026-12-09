@@ -15,10 +15,12 @@ public abstract class KhungBoLoc : Form
     protected readonly TableLayoutPanel bang;
     protected readonly Button nutXem;
     private readonly Panel chan;
+    private readonly FlowLayoutPanel phai;
     private readonly int caoToiThieu;
     protected bool dangNap;
-    private bool dangDinhDang, dangCanGiua;
+    private bool dangDinhDang, dangCanGiua, dangCapNhat, dangDatMoc;
     private readonly List<(OKhoang K, Label GoiY, string? Goc)> cacKhoang = [];
+    private readonly List<(OKhoang K, RadioButton[] Nut, (string Nhan, decimal? Duoi, decimal? Tren)[] Moc)> cacMoc = [];
 
     protected KhungBoLoc(string tieuDe, int rong, int cao)
     {
@@ -37,7 +39,7 @@ public abstract class KhungBoLoc : Form
         var huy = ShopTheme.Nut(new Button { Text = "Hủy", DialogResult = DialogResult.Cancel, Margin = new Padding(0, 0, S(12), 0) }, ShopTheme.KieuNut.Phu);
         nutXem = ShopTheme.Nut(new Button { Text = "Xem", Margin = Padding.Empty }, ShopTheme.KieuNut.Chinh);
         nutXem.Click += (_, _) => { DocVaoLoc(); DialogResult = DialogResult.OK; Close(); };
-        var phai = new FlowLayoutPanel { Dock = DockStyle.Right, AutoSize = true, WrapContents = false, BackColor = ShopTheme.Surface };
+        phai = new FlowLayoutPanel { Dock = DockStyle.Right, AutoSize = true, WrapContents = false, BackColor = ShopTheme.Surface };
         phai.Controls.AddRange([huy, nutXem]);
         chan = new Panel { Dock = DockStyle.Bottom, Height = ShopTheme.CaoNut + S(32), Padding = new Padding(S(28), S(14), S(28), S(14)), BackColor = ShopTheme.Surface };
         chan.Controls.Add(xoa); chan.Controls.Add(phai);
@@ -61,6 +63,9 @@ public abstract class KhungBoLoc : Form
         bang.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); bang.Controls.Add(new Panel { BackColor = ShopTheme.Surface }, 0, bang.RowCount++);
         ShopTheme.Apply(this); NapLai();   // chip tạo sau Apply để giữ kiểu chip
         CapNhat();
+        // chan cao theo nut that (nut lon hon khi man hinh phong to), khong bi cat
+        phai.PerformLayout();
+        chan.Height = Math.Max(chan.Height, phai.GetPreferredSize(Size.Empty).Height + chan.Padding.Vertical);
         // cao vua du noi dung (+ cho trong cho 2 o ngay khi bam "Tùy chọn"), khong vuot man hinh
         bang.PerformLayout();
         int can = bang.Padding.Vertical + bang.GetRowHeights().Take(bang.RowCount - 1).Sum() + chan.Height + S(56);
@@ -73,8 +78,20 @@ public abstract class KhungBoLoc : Form
     // TV1: doc lai bo loc, to do moc duoi > moc tren, cap nhat chu va trang thai nut "Xem N ..."
     protected void CapNhat()
     {
-        if (dangNap) return;
+        if (dangNap || dangCapNhat) return;
+        dangCapNhat = true;
+        try { CapNhatNoiDung(); } finally { dangCapNhat = false; }
+    }
+    private void CapNhatNoiDung()
+    {
         DocVaoLoc();
+        // moc nhanh sang len khi 2 o so khop dung moc do
+        foreach (var (k, nut, moc) in cacMoc)
+        {
+            var a = LocSanPham.DocSo(k.Duoi.Text); var b = LocSanPham.DocSo(k.Tren.Text);
+            int khop = Array.FindIndex(moc, m => m.Duoi == a && m.Tren == b && (a == null || k.KieuDuoi.SelectedIndex == 0) && (b == null || k.KieuTren.SelectedIndex == 1));
+            for (int i = 0; i < nut.Length; i++) if (nut[i].Checked != (i == khop)) nut[i].Checked = i == khop;
+        }
         bool sai = false;
         foreach (var (k, goiY, goc) in cacKhoang)
         {
@@ -137,10 +154,68 @@ public abstract class KhungBoLoc : Form
         finally { dangCanGiua = false; }
     }
     protected Label Chu(string s) => new() { Text = s, AutoSize = true, ForeColor = ShopTheme.Muted };
-    protected ComboBox Kieu(params string[] muc)
+    protected OKieu Kieu(params string[] muc)
     {
-        var c = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = S(96), FlatStyle = FlatStyle.Flat };
-        c.Items.AddRange(muc); c.SelectedIndex = 0; c.SelectedIndexChanged += (_, _) => CapNhat(); return c;
+        var c = new OKieu(muc); c.SelectedIndexChanged += (_, _) => CapNhat(); return c;
+    }
+
+    // TV1: o chon cach so sanh ("từ" / "lớn hơn"...) tu ve: chu + mui ten, khong vien nhu mockup; bam hoac Enter mo danh sach
+    protected sealed class OKieu : Control
+    {
+        private readonly string[] muc; private int chon; private bool hot;
+        public event EventHandler? SelectedIndexChanged;
+        public OKieu(string[] muc)
+        {
+            this.muc = muc; Text = muc[0];
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
+            TabStop = true; Cursor = Cursors.Hand; AccessibleRole = AccessibleRole.ComboBox; AccessibleName = "Cách so sánh";
+            Font = ShopTheme.Face("Segoe UI", 10f);
+            int w = muc.Max(m => TextRenderer.MeasureText(m, Font).Width);
+            Size = new Size(w + LogicalToDeviceUnits(40), LogicalToDeviceUnits(40));
+        }
+        public IReadOnlyList<string> Items => muc;
+        public int SelectedIndex
+        {
+            get => chon;
+            set { if (value < 0 || value >= muc.Length || value == chon) return; chon = value; Text = muc[chon]; Invalidate(); SelectedIndexChanged?.Invoke(this, EventArgs.Empty); }
+        }
+        private void MoDanhSach()
+        {
+            var menu = new ContextMenuStrip { Font = Font, ShowImageMargin = false, ShowCheckMargin = true };
+            for (int i = 0; i < muc.Length; i++) { int k = i; var it = new ToolStripMenuItem(muc[i]) { Checked = i == chon }; it.Click += (_, _) => SelectedIndex = k; menu.Items.Add(it); }
+            menu.Closed += (_, _) => BeginInvoke(menu.Dispose);
+            menu.Show(this, new Point(0, Height));
+        }
+        protected override void OnClick(EventArgs e) { Focus(); MoDanhSach(); base.OnClick(e); }
+        protected override void OnMouseEnter(EventArgs e) { hot = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { hot = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
+        protected override void OnLostFocus(EventArgs e) { Invalidate(); base.OnLostFocus(e); }
+        protected override bool IsInputKey(Keys k) => k is Keys.Up or Keys.Down or Keys.Enter or Keys.Space || base.IsInputKey(k);
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Up) SelectedIndex = chon - 1;
+            else if (e.KeyCode == Keys.Down && !e.Alt) SelectedIndex = chon + 1;
+            else if (e.KeyCode is Keys.Enter or Keys.Space or Keys.F4 || (e.KeyCode == Keys.Down && e.Alt)) MoDanhSach();
+            else { base.OnKeyDown(e); return; }
+            e.Handled = true;
+        }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var t = ShopTheme.Current; var g = e.Graphics;
+            g.Clear(Parent?.BackColor ?? t.Surface); g.SmoothingMode = SmoothingMode.AntiAlias;
+            var r = new Rectangle(0, 0, Width - 1, Height - 1);
+            if (hot || Focused)
+            {
+                using var path = ShopTheme.BoGoc(r, LogicalToDeviceUnits(8));
+                using (var b = new SolidBrush(t.SurfaceAlt)) g.FillPath(b, path);
+                using var p = new Pen(Focused ? Navy : ShopTheme.Line); g.DrawPath(p, path);
+            }
+            int le = LogicalToDeviceUnits(10), mui = LogicalToDeviceUnits(22);
+            var flags = TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding;
+            TextRenderer.DrawText(g, Text, Font, new Rectangle(le, 0, Width - le - mui, Height), ShopTheme.Muted, flags | TextFormatFlags.Left);
+            TextRenderer.DrawText(g, "", ShopTheme.IconFace(8f), new Rectangle(Width - mui - LogicalToDeviceUnits(4), 0, mui, Height), ShopTheme.Muted, flags | TextFormatFlags.HorizontalCenter);
+        }
     }
     protected TextBox OSo()
     {
@@ -154,7 +229,9 @@ public abstract class KhungBoLoc : Form
     private sealed class KieuChon { public bool Vien, Dau, Cuoi, LaTru; }
     private static readonly ConditionalWeakTable<RadioButton, KieuChon> kieuChon = new();
 
-    protected RadioButton Phan(string chu)
+    protected RadioButton Phan(string chu) => TaoPhan(chu, true);
+    // tuCapNhat = false: nut tu lo viec cap nhat (moc nhanh dien so truoc roi moi dem lai)
+    private RadioButton TaoPhan(string chu, bool tuCapNhat)
     {
         var r = new RadioButton
         {
@@ -162,7 +239,7 @@ public abstract class KhungBoLoc : Form
             Font = ShopTheme.Face("Segoe UI", 10f), Margin = Padding.Empty, Cursor = Cursors.Hand,
         };
         r.FlatAppearance.BorderSize = 0;
-        r.CheckedChanged += (_, _) => { r.Invalidate(); if (r.Checked) CapNhat(); };
+        r.CheckedChanged += (_, _) => { r.Invalidate(); if (r.Checked && tuCapNhat) CapNhat(); };
         r.MouseEnter += (_, _) => r.Invalidate(); r.MouseLeave += (_, _) => r.Invalidate();
         r.Paint += VeChon;
         return r;
@@ -358,9 +435,30 @@ public abstract class KhungBoLoc : Form
     }
 
     // ---- [từ ˅] [số] [đến ˅] [số] đơn vị ----
-    protected sealed class OKhoang(ComboBox kieuDuoi, TextBox duoi, ComboBox kieuTren, TextBox tren)
+    protected sealed class OKhoang(OKieu kieuDuoi, TextBox duoi, OKieu kieuTren, TextBox tren)
     {
-        public ComboBox KieuDuoi { get; } = kieuDuoi; public TextBox Duoi { get; } = duoi; public ComboBox KieuTren { get; } = kieuTren; public TextBox Tren { get; } = tren;
+        public OKieu KieuDuoi { get; } = kieuDuoi; public TextBox Duoi { get; } = duoi; public OKieu KieuTren { get; } = kieuTren; public TextBox Tren { get; } = tren;
+    }
+
+    // TV1: hang nut "moc nhanh" tren 2 o so (vd "Dưới 1 triệu"): bam la dien san ca 2 o ("từ" ... "bé hơn" ...), van sua tay duoc
+    protected void MocNhanh(OKhoang k, params (string Nhan, decimal? Duoi, decimal? Tren)[] moc)
+    {
+        var nut = moc.Select(m => TaoPhan(m.Nhan, false)).ToArray();
+        var hang = NhomVien(nut);
+        var khoi = cacKhoang.First(x => x.K == k).GoiY.Parent!; khoi.Controls.Add(hang); khoi.Controls.SetChildIndex(hang, 0);
+        for (int i = 0; i < nut.Length; i++)
+        {
+            var (_, duoi, tren) = moc[i]; var r = nut[i];
+            r.CheckedChanged += (_, _) =>
+            {
+                if (!r.Checked || dangNap || dangCapNhat || dangDatMoc) return;
+                dangDatMoc = true;
+                try { k.KieuDuoi.SelectedIndex = 0; k.KieuTren.SelectedIndex = 1; k.Duoi.Text = So(duoi); k.Tren.Text = So(tren); }
+                finally { dangDatMoc = false; }
+                CapNhat();
+            };
+        }
+        cacMoc.Add((k, nut, moc));
     }
     protected OKhoang HangKhoang(string nhan, string donVi, string? goiY = null)
     {

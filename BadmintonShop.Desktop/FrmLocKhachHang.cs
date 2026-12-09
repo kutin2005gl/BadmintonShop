@@ -25,6 +25,7 @@ public sealed class FrmLocKhachHang : KhungBoLoc
         email = HangCoKhong("Có email");
         sdt = HangCoKhong("Có SĐT");
         chiTieu = HangKhoang("Tổng chi tiêu", "đ", "Chỉ tính đơn đã hoàn thành");
+        MocNhanh(chiTieu, ("Dưới 1 triệu", null, 1_000_000), ("1 – 5 triệu", 1_000_000, 5_000_000), ("5 – 10 triệu", 5_000_000, 10_000_000), ("Trên 10 triệu", 10_000_000, null));
         soDon = HangKhoang("Số đơn hoàn thành", "đơn", "Chỉ tính đơn đã hoàn thành");
         HoanTat();
     }

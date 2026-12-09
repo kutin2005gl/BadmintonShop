@@ -23,6 +23,8 @@ public sealed class FrmLocDonHang : KhungBoLoc
         ngay = HangNgay("Ngày đặt");
         trangThai = HangChonNhieu("Trạng thái");
         tien = HangKhoang("Tổng tiền", "đ", "Bỏ trống một ô nghĩa là không giới hạn");
+        // mốc theo phân bố tổng tiền đơn thật (phụ kiện < 1 tr, vợt tầm trung 1–5 tr, đơn lớn > 5 tr)
+        MocNhanh(tien, ("Dưới 1 triệu", null, 1_000_000), ("1 – 2 triệu", 1_000_000, 2_000_000), ("2 – 5 triệu", 2_000_000, 5_000_000), ("Trên 5 triệu", 5_000_000, null));
         thanhToan = HangCoKhong("Thanh toán", co: "Đã thanh toán", khong: "Chưa thanh toán");
         HoanTat();
     }

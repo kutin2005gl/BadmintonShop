@@ -65,6 +65,18 @@ internal static partial class Program
             ChupBoLoc(new FrmLocKhachHang(tru, ["Hà Nội", "TP.HCM"], _ => 7), "Xem khách", "bo-loc-khach-hang-loi.png");
             using (var kh = new FrmLocKhachHang(tru, ["Hà Nội", "TP.HCM"], _ => 7))
                 True(Tim(kh).Any(c => c is Button b && b.Text == "Xem khách" && !b.Enabled) && Tim(kh).Any(c => c is Label l && l.Text == "Mốc dưới phải nhỏ hơn mốc trên."));
+            // mốc nhanh Tổng tiền: bấm "2 – 5 triệu" điền 2 ô (từ 2.000.000, bé hơn 5.000.000); gõ đúng số mốc khác thì mốc đó sáng
+            using (var dm = new FrmLocDonHang(new LocDonHang(), QuyTacBanHang.TrangThaiDon, x => x.TongTien.Duoi == 2_000_000 && x.TongTien.Tren == 5_000_000 && x.TongTien.TrenNghiem ? 30 : 5))
+            {
+                RadioButton Moc(string s) => Tim(dm).OfType<RadioButton>().Single(r => r.Text == s);
+                var o = Tim(dm).OfType<TextBox>().ToArray();
+                Moc("2 – 5 triệu").Checked = true;
+                Eq("2.000.000", o[0].Text); Eq("5.000.000", o[1].Text); True(Moc("2 – 5 triệu").Checked);
+                True(Tim(dm).Any(c => c is Button b && b.Text == "Xem 30 đơn"));
+                o[0].Text = ""; o[1].Text = "1000000"; True(Moc("Dưới 1 triệu").Checked && !Moc("2 – 5 triệu").Checked);
+                o[1].Text = "1500000"; True(!Tim(dm).OfType<RadioButton>().Any(r => r.Text.Contains("triệu") && r.Checked));
+            }
+            ChupBoLoc(new FrmLocDonHang(new LocDonHang { TongTien = { Duoi = 2_000_000, Tren = 5_000_000, TrenNghiem = true } }, QuyTacBanHang.TrangThaiDon, _ => 30), "Xem 30 đơn", "bo-loc-don-hang-moc.png");
             // "Xóa bộ lọc" đưa về mặc định và đếm lại
             using var f = new FrmLocDonHang(d, QuyTacBanHang.TrangThaiDon, x => x.SoDieuKien);
             f.XoaBoLoc(); Eq(0, f.KetQua.SoDieuKien); True(Tim(f).Any(c => c is Button b && b.Text == "Không có đơn nào khớp" && !b.Enabled)); Eq(2, d.SoDieuKien);
