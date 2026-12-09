@@ -17,7 +17,7 @@ public sealed class FrmLocKhachHang : KhungBoLoc
     /// <summary>Bộ lọc người dùng chọn khi bấm "Xem N khách".</summary>
     public LocKhach KetQua => loc;
 
-    public FrmLocKhachHang(LocKhach hienTai, IReadOnlyList<string> cacTinh, Func<LocKhach, int> demKhop) : base("Bộ lọc khách hàng", 700, 560)
+    public FrmLocKhachHang(LocKhach hienTai, IReadOnlyList<string> cacTinh, Func<LocKhach, int> demKhop) : base("Bộ lọc khách hàng", 800, 560)
     {
         loc = hienTai.SaoChep(); tatCaTinh = cacTinh; dem = demKhop;
         tinh = HangChonNhieu("Tỉnh/Thành");
@@ -43,6 +43,6 @@ public sealed class FrmLocKhachHang : KhungBoLoc
         loc.CoEmail = DocCoKhong(email); loc.CoSdt = DocCoKhong(sdt);
         DocKhoang(chiTieu, loc.ChiTieu); DocKhoang(soDon, loc.SoDon);
     }
-    protected override string ChuNutXem() => $"Xem {dem(loc):N0} khách";
+    protected override (int SoLuong, string DanhTu) KetQuaDem() => (dem(loc), "khách");
     protected override void XoaLoc() => loc.XoaHet();
 }

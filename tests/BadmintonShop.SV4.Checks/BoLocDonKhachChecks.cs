@@ -60,9 +60,14 @@ internal static partial class Program
             ChupBoLoc(new FrmLocDonHang(d, QuyTacBanHang.TrangThaiDon, x => x.NgayDat == KhoangNgay.BayNgay ? 18 : 0), "Xem 18 đơn", "bo-loc-don-hang.png");
             var k = new LocKhach(); k.Tinh.Add("TP.HCM"); k.SoDon.Duoi = 3;
             ChupBoLoc(new FrmLocKhachHang(k, ["Hà Nội", "TP.HCM", LocKhach.ChuaCoTinh], x => x.SoDon.Duoi == 3 ? 12 : 0), "Xem 12 khách", "bo-loc-khach-hang.png");
+            // mockup: "Trừ" tô chip đỏ; mốc dưới > mốc trên thì báo lỗi đỏ và khóa nút "Xem"
+            var tru = new LocKhach { TruTinh = true }; tru.Tinh.Add("Hà Nội"); tru.ChiTieu.Duoi = 5_000_000; tru.ChiTieu.Tren = 1_000_000;
+            ChupBoLoc(new FrmLocKhachHang(tru, ["Hà Nội", "TP.HCM"], _ => 7), "Xem khách", "bo-loc-khach-hang-loi.png");
+            using (var kh = new FrmLocKhachHang(tru, ["Hà Nội", "TP.HCM"], _ => 7))
+                True(Tim(kh).Any(c => c is Button b && b.Text == "Xem khách" && !b.Enabled) && Tim(kh).Any(c => c is Label l && l.Text == "Mốc dưới phải nhỏ hơn mốc trên."));
             // "Xóa bộ lọc" đưa về mặc định và đếm lại
             using var f = new FrmLocDonHang(d, QuyTacBanHang.TrangThaiDon, x => x.SoDieuKien);
-            f.XoaBoLoc(); Eq(0, f.KetQua.SoDieuKien); True(Tim(f).Any(c => c is Button b && b.Text == "Xem 0 đơn")); Eq(2, d.SoDieuKien);
+            f.XoaBoLoc(); Eq(0, f.KetQua.SoDieuKien); True(Tim(f).Any(c => c is Button b && b.Text == "Không có đơn nào khớp" && !b.Enabled)); Eq(2, d.SoDieuKien);
         });
     }
 
