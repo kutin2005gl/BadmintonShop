@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
 
 namespace BadmintonShop.Core.Services;
 
@@ -132,15 +134,49 @@ public sealed class LocKhach
     public int SoDieuKien => (Tinh.Count > 0 ? 1 : 0) + (NgayTao != KhoangNgay.TatCa ? 1 : 0) + (CoEmail != null ? 1 : 0) + (CoSdt != null ? 1 : 0)
                            + (ChiTieu.DangBat ? 1 : 0) + (SoDon.DangBat ? 1 : 0);
 
-    // TV1: tinh/thanh = phan cuoi dia chi sau dau phay; gop cac cach viet cua TP.HCM
+    // Ten chuan cua 5 thanh pho truc thuoc TW, kem cac cach viet (khoa da bo dau, bo tien to TP/Thanh pho/Tinh)
+    private static readonly (string Ten, string[] Khoa)[] TenChuan =
+    [
+        ("TP.HCM", ["hcm", "hochiminh", "saigon"]), ("Hà Nội", ["hanoi", "hn"]),
+        ("Đà Nẵng", ["danang"]), ("Hải Phòng", ["haiphong"]), ("Cần Thơ", ["cantho"]),
+    ];
+    private static readonly CultureInfo Vi = CultureInfo.GetCultureInfo("vi-VN");
+
+    // TV1: tinh/thanh = phan cuoi dia chi sau dau phay (bo duoi "Việt Nam"); gop cach viet khac hoa/thuong, co/khong dau
     public static string TinhThanh(string? diaChi)
     {
-        var cuoi = (diaChi ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).LastOrDefault() ?? "";
-        if (cuoi.Length == 0) return ChuaCoTinh;
-        var gon = new string(cuoi.Where(char.IsLetter).ToArray()).ToLowerInvariant();
-        if (gon is "tphcm" or "hcm" or "tphồchíminh" or "hồchíminh" or "thànhphốhồchíminh") return "TP.HCM";
-        if (gon is "tphànội" or "thànhphốhànội" or "hn") return "Hà Nội";
-        return cuoi;
+        var phan = (diaChi ?? "").Normalize(NormalizationForm.FormC)
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        while (phan.Count > 0 && Khoa(phan[^1]) is "" or "vietnam" or "vn") phan.RemoveAt(phan.Count - 1);
+        if (phan.Count == 0) return ChuaCoTinh;
+        var cuoi = phan[^1];
+        var khoa = BoTienTo(Khoa(cuoi));
+        foreach (var (ten, cacKhoa) in TenChuan)
+            if (cacKhoa.Contains(khoa)) return ten;
+        // Tinh khac: bo tien to, viet hoa chu dau de "đà nẵng"/"Tỉnh Đà Nẵng" ve cung mot nhom
+        var ten2 = Regex.Replace(cuoi, @"^\s*(thành\s+phố|tp\.?|tỉnh)\s+", "", RegexOptions.IgnoreCase);
+        ten2 = Regex.Replace(ten2.Trim(), @"\s+", " ");
+        return ten2.Length == 0 ? cuoi : Vi.TextInfo.ToTitleCase(ten2.ToLower(Vi));
+    }
+
+    // TV1: khoa so sanh: chi giu chu cai, bo dau tieng Viet, chu thuong
+    private static string Khoa(string s)
+    {
+        var sb = new StringBuilder();
+        foreach (var c in s.Normalize(NormalizationForm.FormD))
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark || !char.IsLetter(c)) continue;
+            sb.Append(c is 'đ' or 'Đ' ? 'd' : char.ToLowerInvariant(c));
+        }
+        return sb.ToString();
+    }
+
+    // TV1: bo tien to "thanhpho"/"tinh"/"tp" khoi khoa so sanh
+    private static string BoTienTo(string khoa)
+    {
+        foreach (var t in new[] { "thanhpho", "tinh", "tp" })
+            if (khoa.StartsWith(t) && khoa.Length > t.Length) return khoa[t.Length..];
+        return khoa;
     }
     /// <summary>Email gia cua khach vang lai (@khach.invalid) tinh la khong co email.</summary>
     public static bool CoEmailThat(string? email) => !string.IsNullOrWhiteSpace(email) && !email.Trim().EndsWith("@khach.invalid", StringComparison.OrdinalIgnoreCase);
@@ -171,7 +207,7 @@ public sealed class LocKhach
         if (CoEmail is bool e) ds.Add(new(e ? "Có email" : "Không có email", () => CoEmail = null));
         if (CoSdt is bool s) ds.Add(new(s ? "Có SĐT" : "Không có SĐT", () => CoSdt = null));
         if (ChiTieu.DangBat) ds.Add(new($"Tổng chi tiêu: {ChiTieu.MoTa(tien)}", ChiTieu.Xoa));
-        if (SoDon.DangBat) ds.Add(new($"Số đơn: {SoDon.MoTa(x => x.ToString("N0"))}", SoDon.Xoa));
+        if (SoDon.DangBat) ds.Add(new($"Số đơn hoàn thành: {SoDon.MoTa(x => x.ToString("N0"))}", SoDon.Xoa));
         return ds;
     }
 }

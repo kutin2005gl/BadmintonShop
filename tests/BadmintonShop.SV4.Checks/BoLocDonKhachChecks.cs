@@ -40,6 +40,11 @@ internal static partial class Program
             Eq("TP.HCM", LocKhach.TinhThanh("12 Lê Lợi, Q.1, TP.HCM")); Eq("TP.HCM", LocKhach.TinhThanh("Quận 1, Hồ Chí Minh"));
             Eq("TP.HCM", LocKhach.TinhThanh("Q.3, TP. Hồ Chí Minh")); Eq("Hà Nội", LocKhach.TinhThanh("Cầu Giấy, Hà Nội"));
             Eq("Đà Nẵng", LocKhach.TinhThanh("Đà Nẵng")); Eq(LocKhach.ChuaCoTinh, LocKhach.TinhThanh(null)); Eq(LocKhach.ChuaCoTinh, LocKhach.TinhThanh(" , "));
+            Eq("Hà Nội", LocKhach.TinhThanh("12 Kim Mã, hà nội")); Eq("Hà Nội", LocKhach.TinhThanh("Ba Đình, Ha Noi, Việt Nam"));
+            Eq("TP.HCM", LocKhach.TinhThanh("Q.1, TP. Hồ Chí Minh".Normalize(System.Text.NormalizationForm.FormD)));
+            Eq("TP.HCM", LocKhach.TinhThanh("Q.1, Thành phố Hồ Chí Minh, VN")); Eq("Đà Nẵng", LocKhach.TinhThanh("Hải Châu, đà nẵng"));
+            Eq("Đà Nẵng", LocKhach.TinhThanh("Hải Châu, TP. Đà Nẵng")); Eq("Bình Dương", LocKhach.TinhThanh("Thủ Dầu Một, tỉnh bình dương"));
+            Eq(LocKhach.ChuaCoTinh, LocKhach.TinhThanh("Việt Nam"));
             True(LocKhach.CoEmailThat("a@b.vn")); True(!LocKhach.CoEmailThat("0901@khach.invalid")); True(!LocKhach.CoEmailThat(" "));
             var l = new LocKhach(); l.Tinh.Add("TP.HCM"); l.Tinh.Add("Hà Nội");
             bool K(string? dc = "Q.1, TP.HCM", string? email = "a@b.vn", string? sdt = "0901", decimal mua = 0, int don = 0) => l.Khop(dc, homNay, email, sdt, mua, don, homNay);
@@ -47,7 +52,7 @@ internal static partial class Program
             l.XoaHet(); l.CoEmail = false; True(K(email: "x@khach.invalid")); True(!K());
             l.XoaHet(); l.CoSdt = true; True(!K(sdt: null)); l.CoSdt = false; True(K(sdt: ""));
             l.XoaHet(); l.SoDon.Duoi = 3; True(K(don: 3)); True(!K(don: 2)); l.ChiTieu.Tren = 1_000_000; l.ChiTieu.TrenNghiem = true; True(!K(don: 3, mua: 1_000_000));
-            Eq(2, l.SoDieuKien); Eq("Số đơn: ≥ 3", l.CacDieuKien(x => x.ToString("N0"))[1].Nhan);
+            Eq(2, l.SoDieuKien); Eq("Số đơn hoàn thành: ≥ 3", l.CacDieuKien(x => x.ToString("N0"))[1].Nhan);
         });
         Test("LD04 cua so Bo loc don hang / khach hang dung duoc va dem", () =>
         {
