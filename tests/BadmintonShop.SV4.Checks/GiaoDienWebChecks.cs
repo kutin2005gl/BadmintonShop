@@ -125,13 +125,21 @@ internal static partial class Program
             Eq(HttpStatusCode.Redirect,dx.StatusCode);Eq("0||3",await http.GetStringAsync("/__test/state"));   // gio + voucher mat, bo dem khoa tra cuu OTP con
             // SE-04/LOG-05/LOG-11: ho so
             await http.GetAsync("/__test/login");
-            async Task<string> LuuHoSo(string sdt,string diaChi="Dia chi")
+            async Task<string> LuuHoSo(string sdt,string diaChi="Dia chi",string tinh="Thành phố Hà Nội",string phuong="Phường Ba Đình")
             {
                 var form=await GetHtml(http,"/TaiKhoan/HoSo");
-                var r=await http.PostAsync("/TaiKhoan/HoSo",new FormUrlEncodedContent(new Dictionary<string,string>{["__RequestVerificationToken"]=Token(form),["HoTen"]="GD A",["SDT"]=sdt,["DiaChi"]=diaChi}));
+                var r=await http.PostAsync("/TaiKhoan/HoSo",new FormUrlEncodedContent(new Dictionary<string,string>{["__RequestVerificationToken"]=Token(form),["HoTen"]="GD A",["SDT"]=sdt,["DiaChi"]=diaChi,["TinhThanh"]=tinh,["PhuongXa"]=phuong}));
                 return WebUtility.HtmlDecode(await r.Content.ReadAsStringAsync());
             }
             string Sdt(int ma)=>Convert.ToString(DbHelper.ExecuteScalar("SELECT SDT FROM KhachHang WHERE MaKH=@m",new Microsoft.Data.SqlClient.SqlParameter("@m",ma)))??"";
+            string? DiaChi(int ma)=>DbHelper.ExecuteScalar("SELECT DiaChi FROM KhachHang WHERE MaKH=@m",new Microsoft.Data.SqlClient.SqlParameter("@m",ma)) as string;
+            // dia chi ho so: phai chon tinh/phuong tu danh sach, luu dang "chi tiet, phuong, tinh"; bo trong ca 3 o thi xoa dia chi
+            var hd=await LuuHoSo("0399000111","12 Kim Mã");Eq("12 Kim Mã, Phường Ba Đình, Thành phố Hà Nội",DiaChi(a));
+            True((await GetHtml(http,"/TaiKhoan/HoSo")).Contains("data-dia-chi"));
+            hd=await LuuHoSo("0399000111","le thanh ton","","");True(hd.Contains("Vui lòng chọn Tỉnh/Thành phố"));Eq("12 Kim Mã, Phường Ba Đình, Thành phố Hà Nội",DiaChi(a));
+            hd=await LuuHoSo("0399000111","le thanh ton",phuong:"");True(hd.Contains("Vui lòng chọn Phường/Xã"));
+            hd=await LuuHoSo("0399000111","");True(hd.Contains("Vui lòng nhập số nhà, tên đường"));
+            hd=await LuuHoSo("0399000111","","","");True(DiaChi(a)==null);
             var h=await LuuHoSo("+84 399-000-333");Eq("0399000333",Sdt(a));
             h=await LuuHoSo("123");True(h.Contains("Số điện thoại không hợp lệ"));Eq("0399000333",Sdt(a));
             DbHelper.ExecuteNonQuery("UPDATE KhachHang SET SDT=N'(0399) 000-222' WHERE MaKH=@m",new Microsoft.Data.SqlClient.SqlParameter("@m",b));   // SDT cu luu co ngoac

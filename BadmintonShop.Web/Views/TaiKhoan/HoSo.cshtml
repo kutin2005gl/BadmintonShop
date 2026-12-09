@@ -37,11 +37,7 @@
                 <span asp-validation-for="SDT" class="field-error"></span>
             </div>
 
-            <div class="field">
-                <label asp-for="DiaChi" class="field-label"></label>
-                <textarea asp-for="DiaChi" class="input-box" rows="3" autocomplete="street-address"></textarea>
-                <span asp-validation-for="DiaChi" class="field-error"></span>
-            </div>
+            <partial name="_ChonDiaChi" model="(Model.TinhThanh, Model.PhuongXa, Model.DiaChi)" />
 
             <button type="submit" class="btn-dark w-full">Lưu thay đổi</button>
         </form>
@@ -55,4 +51,5 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/chon-dia-chi.js" asp-append-version="true"></script>
 }

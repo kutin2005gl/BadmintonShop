@@ -1,0 +1,26 @@
+@* TV1: o dia chi dung chung cho Dang ky / Ho so: chon tinh/thanh, phuong/xa tu danh sach + so nha, ten duong *@
+@model (string? TinhThanh, string? PhuongXa, string? DiaChi)
+
+<fieldset class="field" data-dia-chi="@Url.Content("~/data/vn-units.json")">
+    <legend class="field-label">Địa chỉ <span class="font-normal text-gray-500">(không bắt buộc)</span></legend>
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div>
+            <label for="TinhThanh" class="sr-only">Tỉnh/Thành phố</label>
+            <select id="TinhThanh" name="TinhThanh" class="input-box" data-chon="@Model.TinhThanh" autocomplete="address-level1" disabled>
+                <option value="">Đang tải danh sách…</option>
+            </select>
+            @Html.ValidationMessage("TinhThanh", new { @class = "field-error" })
+        </div>
+        <div>
+            <label for="PhuongXa" class="sr-only">Phường/Xã</label>
+            <select id="PhuongXa" name="PhuongXa" class="input-box" data-chon="@Model.PhuongXa" autocomplete="address-level2" disabled>
+                <option value="">Chọn tỉnh/thành trước</option>
+            </select>
+            @Html.ValidationMessage("PhuongXa", new { @class = "field-error" })
+        </div>
+    </div>
+    <label for="DiaChi" class="sr-only">Số nhà, tên đường</label>
+    <input type="text" id="DiaChi" name="DiaChi" class="input-box mt-3" value="@Model.DiaChi" maxlength="255" autocomplete="street-address" placeholder="Số nhà, tên đường" />
+    @Html.ValidationMessage("DiaChi", new { @class = "field-error" })
+    <p class="field-help hidden" data-goi-y role="status"></p>
+</fieldset>

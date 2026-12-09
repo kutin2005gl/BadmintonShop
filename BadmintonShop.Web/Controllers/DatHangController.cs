@@ -68,12 +68,6 @@ public class DatHangController : Controller
         return View("Index", vm);
     }
 
-    // TV1: gop dia chi chi tiet, phuong/xa, tinh/thanh thanh mot chuoi dia chi giao
-    private static string GopDiaChi(string? chiTiet, string? phuongXa, string? tinhThanh)
-        => string.IsNullOrWhiteSpace(chiTiet)
-            ? ""
-            : string.Join(", ", new[] { chiTiet, phuongXa, tinhThanh }.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x!.Trim()));
-
     // TV3: bam "Dat hang" -> tao don trong 1 transaction
     [HttpPost, ValidateAntiForgeryToken]
     public IActionResult XacNhan(string? diaChi, string? hinhThucTT, string? hoTen, string? sdt, string? ghiChu,
@@ -95,7 +89,7 @@ public class DatHangController : Controller
             GhiChu = ghiChu ?? "",
             HinhThucTT = tt,
         };
-        var diaChiGiao = GopDiaChi(diaChi, phuongXa, tinhThanh);
+        var diaChiGiao = DiaChiNhap.Gop(diaChi, phuongXa, tinhThanh);
 
         try
         {

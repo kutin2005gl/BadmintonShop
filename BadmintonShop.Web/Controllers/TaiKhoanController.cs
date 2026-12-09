@@ -157,6 +157,7 @@ public class TaiKhoanController : Controller
         if (User.Identity?.IsAuthenticated == true)
             return RedirectToAction("Index", "Home");
 
+        var diaChi = DiaChiNhap.KiemTraHoSo(model.DiaChi, model.PhuongXa, model.TinhThanh, ModelState, nameof(model.DiaChi));
         if (!ModelState.IsValid)
             return View(model);
 
@@ -189,7 +190,7 @@ public class TaiKhoanController : Controller
             // TV1: luu SDT dang chuan 0xxxxxxxxx de khop voi khach vang lai / tra cuu don
             // SDT đã qua [SoDienThoaiVN] nên chuẩn hóa không thể thất bại; để trống thì lưu null
             SDT = KhachHangRepository.ChuanHoaSDT(model.SDT),
-            DiaChi = model.DiaChi
+            DiaChi = diaChi
         };
 
         try
@@ -276,6 +277,7 @@ public class TaiKhoanController : Controller
         // Email luôn lấy từ database, không tin dữ liệu gửi từ trình duyệt.
         model.Email = khachHang.Email;
 
+        var diaChi = DiaChiNhap.KiemTraHoSo(model.DiaChi, model.PhuongXa, model.TinhThanh, ModelState, nameof(model.DiaChi));
         if (!ModelState.IsValid)
             return View(model);
 
@@ -292,7 +294,7 @@ public class TaiKhoanController : Controller
             maKH.Value,
             model.HoTen,
             model.SDT,
-            model.DiaChi
+            diaChi
         );
 
         if (!thanhCong)

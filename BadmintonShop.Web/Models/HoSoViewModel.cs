@@ -19,6 +19,14 @@ public class HoSoViewModel
     public string? SDT { get; set; }
 
     [StringLength(255, ErrorMessage = "Địa chỉ tối đa 255 ký tự")]
-    [Display(Name = "Địa chỉ")]
+    [Display(Name = "Địa chỉ chi tiết")]
     public string? DiaChi { get; set; }
+
+    [StringLength(100, ErrorMessage = "Tỉnh/Thành phố không hợp lệ")]
+    [Display(Name = "Tỉnh/Thành phố")]
+    public string? TinhThanh { get; set; }
+
+    [StringLength(100, ErrorMessage = "Phường/Xã không hợp lệ")]
+    [Display(Name = "Phường/Xã")]
+    public string? PhuongXa { get; set; }
 }
