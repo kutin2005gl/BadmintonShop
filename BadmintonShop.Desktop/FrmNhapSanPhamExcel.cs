@@ -22,7 +22,7 @@ public sealed class FrmNhapSanPhamExcel : Form
     protected override async void OnLoad(EventArgs e)
     {
         base.OnLoad(e);if(!QuyenForm.KiemTraKhiMo(this,ChucNang.SanPhamDanhMucKhuyenMai))return;
-        await ShopTheme.Load(this,()=> (new DanhMucRepository().LayDanhSachHienThi(),new SanPhamRepository().LayDanhSachHienThi()),
+        await ShopTheme.Load(this,()=> (new DanhMucBUS().LayDanhSachHienThi(),new SanPhamRepository().LayDanhSachHienThi()),
             data=> { categories=data.Item1;existing=data.Item2; });
     }
     private void Mau()=>Sv4Ui.Chay(this,ChucNang.SanPhamDanhMucKhuyenMai,()=>

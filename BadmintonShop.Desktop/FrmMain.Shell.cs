@@ -170,7 +170,7 @@ public partial class FrmMain
         try
         {
             bool don = navigation.ContainsKey(typeof(FrmDonHang)), dg = navigation.ContainsKey(typeof(FrmQuanLyDanhGia));
-            var (soDon, soDg) = await Task.Run(() => (don ? new BadmintonShop.Core.DataAccess.HoaDonRepository().DemChoXacNhan() : 0,
+            var (soDon, soDg) = await Task.Run(() => (don ? new BadmintonShop.Core.Services.HoaDonBUS().DemChoXacNhan() : 0,
                                                       dg ? new BadmintonShop.Core.DataAccess.DanhGiaRepository().DemChoDuyet() : 0));
             if (IsDisposed) return;
             if (navigation.TryGetValue(typeof(FrmDonHang), out var b1)) b1.Badge = soDon;

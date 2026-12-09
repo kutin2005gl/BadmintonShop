@@ -271,7 +271,7 @@ public class FrmDonHang : Form, ITrangCoTieuDe
     {
         var from=tu.Value.Date;var to=den.Value.Date;
         var scope=$"{DbHelper.ConnectionString}|{PhienDangNhap.MaTK}|{PhienDangNhap.VaiTro}|{DbHelper.DauHieuDuLieu}";
-        await ShopTheme.Load(this,()=>lists.Lay((from,to),scope,()=>new HoaDonRepository().LayDanhSachHienThi(from,to)),rows=>
+        await ShopTheme.Load(this,()=>lists.Lay((from,to),scope,()=>new HoaDonBUS().LayDanhSachHienThi(from,to)),rows=>
         {
             source=rows;capNhat=DateTime.Now;ApDungLoc(chiTiet:false);
             TieuDeDoi?.Invoke(this,EventArgs.Empty);
@@ -420,7 +420,7 @@ public class FrmDonHang : Form, ITrangCoTieuDe
         var scope=$"{DbHelper.ConnectionString}|{PhienDangNhap.MaTK}|{PhienDangNhap.VaiTro}|{DbHelper.DauHieuDuLieu}";
         try
         {
-            var detail=await Task.Run(()=>details.Lay(ma,scope,()=>new HoaDonRepository().LayChiTietHienThi(ma)));
+            var detail=await Task.Run(()=>details.Lay(ma,scope,()=>new HoaDonBUS().LayChiTietHienThi(ma)));
             if(IsDisposed || version!=detailVersion)return;
             DungThe(detail);ThongBao(supported?"":noSupport);
         }
@@ -438,15 +438,15 @@ public class FrmDonHang : Form, ITrangCoTieuDe
         if(grid.DataSource is DataTable table && table.ExtendedProperties["HoTroLyDoHuy"] is false)
             throw new InvalidOperationException("CSDL thiếu trường lý do hủy theo bản SV4. Chỉ xem/xuất đơn; liên hệ quản trị viên trước khi cập nhật trạng thái.");
         int ma=Ma();string cu=(string)grid.CurrentRow!.Cells["TrangThai"].Value;
-        if(!QuyTacBanHang.DuocChuyen(cu,moi))throw new InvalidOperationException("Sai luồng trạng thái. Chỉ hủy khi Chờ xác nhận hoặc Đã xác nhận.");
+        HoaDonBUS.KiemTraChuyen(cu,moi);
         string? lyDo=null;
-        if(moi=="Đã hủy") { lyDo=Sv4Ui.NhapLyDo(this);if(lyDo==null)return;QuyTacBanHang.BatBuoc(lyDo,500,"Lý do hủy"); }
+        if(moi=="Đã hủy") { lyDo=Sv4Ui.NhapLyDo(this);if(lyDo==null)return;HoaDonBUS.KiemTraLyDoHuy(lyDo); }
         if(!Sv4Ui.XacNhan(this,$"Chuyển đơn {ma}: {cu} → {moi}?"))return;
         GhiTrangThai(ma,cu,moi,lyDo);
     });
     private async void GhiTrangThai(int ma,string cu,string moi,string? lyDo)
     {
-        var success=await ShopTheme.Load(this,()=> { new HoaDonRepository().ChuyenTrangThai(ma,cu,moi,lyDo);return true; },_=>{});
+        var success=await ShopTheme.Load(this,()=> { new HoaDonBUS().ChuyenTrangThai(ma,cu,moi,lyDo);return true; },_=>{});
         if(success)Nap();
     }
     private void Xuat()
@@ -457,7 +457,7 @@ public class FrmDonHang : Form, ITrangCoTieuDe
     }
     private async void GhiPdf(string path,int ma)
     {
-        var success=await ShopTheme.Load(this,()=> { var repo=new HoaDonRepository();var hd=repo.LayTheoMa(ma)??throw new InvalidOperationException("Không tìm thấy hóa đơn.");XuatTaiLieu.HoaDonPdf(path,hd,repo.LayChiTietHienThi(ma));return true; },_=>{});
+        var success=await ShopTheme.Load(this,()=> { var bus=new HoaDonBUS();var hd=bus.LayTheoMa(ma)??throw new InvalidOperationException("Không tìm thấy hóa đơn.");XuatTaiLieu.HoaDonPdf(path,hd,bus.LayChiTietHienThi(ma));return true; },_=>{});
         if(success)MessageBox.Show(this,"Đã xuất hóa đơn PDF.");
     }
 }
