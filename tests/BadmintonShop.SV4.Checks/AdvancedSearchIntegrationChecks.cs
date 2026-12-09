@@ -9,7 +9,7 @@ internal static partial class Program
     private static void AdvancedSearchIntegrationChecks()
     {
         PhienDangNhap.BatDau(1,nv,"search-check","Demo",VaiTro.Admin);
-        Test("DB-A01 SQL-backed advanced dialog / boundaries / OR cities / NOT canceled / cached list",()=>
+        Test("DB-A01 order filter dialog / total boundaries / NOT canceled / unpaid / cached list",()=>
         {
             int[] amounts=[999999,1000000,2000000,2000001];var ids=new List<int>();
             for(int i=0;i<amounts.Length;i++)
@@ -28,29 +28,26 @@ internal static partial class Program
             // Warm each row's detail to count subsequent filtering and selection together.
             foreach(DataGridViewRow row in grid.Rows) { grid.CurrentCell=row.Cells["TongTien"];WaitUi(form); }
             using var counter=new SqlCounter();
-            void Apply(int field1,string op1,string val1,int field2,string op2,string val2,string join,bool not=false,bool second=true)
+            // TV1: cửa sổ "Bộ lọc đơn hàng" (plan mục 5): xóa bộ lọc cũ, đặt điều kiện mới rồi bấm "Xem N đơn"
+            void Apply(Action<FrmLocDonHang> chinh)
             {
                 Exception? error=null;
                 using var timer=new System.Windows.Forms.Timer { Interval=100 };
                 timer.Tick+=(_,_)=>
                 {
-                    var dialog=Application.OpenForms.OfType<FrmLocNangCao>().FirstOrDefault();if(dialog==null)return;timer.Stop();
-                    try
-                    {
-                        var combos=Controls(dialog).OfType<ComboBox>().ToArray();var inputs=Controls(dialog).OfType<TextBox>().ToArray();var checks=Controls(dialog).OfType<CheckBox>().ToArray();
-                        combos[0].SelectedIndex=field1;combos[1].SelectedItem=op1;inputs[0].Text=val1;checks[0].Checked=not;
-                        combos[2].SelectedIndex=field2;combos[3].SelectedItem=op2;inputs[1].Text=val2;combos[4].SelectedItem=join;checks[2].Checked=second;
-                        Controls(dialog).OfType<Button>().Single(b=>b.Text=="Áp dụng").PerformClick();
-                    }
+                    var dialog=Application.OpenForms.OfType<FrmLocDonHang>().FirstOrDefault();if(dialog==null)return;timer.Stop();
+                    try { dialog.XoaBoLoc();chinh(dialog);Controls(dialog).OfType<Button>().Single(b=>b.Text.StartsWith("Xem ")).PerformClick(); }
                     catch(Exception ex) { error=ex;dialog.Close(); }
                 };
-                timer.Start();Button("Lọc").PerformClick();WaitUi(form);if(error!=null)throw error;
+                timer.Start();Controls(form).OfType<Button>().Single(b=>b.Text.StartsWith("Bộ lọc")).PerformClick();WaitUi(form);if(error!=null)throw error;
             }
             string Ids()=>string.Join(",",grid.Rows.Cast<DataGridViewRow>().Select(r=>Convert.ToInt32(r.Cells["MaHD"].Value)).Order());
-            Apply(0,">=","1000000",0,"<=","2000000","AND");Eq(string.Join(",",ids.Skip(1).Take(2)),Ids());
-            Apply(4,"=","TP.HCM",4,"=","Hà Nội","OR");Eq(string.Join(",",ids.Take(2)),Ids());
-            Apply(2,"=","Đã hủy",2,"=","Đã hủy","AND",not:true,second:false);Eq(string.Join(",",new[]{ids[0],ids[1],ids[3]}),Ids());
-            Eq(0,counter.Count);Ghi("SQL advanced dialog AND/OR/NOT + selection after detail warm-up=0");
+            Apply(d=> { var o=Controls(d).OfType<TextBox>().ToArray();o[0].Text="1000000";o[1].Text="2000000"; });Eq(string.Join(",",ids.Skip(1).Take(2)),Ids());
+            True(Controls(form).OfType<Button>().Any(b=>b.Text=="Bộ lọc (1)"));
+            Apply(d=> { d.KetQua.TrangThai.Add("Đã hủy");Controls(d).OfType<RadioButton>().Single(r=>r.Text=="Trừ").Checked=true; });Eq(string.Join(",",new[]{ids[0],ids[1],ids[3]}),Ids());
+            True(Controls(form).OfType<Button>().Any(b=>b.Visible && b.Text.StartsWith("Trạng thái: trừ Đã hủy")));
+            Apply(d=>Controls(d).OfType<RadioButton>().Single(r=>r.Text=="Chưa thanh toán").Checked=true);Eq(ids[2].ToString(),Ids());
+            Eq(0,counter.Count);Ghi("SQL order filter dialog range / NOT canceled / unpaid + selection after detail warm-up=0");
             using var bitmap=new Bitmap(form.Width,form.Height);form.DrawToBitmap(bitmap,form.ClientRectangle);bitmap.Save(Path.Combine(output,"advanced-search.png"));form.Close();
         });
         Test("DB-C04 exact expiry queries SQL again / cached snapshot before expiry",()=>

@@ -29,18 +29,18 @@ Quy tắc: giữ nguyên cách chạy và câu thông báo lỗi, chỉ đổi c
 Theo mockup "Bộ lọc sản phẩm": giá từ–đến, tồn kho, danh mục, thương hiệu, đang bán.
 Mockup: https://claude.ai/artifact/DAFnf1KNKjzNosenAZ22q9
 
-### [ ] 3. Dọn dữ liệu demo, trên máy sẽ chạy demo (09/12)
+### [x] 3. Dọn dữ liệu demo, trên máy sẽ chạy demo (09/12)
 
 Mở màn Khuyến mãi và kiểm tra:
 
-- [ ] "Voucher chào khách mới" đang bật (để dùng được WELCOME10, BADMINTON20).
-- [ ] Tắt các chương trình thử nghiệm, ví dụ chương trình tên "test".
+- [x] "Voucher chào khách mới" đang bật (để dùng được WELCOME10, BADMINTON20).
+- [x] Tắt các chương trình thử nghiệm, ví dụ chương trình tên "test".
 
 ### [x] 4. Nhập khách hàng từ Excel (09/12)
 
 Theo mockup "Nhập khách hàng từ Excel" (cùng link trên). Có thêm nghiệp vụ mới nên báo cả nhóm trước khi gộp.
 
-### [ ] 5. Nếu còn giờ
+### [x] 5. Nếu còn giờ
 
 Đổi bộ lọc Đơn hàng và Khách hàng theo mockup. Hai phần này hiện đã đạt yêu cầu.
 

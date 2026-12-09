@@ -54,7 +54,7 @@ internal static partial class Program
         PhienDangNhap.BatDau(1, nv, "customer-search-check", "Demo", VaiTro.Admin);
         try
         {
-            Test("DB-A02 customer form / HCM OR Hanoi preset / zero purchases / zero SQL while filtering", () =>
+            Test("DB-A02 customer filter dialog / HCM OR Hanoi / zero purchases / zero SQL while filtering", () =>
             {
                 var db = new SqlConnectionStringBuilder(DbHelper.ConnectionString);
                 True(dbTamDaTao.Any(d => d.Server == db.DataSource && d.Name == db.InitialCatalog));
@@ -92,15 +92,15 @@ internal static partial class Program
                     timer.Stop();
                     try
                     {
-                        Eq("Lọc nâng cao khách hàng", dialog.Text);
-                        Controls(dialog).OfType<Button>().Single(b => b.Text == "TP.HCM hoặc Hà Nội").PerformClick();
-                        Controls(dialog).OfType<Button>().Single(b => b.Text == "Áp dụng").PerformClick();
+                        Eq("Bộ lọc khách hàng", dialog.Text);
+                        ((FrmLocKhachHang)dialog).KetQua.Tinh.UnionWith(["TP.HCM", "Hà Nội"]);
+                        Controls(dialog).OfType<Button>().Single(b => b.Text.StartsWith("Xem ")).PerformClick();
                         daApDung = dialog.DialogResult == DialogResult.OK;
                     }
                     catch (Exception ex) { loi = ex; dialog.Close(); }
                 };
                 timer.Start();
-                Controls(form).OfType<Button>().Single(b => b.Text == "Lọc nâng cao").PerformClick();
+                Controls(form).OfType<Button>().Single(b => b.Text.StartsWith("Bộ lọc")).PerformClick();
                 timer.Stop();
                 if (loi != null) throw loi;
                 True(daApDung);
@@ -115,7 +115,7 @@ internal static partial class Program
                     Eq(0, row.Field<int>("SoDon"));
                 }
                 True(!ketQua.Any(r => ids.Skip(3).Contains(r.Field<int>("MaKH"))));
-                True(Controls(form).OfType<Label>().Any(l => l.Visible && l.Text.Contains("OR DiaChi chứa 'Hà Nội'")));
+                True(Controls(form).OfType<Button>().Any(b => b.Visible && b.Text.StartsWith("Tỉnh/Thành: TP.HCM hoặc Hà Nội")));
                 Eq(truyVanBanDau, counter.Count);
             });
         }
