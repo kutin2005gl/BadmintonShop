@@ -14,10 +14,10 @@ public class FrmKhachHang : Form, ITrangCoTieuDe
     private OTimKiem tim = null!;
     private ChonMuc trangThai = null!, sapXep = null!;
     private Label tong = null!;
-    private Label moTaLoc = null!;
     private FlowLayoutPanel dongLoc = null!;
     private DataTable? data;
-    private Func<DataRow, bool>? locNangCao;
+    private readonly LocKhach locKH = new();   // cửa sổ "Bộ lọc khách hàng" (plan mục 5)
+    private Button nutLoc = null!;
     private string tuKhoaDaTim = "";
 
     public string? PhuDe => data == null ? null
@@ -52,19 +52,15 @@ public class FrmKhachHang : Form, ITrangCoTieuDe
         sapXep = new ChonMuc("Mới nhất", "Mua nhiều tiền nhất", "Nhiều đơn nhất", "Tên A–Z");
         trangThai.DaChon += (_, _) => GanBoLoc();
         sapXep.DaChon += (_, _) => GanBoLoc();
-        var loc = ShopTheme.Nut(new Button { Text = "Lọc nâng cao" }, ShopTheme.KieuNut.Phu, "\uE71C");
-        loc.Click += (_, _) => MoLocNangCao();
+        nutLoc = ShopTheme.Nut(new Button { Text = "Bộ lọc" }, ShopTheme.KieuNut.Phu, "\uE71C");
+        nutLoc.Click += (_, _) => MoBoLoc();
         var taiLai = ShopTheme.Nut(new Button { Text = "Tải lại" }, ShopTheme.KieuNut.Nhat, "\uE72C");
         taiLai.Click += (_, _) => { tim.Hop.Clear(); Nap(taiMoi: true); };
         var thanhLoc = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true, BackColor = ShopTheme.Background, Padding = new Padding(0, S(4), 0, S(12)) };
-        foreach (Control c in new Control[] { tim, trangThai, sapXep, loc, taiLai }) { c.Margin = new Padding(0, 0, S(10), S(6)); thanhLoc.Controls.Add(c); }
+        foreach (Control c in new Control[] { tim, trangThai, sapXep, nutLoc, taiLai }) { c.Margin = new Padding(0, 0, S(10), S(6)); thanhLoc.Controls.Add(c); }
 
-        moTaLoc = new Label { AutoSize = true, UseMnemonic = false, ForeColor = ShopTheme.Accent, Margin = new Padding(0, S(6), S(10), 0) };
-        var boLoc = new LinkLabel { Text = "Bỏ lọc", AutoSize = true, LinkColor = ShopTheme.Danger, Margin = new Padding(0, S(6), 0, 0) };
-        boLoc.LinkClicked += (_, _) => DatLocNangCao(null, "");
-        dongLoc = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Visible = false, Padding = new Padding(0, 0, 0, S(10)) };
-        dongLoc.SizeChanged += (_, _) => moTaLoc.MaximumSize = new Size(Math.Max(1, dongLoc.ClientSize.Width - S(90)), 0);
-        dongLoc.Controls.AddRange([moTaLoc, boLoc]);
+        // dòng chip điều kiện đang lọc, mỗi chip có × để bỏ riêng
+        dongLoc = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Visible = false, WrapContents = true, Padding = new Padding(0, 0, 0, S(10)) };
 
         luoi = LuoiTrang.Tao();
         luoi.Columns.Add(new DataGridViewTextBoxColumn { Name = "Them", ReadOnly = true });
@@ -112,8 +108,8 @@ public class FrmKhachHang : Form, ITrangCoTieuDe
         }, dt => dt.Rows.Count == 0);
     }
 
-    // TV1: Mở trình tạo điều kiện trên danh sách khách đã nạp.
-    private void MoLocNangCao()
+    // TV1: Mở cửa sổ "Bộ lọc khách hàng"; nút "Xem N khách" đếm trên danh sách đã nạp (theo từ khóa và trạng thái đang chọn).
+    private void MoBoLoc()
     {
         if (!QuyenForm.DuQuyen(Quyen)) return;
         if (data == null)
@@ -121,27 +117,33 @@ public class FrmKhachHang : Form, ITrangCoTieuDe
             MessageBox.Show(this, "Hãy tải danh sách khách hàng trước.", "Bộ lọc khách hàng");
             return;
         }
-        using var dialog = new FrmLocNangCaoKhachHang(data);
-        if (dialog.ShowDialog(this) == DialogResult.OK) DatLocNangCao(dialog.KetQua, dialog.MoTa);
+        var nen = KhachHangBUS.Tim(data, tuKhoaDaTim).Where(KhopTrangThai).ToList();
+        var tinh = data.AsEnumerable().Select(r => LocKhach.TinhThanh(r.Field<string?>("DiaChi"))).Distinct()
+            .OrderBy(x => x == LocKhach.ChuaCoTinh).ThenBy(x => x, StringComparer.Create(ShopTheme.Vietnamese, true)).ToList();
+        using var dialog = new FrmLocKhachHang(locKH, tinh, l => nen.Count(r => KhopBoLoc(l, r)));
+        if (dialog.ShowDialog(this) == DialogResult.OK) { locKH.GanTu(dialog.KetQua); BoLocDoi(); }
     }
 
-    // TV1: Hiện hoặc bỏ bộ lọc nâng cao và áp dụng ngay trên dữ liệu đã nạp.
-    private void DatLocNangCao(Func<DataRow, bool>? kiemTra, string moTa)
+    // TV1: Cập nhật số điều kiện trên nút, vẽ lại dòng chip rồi lọc lại.
+    private void BoLocDoi()
     {
-        locNangCao = kiemTra;
-        moTaLoc.Text = $"Bộ lọc nâng cao: {moTa}";
-        dongLoc.Visible = kiemTra != null;
+        nutLoc.Text = locKH.SoDieuKien == 0 ? "Bộ lọc" : $"Bộ lọc ({locKH.SoDieuKien})";
+        ThanhDieuKien.Ve(dongLoc, locKH.CacDieuKien(t => t.ToString("N0", ShopTheme.Vietnamese) + " đ"), BoLocDoi);
         // Qua Nap: kiểm lại quyền và dấu hiệu dữ liệu/TTL của cache (trùng thì không chạy SQL) trước khi hiện kết quả
         Nap();
     }
+
+    private bool KhopTrangThai(DataRow r) => trangThai.Chon == 0 || r.Field<bool>("TrangThai") == (trangThai.Chon == 1);
+    private static bool KhopBoLoc(LocKhach l, DataRow r)
+        => l.Khop(r.Field<string?>("DiaChi"), Convert.ToDateTime(r["NgayDangKy"]), r.Field<string?>("Email"), r.Field<string?>("SDT"),
+            Convert.ToDecimal(r["TongMua"]), Convert.ToInt32(r[r.Table.Columns.Contains("SoDonHoanThanh") ? "SoDonHoanThanh" : "SoDon"]), DateTime.Today);
 
     // TV1: Kết hợp từ khóa, trạng thái và điều kiện nâng cao rồi sắp xếp trong bộ nhớ.
     private void GanBoLoc()
     {
         if (data == null) return;
         var ketQuaTim = KhachHangBUS.Tim(data, tuKhoaDaTim);
-        var rows = ketQuaTim.Where(r => (trangThai.Chon == 0 || r.Field<bool>("TrangThai") == (trangThai.Chon == 1))
-            && (locNangCao?.Invoke(r) ?? true));
+        var rows = ketQuaTim.Where(r => KhopTrangThai(r) && KhopBoLoc(locKH, r));
         rows = sapXep.Chon switch
         {
             1 => rows.OrderByDescending(r => Convert.ToDecimal(r["TongMua"])),

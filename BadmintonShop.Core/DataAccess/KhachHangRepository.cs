@@ -211,6 +211,7 @@ public class KhachHangRepository
         const string sql = @"
             SELECT kh.MaKH, kh.HoTen, kh.SDT, kh.Email, kh.DiaChi, kh.NgayDangKy, kh.TrangThai,
                    COUNT(hd.MaHD) AS SoDon,
+                   COUNT(CASE WHEN hd.TrangThai = N'Hoàn thành' THEN 1 END) AS SoDonHoanThanh,
                    ISNULL(SUM(CASE WHEN hd.TrangThai = N'Hoàn thành' THEN hd.TongTien END), 0) AS TongMua
             FROM KhachHang kh
             LEFT JOIN HoaDon hd ON hd.MaKH = kh.MaKH AND hd.TrangThai <> N'Đã hủy'
