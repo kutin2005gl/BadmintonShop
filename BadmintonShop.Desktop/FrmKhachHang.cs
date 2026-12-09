@@ -22,10 +22,18 @@ public class FrmKhachHang : Form, ITrangCoTieuDe
 
     public string? PhuDe => data == null ? null
         : $"{data.Rows.Count:N0} khách hàng · {data.AsEnumerable().Count(r => r.Field<bool>("TrangThai")):N0} đang hoạt động";
-    public IReadOnlyList<Control> NutTieuDe => [];
+    public IReadOnlyList<Control> NutTieuDe => [nutExcel];
     public event EventHandler? TieuDeDoi;
 
-    public FrmKhachHang() { InitializeComponent(); }
+    private readonly Button nutExcel;
+
+    public FrmKhachHang()
+    {
+        // TV1: nhập khách hàng mới từ file Excel (plan mục 4)
+        nutExcel = ShopTheme.Nut(new Button { Text = "Nhập Excel" }, ShopTheme.KieuNut.Phu, "");
+        nutExcel.Click += (_, _) => Sv4Ui.Chay(this, Quyen, () => { using var f = new FrmNhapKhachHangExcel(); f.ShowDialog(this); if (f.DaNhap) Nap(taiMoi: true); });
+        InitializeComponent();
+    }
     private int S(int v) => LogicalToDeviceUnits(v);
 
     // TV1: Khởi tạo lưới khách hàng, thanh lọc và dòng mô tả điều kiện.
