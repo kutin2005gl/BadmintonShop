@@ -2,7 +2,7 @@
 
 Lập ngày 08/12/2026. Đóng băng code: **09/12**. Bảo vệ: **10/12**.
 
-Trạng thái: mục 1 đã xong (nhánh `feature/them-lop-bus`), các mục khác chưa bắt đầu.
+Trạng thái (09/12): mục 1–5 đã xong và đã gộp vào `develop` (PR #101–#106). Còn phần "Chốt sổ tối 09/12".
 
 ## Việc cần làm (theo thứ tự)
 
@@ -43,6 +43,8 @@ Theo mockup "Nhập khách hàng từ Excel" (cùng link trên). Có thêm nghi�
 ### [x] 5. Nếu còn giờ
 
 Đổi bộ lọc Đơn hàng và Khách hàng theo mockup. Hai phần này hiện đã đạt yêu cầu.
+
+Đã gộp ngày 09/12: PR #105, kèm bản sửa sau review ở PR #106 (gom cách viết tỉnh/thành, ghi rõ "Số đơn hoàn thành").
 
 ## Chốt sổ tối 09/12
 
