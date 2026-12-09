@@ -203,9 +203,9 @@ public class FrmPOS : Form, IUnsavedWork
         bool success=await ShopTheme.Load(this,()=>
         {
             var rows=new SanPhamRepository().LayTatCa().Where(x=>x.TrangThai=="Đang bán").ToList();
-            var dm=new DanhMucRepository().LayTatCa().ToDictionary(d=>d.MaDM,d=>d.TenDanhMuc);
+            var dm=new DanhMucBUS().LayTatCa().ToDictionary(d=>d.MaDM,d=>d.TenDanhMuc);
             var giam=new KhuyenMaiRepository().LayPhanTramTatCaSanPham(DateTime.Today);
-            return new DuLieuPOS(rows,new HoaDonRepository().HoTroPOS(),dm,giam,DocAnh(rows,thumb));
+            return new DuLieuPOS(rows,new HoaDonBUS().HoTroPOS(),dm,giam,DocAnh(rows,thumb));
         },result=>
         {
             hoTroPOS=result.Ready;DungThe(result);
@@ -404,13 +404,13 @@ public class FrmPOS : Form, IUnsavedWork
             if(!hoTroPOS || baoGia==null || !baoGia.CoTheDatHang || baoGia.LoiVoucher!=null || baoGia.Dong.Count!=gio.Count || MaVoucher()!=voucherYeuCau)
                 throw new InvalidOperationException("Hãy áp dụng mã và xem lại báo giá hợp lệ trước khi thanh toán.");
             var quote=baoGia;var cash=tien.Value;var employee=PhienDangNhap.MaNV;var token=yeuCau;
-            if(cash<quote.TongThanhToan)throw new ArgumentException("Khách chưa đưa đủ tiền.");
+            HoaDonBUS.KiemTraThanhToan(quote,cash);
             if(!Sv4Ui.XacNhan(this,$"Lưu hóa đơn và thu {quote.TongThanhToan:N0} đồng?"))return;
             dangLuu=true;luu.Enabled=false;
             bool changed=false;
             var success=await ShopTheme.Load(this,()=>
             {
-                try { return (Ma:(int?)new HoaDonRepository().ThanhToanPOS(employee,quote,cash,token),Moi:(KetQuaGioHang?)null); }
+                try { return (Ma:(int?)new HoaDonBUS().ThanhToan(employee,quote,cash,token),Moi:(KetQuaGioHang?)null); }
                 catch(GiaThanhToanThayDoiException ex) { return (Ma:(int?)null,Moi:(KetQuaGioHang?)ex.GioMoi); }
             },result=>
             {
@@ -442,7 +442,7 @@ public class FrmPOS : Form, IUnsavedWork
     }
     private async void GhiPdf(string path,int ma)
     {
-        var success=await ShopTheme.Load(this,()=> { var r=new HoaDonRepository();XuatTaiLieu.HoaDonPdf(path,r.LayTheoMa(ma)!,r.LayChiTietHienThi(ma));return true; },_=>{});
+        var success=await ShopTheme.Load(this,()=> { var r=new HoaDonBUS();XuatTaiLieu.HoaDonPdf(path,r.LayTheoMa(ma)!,r.LayChiTietHienThi(ma));return true; },_=>{});
         if(success)MessageBox.Show(this,"Đã xuất PDF.");
     }
 }
