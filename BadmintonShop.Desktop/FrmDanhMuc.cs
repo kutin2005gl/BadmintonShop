@@ -105,12 +105,12 @@ public class FrmDanhMuc : Form, IUnsavedWork, ITrangCoTieuDe
     {
         if(HasUnsavedWork && !Sv4Ui.XacNhan(this,"Tải lại và bỏ thay đổi chưa lưu?"))return;
         // số sản phẩm của từng danh mục chỉ để hiển thị
-        await ShopTheme.Load(this,()=>(Rows:new DanhMucRepository().LayTatCa(),
+        await ShopTheme.Load(this,()=>(Rows:new DanhMucBUS().LayTatCa(),
                 Dem:new SanPhamRepository().LayDanhSachHienThi().Rows.Cast<System.Data.DataRow>().GroupBy(r=>Convert.ToInt32(r["MaDM"])).ToDictionary(g=>g.Key,g=>g.Count())),
             kq=> { all=kq.Rows;soSP=kq.Dem;ApDungLoc();Moi();TieuDeDoi?.Invoke(this,EventArgs.Empty); },kq=>kq.Rows.Count==0);
     }
     private void Loc() { if(HasUnsavedWork && !Sv4Ui.XacNhan(this,"Lọc lại và bỏ thay đổi danh mục chưa lưu?"))return;ApDungLoc();Moi(); }
-    private void ApDungLoc() { var keyword=search.Hop.Text.Trim();grid.DataSource=all.Where(d=>$"{d.TenDanhMuc} {d.MoTa}".Contains(keyword,StringComparison.CurrentCultureIgnoreCase)).ToList(); }
+    private void ApDungLoc() { var keyword=search.Hop.Text.Trim();grid.DataSource=DanhMucBUS.Tim(all,keyword); }
     private void TaoMoi() { if(!HasUnsavedWork || Sv4Ui.XacNhan(this,"Bỏ thay đổi để tạo danh mục mới?"))Moi(); }
     private void Moi() { ma=0;maNhan.Text="Danh mục mới";maPhu.Text="Chưa có mã";ten.Clear();moTa.Clear();original="\n";grid.ClearSelection();ten.Focus(); }
     private void Chay(Action a)=>Sv4Ui.Chay(this,Quyen,a);
@@ -167,8 +167,8 @@ public class FrmDanhMuc : Form, IUnsavedWork, ITrangCoTieuDe
     private void Luu()
     {
         var d=new DanhMuc { MaDM=ma,TenDanhMuc=ten.Text,MoTa=moTa.Text };
-        QuyTacBanHang.BatBuoc(d.TenDanhMuc,100,"Tên danh mục");
-        if(!Sv4Ui.XacNhan(this,"Lưu danh mục này?"))return;Ghi(()=>new DanhMucRepository().Luu(d));
+        DanhMucBUS.KiemTra(d);
+        if(!Sv4Ui.XacNhan(this,"Lưu danh mục này?"))return;Ghi(()=>new DanhMucBUS().Luu(d));
     }
     private async void Ghi(Action action)
     {
@@ -177,6 +177,6 @@ public class FrmDanhMuc : Form, IUnsavedWork, ITrangCoTieuDe
     private void Xoa()
     {
         if(ma==0)throw new ArgumentException("Hãy chọn danh mục.");
-        if(!Sv4Ui.XacNhan(this,$"Xóa danh mục {ten.Text}?"))return;var id=ma;Ghi(()=>new DanhMucRepository().Xoa(id));
+        if(!Sv4Ui.XacNhan(this,$"Xóa danh mục {ten.Text}?"))return;var id=ma;Ghi(()=>new DanhMucBUS().Xoa(id));
     }
 }

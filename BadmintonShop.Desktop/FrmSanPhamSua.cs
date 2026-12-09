@@ -38,7 +38,7 @@ public class FrmSanPhamSua : Form, IUnsavedWork
     private async void Tai()
     {
         int id=MaSanPham;
-        await ShopTheme.Load(this,()=> (DanhMuc:new DanhMucRepository().LayTatCa(),SanPham:id==0?null:new SanPhamBUS().LayTheoMa(id)),result=>
+        await ShopTheme.Load(this,()=> (DanhMuc:new DanhMucBUS().LayTatCa(),SanPham:id==0?null:new SanPhamBUS().LayTheoMa(id)),result=>
         {
             dm.DisplayMember="TenDanhMuc";dm.ValueMember="MaDM";dm.DataSource=result.DanhMuc;
             if(id!=0)

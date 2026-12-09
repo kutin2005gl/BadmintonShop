@@ -14,6 +14,7 @@ public class FrmSanPham : Form, ITrangCoTieuDe
     private TheDem demBan=null!,demSapHet=null!,demHet=null!,demNgung=null!;
     private DataTable? data;private int anhVersion;
     private readonly SanPhamBUS _bus=new();
+    private readonly LocSanPham locNC=new();private Button nutLoc=null!;   // cửa sổ "Bộ lọc sản phẩm" (plan mục 2)
     private readonly Dictionary<string,Image> anh=new();
     private readonly Button nutExcel,nutThem;
     private readonly System.Windows.Forms.Timer hoanTim=new() { Interval=250 };
@@ -58,13 +59,15 @@ public class FrmSanPham : Form, ITrangCoTieuDe
         dm=new ChonMuc("Mọi danh mục");thuongHieu=new ChonMuc("Mọi thương hiệu");tt=new ChonMuc("Mọi trạng thái","Đang bán","Ngừng bán");
         ton=new ChonMuc("Mọi mức tồn","Hết hàng",$"Sắp hết (1–{QuyTacBanHang.NguongSapHet})",$"Còn hàng (>{QuyTacBanHang.NguongSapHet})");
         foreach(var c in new[]{dm,thuongHieu,tt,ton})c.DaChon+=(_,_)=>GanBoLoc();
+        nutLoc=ShopTheme.Nut(new Button { Text="Bộ lọc" },ShopTheme.KieuNut.Phu,"");nutLoc.Click+=(_,_)=>MoBoLoc();
+        var boLoc=ShopTheme.Nut(new Button { Text="Bỏ lọc" },ShopTheme.KieuNut.Nhat,"");boLoc.Click+=(_,_)=>BoLoc();
         var taiLai=ShopTheme.Nut(new Button { Text="Tải lại" },ShopTheme.KieuNut.Nhat,"");
         taiLai.Click+=(_,_)=>Chay(Nap);
         var thanhLoc=new FlowLayoutPanel { Dock=DockStyle.Top,AutoSize=true,WrapContents=true,BackColor=ShopTheme.Background,Padding=new Padding(0,S(18),0,S(12)) };
-        foreach(Control c in new Control[]{tim,dm,thuongHieu,tt,ton,taiLai}) { c.Margin=new Padding(0,0,S(10),S(6));thanhLoc.Controls.Add(c); }
+        foreach(Control c in new Control[]{tim,dm,thuongHieu,tt,ton,nutLoc,boLoc,taiLai}) { c.Margin=new Padding(0,0,S(10),S(6));thanhLoc.Controls.Add(c); }
         thanhLoc.Resize+=(_,_)=>
         {
-            int khac=new Control[]{dm,thuongHieu,tt,ton,taiLai}.Sum(c=>c.Width+c.Margin.Horizontal)+tim.Margin.Horizontal;
+            int khac=new Control[]{dm,thuongHieu,tt,ton,nutLoc,boLoc,taiLai}.Sum(c=>c.Width+c.Margin.Horizontal)+tim.Margin.Horizontal;
             tim.Width=Math.Clamp(thanhLoc.ClientSize.Width-khac-S(4),S(190),S(420));
         };
 
@@ -124,9 +127,32 @@ public class FrmSanPham : Form, ITrangCoTieuDe
             (tt.Chon<=0 || r.Field<string>("TrangThai")==tt.TenChon) &&
             (ton.Chon==0 || ton.Chon==1 && r.Field<int>("SoLuongTon")==0 ||
              ton.Chon==2 && r.Field<int>("SoLuongTon") is >0 and var n && n<=nguong ||
-             ton.Chon==3 && r.Field<int>("SoLuongTon")>nguong))) view.ImportRow(r);
+             ton.Chon==3 && r.Field<int>("SoLuongTon")>nguong) &&
+            KhopBoLoc(locNC,r))) view.ImportRow(r);
         grid.DataSource=view;DinhDangCot();
+        nutLoc.Text=locNC.SoDieuKien==0?"Bộ lọc":$"Bộ lọc ({locNC.SoDieuKien})";
         demBan.DangChon=tt.Chon==1;demNgung.DangChon=tt.Chon==2;demHet.DangChon=ton.Chon==1;demSapHet.DangChon=ton.Chon==2;
+    }
+    private static bool KhopBoLoc(LocSanPham l,DataRow r)
+        =>l.Khop(r.Field<string>("TenDanhMuc")!,r.Field<string?>("ThuongHieu"),r.Field<decimal>("DonGiaBan"),r.Field<int>("SoLuongTon"),r.Field<string>("TrangThai")!);
+    // Mở cửa sổ "Bộ lọc sản phẩm"; nút "Xem N sản phẩm" đếm trên danh sách đã nạp
+    private void MoBoLoc()
+    {
+        if(data==null)return;
+        var rows=data.AsEnumerable().ToArray();var so=StringComparer.Create(ShopTheme.Vietnamese,true);
+        var danhMuc=rows.Select(r=>r.Field<string>("TenDanhMuc")!).Distinct().Order(so).ToList();
+        var thuongHieu=rows.Select(r=>r.Field<string?>("ThuongHieu")?.Trim()??"").Distinct().Order(so).ToList();
+        using var f=new FrmLocSanPham(locNC,danhMuc,thuongHieu,l=>rows.Count(r=>KhopBoLoc(l,r)));
+        if(f.ShowDialog(this)!=DialogResult.OK)return;
+        locNC.GanTu(f.KetQua);
+        GanBoLoc();
+    }
+    // Bỏ mọi điều kiện lọc (ô tìm, 4 ô chọn nhanh, cửa sổ Bộ lọc), hiện lại toàn bộ sản phẩm
+    private void BoLoc()
+    {
+        hoanTim.Stop();tim.Hop.Clear();hoanTim.Stop();locNC.XoaHet();
+        foreach(var o in new[]{dm,thuongHieu,tt,ton})o.DatMuc(o.Muc,o.Muc[0]);
+        GanBoLoc();
     }
     private void DemTrangThai()
     {

@@ -63,5 +63,35 @@ internal static partial class Program
             kh.Rows.Add("Nguyễn Văn A", "0901111111", "a@x.vn"); kh.Rows.Add("Trần B", DBNull.Value, "b@x.vn");
             Eq(1, KhachHangBUS.Tim(kh, "0901").Length); Eq(1, KhachHangBUS.Tim(kh, "B@X").Length); Eq(2, KhachHangBUS.Tim(kh, "").Length);
         });
+        // SV4: DanhMucBUS, HoaDonBUS
+        Test("B06 DanhMucBUS: chuan hoa, cau bao giu nguyen, tim ten / mo ta", () =>
+        {
+            var dm = new DanhMuc { TenDanhMuc = "  Vợt  ", MoTa = "Vợt cầu lông" }; DanhMucBUS.KiemTra(dm); Eq("Vợt", dm.TenDanhMuc);
+            try { DanhMucBUS.KiemTra(new DanhMuc { TenDanhMuc = " " }); throw new Exception("Expected rejection"); }
+            catch (ArgumentException ex) { Eq("Tên danh mục bắt buộc và tối đa 100 ký tự.", ex.Message); }
+            Reject(() => DanhMucBUS.KiemTra(new DanhMuc { TenDanhMuc = new string('a', 101) }));
+            LoiTai(nameof(DanhMuc.MoTa), () => DanhMucBUS.KiemTra(new DanhMuc { TenDanhMuc = "A", MoTa = new string('a', 256) }));
+            Reject(() => new DanhMucBUS().Xoa(0));
+            var ds = new[] { new DanhMuc { TenDanhMuc = "Vợt", MoTa = "Yonex" }, new DanhMuc { TenDanhMuc = "Cầu" } };
+            Eq(1, DanhMucBUS.Tim(ds, "yonex").Count); Eq(1, DanhMucBUS.Tim(ds, " cầu ").Count); Eq(2, DanhMucBUS.Tim(ds, "").Count);
+        });
+        Test("B07 HoaDonBUS: luong trang thai va ly do huy", () =>
+        {
+            HoaDonBUS.KiemTraChuyen("Chờ xác nhận", "Đã xác nhận"); HoaDonBUS.KiemTraChuyen("Đã xác nhận", "Đã hủy");
+            try { HoaDonBUS.KiemTraChuyen("Đang giao", "Đã hủy"); throw new Exception("Expected rejection"); }
+            catch (LoiNghiepVu ex) { Eq("Sai luồng trạng thái. Chỉ hủy khi Chờ xác nhận hoặc Đã xác nhận.", ex.Message); }
+            Reject(() => HoaDonBUS.KiemTraChuyen("Đã hủy", "Đã xác nhận"));
+            Reject(() => HoaDonBUS.KiemTraChuyen("Chờ xác nhận", "Hoàn thành"));
+            Eq("Khách đổi ý", HoaDonBUS.KiemTraLyDoHuy("  Khách đổi ý "));
+            Reject(() => HoaDonBUS.KiemTraLyDoHuy("   ")); Reject(() => HoaDonBUS.KiemTraLyDoHuy(new string('a', 501)));
+        });
+        Test("B08 HoaDonBUS: tien khach dua phai du", () =>
+        {
+            var q = new KetQuaGioHang { TongTienHang = 200 }; var tong = q.TongThanhToan;
+            HoaDonBUS.KiemTraThanhToan(q, tong); HoaDonBUS.KiemTraThanhToan(q, tong + 50);
+            try { HoaDonBUS.KiemTraThanhToan(q, tong - 1); throw new Exception("Expected rejection"); }
+            catch (LoiNghiepVu ex) { Eq("Khách chưa đưa đủ tiền.", ex.Message); }
+            Reject(() => HoaDonBUS.KiemTraThanhToan(q, tong + 0.5m));
+        });
     }
 }
