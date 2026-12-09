@@ -31,11 +31,7 @@
                 </div>
             </div>
 
-            <div class="field">
-                <label asp-for="DiaChi" class="field-label"></label>
-                <input asp-for="DiaChi" class="input-box" autocomplete="street-address" />
-                <span asp-validation-for="DiaChi" class="field-error"></span>
-            </div>
+            <partial name="_ChonDiaChi" model="(Model.TinhThanh, Model.PhuongXa, Model.DiaChi)" />
 
             <div class="grid grid-cols-1 sm:grid-cols-2 sm:gap-4">
                 <div class="field">
@@ -62,4 +58,5 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/chon-dia-chi.js" asp-append-version="true"></script>
 }
