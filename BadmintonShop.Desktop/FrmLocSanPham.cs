@@ -16,12 +16,13 @@ public sealed class FrmLocSanPham : KhungBoLoc
     /// <summary>Bộ lọc người dùng chọn khi bấm "Xem N sản phẩm".</summary>
     public LocSanPham KetQua => loc;
 
-    public FrmLocSanPham(LocSanPham hienTai, IReadOnlyList<string> danhMucCo, IReadOnlyList<string> thuongHieuCo, Func<LocSanPham, int> demKhop) : base("Bộ lọc sản phẩm", 660, 470)
+    public FrmLocSanPham(LocSanPham hienTai, IReadOnlyList<string> danhMucCo, IReadOnlyList<string> thuongHieuCo, Func<LocSanPham, int> demKhop) : base("Bộ lọc sản phẩm", 800, 470)
     {
         loc = hienTai.SaoChep(); tatCaDanhMuc = danhMucCo; tatCaThuongHieu = thuongHieuCo; dem = demKhop;
         // Giá bán: [lớn hơn ˅] [200.000]  [bé hơn ˅] [400.000] đ
         gia = new OKhoang(Kieu("lớn hơn", "từ"), OSo(), Kieu("bé hơn", "đến"), OSo());
-        Hang("Giá bán", Dong(gia.KieuDuoi, gia.Duoi, gia.KieuTren, gia.Tren, Chu("đ")), "Bỏ trống một ô nghĩa là không giới hạn");
+        const string goiYGia = "Bỏ trống một ô nghĩa là không giới hạn";
+        DangKyKhoang(gia, Hang("Giá bán", Dong(gia.KieuDuoi, gia.Duoi, gia.KieuTren, gia.Tren, Chu("đ")), goiYGia), goiYGia);
         danhMuc = HangChonNhieu("Danh mục");
         thuongHieu = HangChonNhieu("Thương hiệu");
         ton = HangKhoang("Tồn kho", "cái");
@@ -49,6 +50,6 @@ public sealed class FrmLocSanPham : KhungBoLoc
         loc.TruDanhMuc = danhMuc.Tru.Checked; loc.TruThuongHieu = thuongHieu.Tru.Checked;
         loc.DangBan = DocCoKhong(dangBan);
     }
-    protected override string ChuNutXem() => $"Xem {dem(loc):N0} sản phẩm";
+    protected override (int SoLuong, string DanhTu) KetQuaDem() => (dem(loc), "sản phẩm");
     protected override void XoaLoc() => loc.XoaHet();
 }

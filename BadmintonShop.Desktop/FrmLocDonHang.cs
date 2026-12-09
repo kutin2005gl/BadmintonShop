@@ -17,12 +17,14 @@ public sealed class FrmLocDonHang : KhungBoLoc
     /// <summary>Bộ lọc người dùng chọn khi bấm "Xem N đơn".</summary>
     public LocDonHang KetQua => loc;
 
-    public FrmLocDonHang(LocDonHang hienTai, IReadOnlyList<string> cacTrangThai, Func<LocDonHang, int> demKhop) : base("Bộ lọc đơn hàng", 700, 450)
+    public FrmLocDonHang(LocDonHang hienTai, IReadOnlyList<string> cacTrangThai, Func<LocDonHang, int> demKhop) : base("Bộ lọc đơn hàng", 800, 450)
     {
         loc = hienTai.SaoChep(); tatCaTrangThai = cacTrangThai; dem = demKhop;
         ngay = HangNgay("Ngày đặt");
         trangThai = HangChonNhieu("Trạng thái");
         tien = HangKhoang("Tổng tiền", "đ", "Bỏ trống một ô nghĩa là không giới hạn");
+        // mốc theo phân bố tổng tiền đơn thật (phụ kiện < 1 tr, vợt tầm trung 1–5 tr, đơn lớn > 5 tr)
+        MocNhanh(tien, ("Dưới 1 triệu", null, 1_000_000), ("1 – 2 triệu", 1_000_000, 2_000_000), ("2 – 5 triệu", 2_000_000, 5_000_000), ("Trên 5 triệu", 5_000_000, null));
         thanhToan = HangCoKhong("Thanh toán", co: "Đã thanh toán", khong: "Chưa thanh toán");
         HoanTat();
     }
@@ -41,6 +43,6 @@ public sealed class FrmLocDonHang : KhungBoLoc
         DocKhoang(tien, loc.TongTien);
         loc.DaThanhToan = DocCoKhong(thanhToan);
     }
-    protected override string ChuNutXem() => $"Xem {dem(loc):N0} đơn";
+    protected override (int SoLuong, string DanhTu) KetQuaDem() => (dem(loc), "đơn");
     protected override void XoaLoc() => loc.XoaHet();
 }

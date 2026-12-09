@@ -175,6 +175,9 @@ internal sealed class ONhap : Panel
         var r = new Rectangle(0, 0, Width - 1, Height - 1);
         using var path = ShopTheme.BoGoc(r, LogicalToDeviceUnits(8));
         using (var b = new SolidBrush(t.Surface)) g.FillPath(b, path);
-        using var p = new Pen(Hop.Focused ? t.Accent : t.Line); g.DrawPath(p, path);
+        using var p = new Pen(loi ? t.Danger : Hop.Focused ? t.Accent : t.Line, loi ? 2 : 1); g.DrawPath(p, path);
     }
+    private bool loi;
+    /// <summary>Viền đỏ khi giá trị trong ô không hợp lệ.</summary>
+    public bool Loi { get => loi; set { if (loi == value) return; loi = value; Invalidate(); } }
 }
