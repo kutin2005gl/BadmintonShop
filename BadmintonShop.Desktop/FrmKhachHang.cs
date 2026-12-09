@@ -136,7 +136,7 @@ public class FrmKhachHang : Form, ITrangCoTieuDe
     private bool KhopTrangThai(DataRow r) => trangThai.Chon == 0 || r.Field<bool>("TrangThai") == (trangThai.Chon == 1);
     private static bool KhopBoLoc(LocKhach l, DataRow r)
         => l.Khop(r.Field<string?>("DiaChi"), Convert.ToDateTime(r["NgayDangKy"]), r.Field<string?>("Email"), r.Field<string?>("SDT"),
-            Convert.ToDecimal(r["TongMua"]), Convert.ToInt32(r[r.Table.Columns.Contains("SoDonHoanThanh") ? "SoDonHoanThanh" : "SoDon"]), DateTime.Today);
+            Convert.ToDecimal(r["TongMua"]), Convert.ToInt32(r["SoDonHoanThanh"]), DateTime.Today);
 
     // TV1: Kết hợp từ khóa, trạng thái và điều kiện nâng cao rồi sắp xếp trong bộ nhớ.
     private void GanBoLoc()

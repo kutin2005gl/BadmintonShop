@@ -25,7 +25,7 @@ public sealed class FrmLocKhachHang : KhungBoLoc
         email = HangCoKhong("Có email");
         sdt = HangCoKhong("Có SĐT");
         chiTieu = HangKhoang("Tổng chi tiêu", "đ", "Chỉ tính đơn đã hoàn thành");
-        soDon = HangKhoang("Số đơn đã mua", "đơn", "Chỉ tính đơn đã hoàn thành");
+        soDon = HangKhoang("Số đơn hoàn thành", "đơn", "Chỉ tính đơn đã hoàn thành");
         HoanTat();
     }
 
