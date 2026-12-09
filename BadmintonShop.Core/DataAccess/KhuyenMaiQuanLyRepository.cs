@@ -35,7 +35,6 @@ public class KhuyenMaiQuanLyRepository
     {
         "SANPHAM" => "Sản phẩm", "HOADON" => "Hóa đơn", _ => "Voucher",
     };
-    private static readonly Regex MaVoucherHopLe = new("^[A-Z0-9_-]{3,30}$", RegexOptions.Compiled);
 
     // TV3: danh sach chuong trinh kem trang thai hien tai (dang ap dung / sap dien ra / ngung)
     public DataTable LayDanhSach() => DbHelper.ExecuteQuery(@"
@@ -118,70 +117,15 @@ public class KhuyenMaiQuanLyRepository
         Voucher = LayChiTiet(ma, "VOUCHER"),
     };
 
-    // loai luu trong CTKM.LoaiKM: 1 nhom -> ten nhom do, tu 2 nhom -> HONHOP
-    public static string TinhLoai(ChiTietKhuyenMai ct)
-    {
-        var co = CacLoai.Where(l => Dong(ct.Bang(l)).Count > 0).ToList();
-        return co.Count == 1 ? co[0] : LoaiHonHop;
-    }
-
-    // kiem tra du lieu (goi truoc khi luu, nem ArgumentException co thong bao tieng Viet)
-    public static void KiemTra(CTKM k, ChiTietKhuyenMai ct)
-    {
-        k.TenCTKM = QuyTacBanHang.BatBuoc(k.TenCTKM, 150, "Tên chương trình");
-        if (k.NgayKetThuc.Date < k.NgayBatDau.Date) throw new ArgumentException("Ngày kết thúc phải từ ngày bắt đầu trở đi.");
-
-        if (CacLoai.All(l => Dong(ct.Bang(l)).Count == 0))
-            throw new ArgumentException("Hãy cấu hình ít nhất một nhóm ưu đãi (Sản phẩm, Hóa đơn hoặc Voucher) cho chương trình.");
-
-        foreach (var loai in CacLoai)
-        {
-            try { KiemTraNhom(loai, Dong(ct.Bang(loai))); }
-            catch (ArgumentException ex) { throw new ArgumentException($"Tab {TenNhom(loai)}: {ex.Message}"); }
-        }
-    }
-
-    // TV1: kiểm tra từng dòng của một nhóm ưu đãi (phần trăm tối đa 2 số lẻ khớp DECIMAL(5,2), mốc, mã voucher, số lượt)
-    private static void KiemTraNhom(string loai, List<DataRow> rows)
-    {
-        var daCo = new HashSet<string>();
-        foreach (var r in rows)
-        {
-            var pt = So(r, "PhanTramGG", "Phần trăm giảm");
-            if (pt <= 0 || pt > 100) throw new ArgumentException("Phần trăm giảm phải lớn hơn 0 và không quá 100.");
-            if (decimal.Round(pt, 2) != pt) throw new ArgumentException("Phần trăm giảm chỉ được tối đa 2 chữ số thập phân (ví dụ 12,5).");
-
-            switch (loai)
-            {
-                case "SANPHAM":
-                    var maSP = (int)So(r, "MaSP", "Sản phẩm");
-                    if (!daCo.Add(maSP.ToString())) throw new ArgumentException("Một sản phẩm bị chọn nhiều lần trong cùng chương trình.");
-                    break;
-                case "HOADON":
-                    var tong = So(r, "TongTienToiThieu", "Từ tổng tiền");
-                    if (tong < 0 || tong != Math.Round(tong)) throw new ArgumentException("Mốc tổng tiền phải là số đồng không âm.");
-                    if (!daCo.Add(tong.ToString("0"))) throw new ArgumentException("Có hai bậc trùng mốc tổng tiền.");
-                    break;
-                case "VOUCHER":
-                    var ma = MaVC(r);
-                    if (!MaVoucherHopLe.IsMatch(ma)) throw new ArgumentException($"Mã voucher “{ma}” không hợp lệ (3–30 ký tự: chữ A-Z, số, gạch ngang/dưới).");
-                    if (!daCo.Add(ma)) throw new ArgumentException($"Mã voucher “{ma}” bị trùng trong danh sách.");
-                    var sl = (int)So(r, "SoLuong", "Số lượt");
-                    if (sl < 1) throw new ArgumentException($"Voucher {ma}: số lượt dùng phải từ 1 trở lên.");
-                    if (!r.IsNull("DaDung") && sl < Convert.ToInt32(r["DaDung"]))
-                        throw new ArgumentException($"Voucher {ma}: số lượt không được nhỏ hơn số lượt đã dùng ({r["DaDung"]}).");
-                    break;
-            }
-        }
-    }
+    // TinhLoai, KiemTra, KiemTraNhom da chuyen sang lop nghiep vu KhuyenMaiBUS (mo hinh 3 lop GUI -> BUS -> DAO).
 
     // TV3: luu chuong trinh (ma = 0 la them moi) cung ca ba nhom chi tiet trong 1 transaction, tra ve MaCTKM.
     // Loi o bat ky nhom nao -> huy toan bo.
     public int Luu(CTKM k, ChiTietKhuyenMai ct)
     {
         KiemTraQuyen.YeuCau(ChucNang.SanPhamDanhMucKhuyenMai);
-        KiemTra(k, ct);
-        k.LoaiKM = TinhLoai(ct);
+        KhuyenMaiBUS.KiemTra(k, ct);          // lop bao ve thu hai (BUS da kiem truoc khi goi)
+        k.LoaiKM = KhuyenMaiBUS.TinhLoai(ct);
         var sp = Dong(ct.SanPham);
         var hd = Dong(ct.HoaDon);
         var vc = Dong(ct.Voucher);
@@ -263,11 +207,15 @@ public class KhuyenMaiQuanLyRepository
         if (n == 0) throw new InvalidOperationException("Chương trình không còn tồn tại. Hãy tải lại.");
     }
 
+    // TV3: so hoa don dang dung chuong trinh (HoaDon.MaCTKM); > 0 thi khong duoc xoa
+    public int DemHoaDonDung(int ma)
+        => Convert.ToInt32(DbHelper.ExecuteScalar("SELECT COUNT(*) FROM HoaDon WHERE MaCTKM = @ma", new SqlParameter("@ma", ma)));
+
     // TV3: xoa chuong trinh; da ap dung cho hoa don thi khong cho xoa (chi ngung ap dung)
     public void Xoa(int ma)
     {
         KiemTraQuyen.YeuCau(ChucNang.SanPhamDanhMucKhuyenMai);
-        var dung = Convert.ToInt32(DbHelper.ExecuteScalar("SELECT COUNT(*) FROM HoaDon WHERE MaCTKM = @ma", new SqlParameter("@ma", ma)));
+        var dung = DemHoaDonDung(ma);        // lop bao ve thu hai (BUS da kiem truoc khi goi)
         if (dung > 0)
             throw new InvalidOperationException($"Chương trình đã được áp dụng cho {dung} hóa đơn nên không thể xóa. Hãy chọn “Bật/Tắt” để ngừng áp dụng.");
         DbHelper.ExecuteNonQuery("DELETE FROM CTKM WHERE MaCTKM = @ma", new SqlParameter("@ma", ma));   // chi tiet xoa theo (ON DELETE CASCADE)
@@ -276,12 +224,6 @@ public class KhuyenMaiQuanLyRepository
     // ham phu
     private static List<DataRow> Dong(DataTable ct)
         => ct.Rows.Cast<DataRow>().Where(r => r.RowState != DataRowState.Deleted).ToList();
-
-    private static decimal So(DataRow r, string cot, string ten)
-    {
-        if (r.IsNull(cot)) throw new ArgumentException($"Thiếu giá trị: {ten}.");
-        return Convert.ToDecimal(r[cot]);
-    }
 
     private static string MaVC(DataRow r)
         => (r.IsNull("MaVoucher") ? "" : Convert.ToString(r["MaVoucher"])!).Trim().ToUpperInvariant();

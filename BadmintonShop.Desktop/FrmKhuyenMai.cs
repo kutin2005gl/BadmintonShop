@@ -18,7 +18,7 @@ public class FrmKhuyenMai : Form, IUnsavedWork, ITrangCoTieuDe
 {
     private const ChucNang Quyen = ChucNang.SanPhamDanhMucKhuyenMai;
 
-    private readonly KhuyenMaiQuanLyRepository _repo = new();
+    private readonly KhuyenMaiBUS _bus = new();   // GUI -> BUS -> DAO
 
     private static readonly string[] CacNhom = KhuyenMaiQuanLyRepository.CacLoai;
 
@@ -240,7 +240,7 @@ public class FrmKhuyenMai : Form, IUnsavedWork, ITrangCoTieuDe
     private async void Nap()
     {
         if (HasUnsavedWork && !Sv4Ui.XacNhan(this, "Tải lại và bỏ thay đổi chưa lưu?")) return;
-        await ShopTheme.Load(this, () => _repo.LayDanhSach(), dt =>
+        await ShopTheme.Load(this, () => _bus.LayDanhSach(), dt =>
         {
             danhSach = dt;
             dangNap = true;
@@ -252,7 +252,7 @@ public class FrmKhuyenMai : Form, IUnsavedWork, ITrangCoTieuDe
     }
 
     // Nhóm lọc của một chương trình: 1 đang áp dụng, 2 sắp diễn ra, 3 đã ngừng (kể cả hết hạn)
-    private static int NhomLoc(DataRow r) => Convert.ToString(r["TrangThai"]) switch { "Đang áp dụng" => 1, "Sắp diễn ra" => 2, _ => 3 };
+    private static int NhomLoc(DataRow r) => KhuyenMaiBUS.NhomTrangThai(Convert.ToString(r["TrangThai"]));
 
     private void GanDanhSach()
     {
@@ -318,8 +318,8 @@ public class FrmKhuyenMai : Form, IUnsavedWork, ITrangCoTieuDe
     // TV3: chon 1 dong trong danh sach -> hien thong tin + chi tiet (ca ba nhom) de sua
     private void NapChiTiet(int id)
     {
-        var k = _repo.LayCTKM(id) ?? throw new InvalidOperationException("Chương trình không còn tồn tại. Hãy tải lại.");
-        var du = _repo.LayChiTietTatCa(id);
+        var k = _bus.LayCTKM(id) ?? throw new InvalidOperationException("Chương trình không còn tồn tại. Hãy tải lại.");
+        var du = _bus.LayChiTietTatCa(id);
         dangNap = true;
         try
         {
@@ -524,7 +524,7 @@ public class FrmKhuyenMai : Form, IUnsavedWork, ITrangCoTieuDe
             NgayKetThuc = denNgay.Value.Date,
             TrangThai = bat.Checked,
         };
-        try { KhuyenMaiQuanLyRepository.KiemTra(k, ct); }            // bao loi ngay tren giao dien
+        try { KhuyenMaiBUS.KiemTra(k, ct); }            // bao loi ngay tren giao dien
         catch (ArgumentException ex)
         {
             // loi o tab nao thi chuyen sang tab do ("Tab Voucher: ...")
@@ -534,7 +534,7 @@ public class FrmKhuyenMai : Form, IUnsavedWork, ITrangCoTieuDe
         }
         if (!Sv4Ui.XacNhan(this, "Lưu chương trình khuyến mãi này (cả ba nhóm ưu đãi)?")) return;
         var du = ct;
-        Ghi(() => _repo.Luu(k, du));
+        Ghi(() => _bus.Luu(k, du));
     }
 
     private void BatTat()
@@ -544,7 +544,7 @@ public class FrmKhuyenMai : Form, IUnsavedWork, ITrangCoTieuDe
         var id = ma;
         var moi = !bat.Checked;
         if (!Sv4Ui.XacNhan(this, moi ? "Bật áp dụng chương trình này?" : "Ngừng áp dụng chương trình này?")) return;
-        Ghi(() => _repo.DatTrangThai(id, moi));
+        Ghi(() => _bus.DatTrangThai(id, moi));
     }
 
     private void Xoa()
@@ -552,7 +552,7 @@ public class FrmKhuyenMai : Form, IUnsavedWork, ITrangCoTieuDe
         if (ma == 0) throw new ArgumentException("Hãy chọn một chương trình trong danh sách.");
         if (!Sv4Ui.XacNhan(this, $"Xóa chương trình “{ten.Text}” cùng toàn bộ chi tiết?")) return;
         var id = ma;
-        Ghi(() => _repo.Xoa(id));
+        Ghi(() => _bus.Xoa(id));
     }
 
     // TV3: chay thao tac ghi o nen, thanh cong thi tai lai danh sach
@@ -594,28 +594,17 @@ public class FrmKhuyenMai : Form, IUnsavedWork, ITrangCoTieuDe
         ShopTheme.Apply(f);
         if (f.ShowDialog(this) != DialogResult.OK) return;
 
-        var tt = tienTo.Text.Trim().ToUpperInvariant();
-        if (!Regex.IsMatch(tt, "^[A-Z0-9]{0,10}$"))
-            throw new ArgumentException("Tiền tố chỉ gồm chữ A-Z và số, tối đa 10 ký tự.");
-
         KetThucSua();
         var dangCo = bang.Rows.Cast<DataRow>()
             .Where(r => r.RowState != DataRowState.Deleted && !r.IsNull("MaVoucher"))
             .Select(r => Convert.ToString(r["MaVoucher"])!.Trim().ToUpperInvariant())
             .ToHashSet();
 
-        const string kyTu = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-        var so = (int)soMa.Value;
-        for (var i = 0; i < so; i++)
+        // BUS: kiem tra tien to, so ma va sinh ma ngau nhien khong trung
+        var cacMa = KhuyenMaiBUS.SinhMaVoucher(tienTo.Text, (int)soMa.Value, dangCo);
+        var so = cacMa.Count;
+        foreach (var code in cacMa)
         {
-            string code;
-            do
-            {
-                var s = new char[6];
-                for (var j = 0; j < s.Length; j++) s[j] = kyTu[RandomNumberGenerator.GetInt32(kyTu.Length)];
-                code = tt + (tt.Length > 0 ? "-" : "") + new string(s);
-            } while (!dangCo.Add(code));
-
             var r = bang.NewRow();
             r["MaVoucher"] = code;
             r["PhanTramGG"] = phanTram.Value;
