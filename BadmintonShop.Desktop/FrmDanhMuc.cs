@@ -98,7 +98,9 @@ public class FrmDanhMuc : Form, IUnsavedWork, ITrangCoTieuDe
 
     protected override void OnLoad(EventArgs e)
     {
-        base.OnLoad(e);if(DesignMode || !QuyenForm.KiemTraKhiMo(this,Quyen))return;Chay(Nap);
+        base.OnLoad(e);
+        if(DesignMode || !QuyenForm.KiemTraKhiMo(this,Quyen))return;
+        Chay(Nap);
     }
     // SV4: tải lại sau ghi để phản ánh tên đã chuẩn hóa.
     private async void Nap()
@@ -168,7 +170,8 @@ public class FrmDanhMuc : Form, IUnsavedWork, ITrangCoTieuDe
     {
         var d=new DanhMuc { MaDM=ma,TenDanhMuc=ten.Text,MoTa=moTa.Text };
         DanhMucBUS.KiemTra(d);
-        if(!Sv4Ui.XacNhan(this,"Lưu danh mục này?"))return;Ghi(()=>new DanhMucBUS().Luu(d));
+        if(!Sv4Ui.XacNhan(this,"Lưu danh mục này?"))return;
+        Ghi(()=>new DanhMucBUS().Luu(d));
     }
     private async void Ghi(Action action)
     {
@@ -177,6 +180,7 @@ public class FrmDanhMuc : Form, IUnsavedWork, ITrangCoTieuDe
     private void Xoa()
     {
         if(ma==0)throw new ArgumentException("Hãy chọn danh mục.");
-        if(!Sv4Ui.XacNhan(this,$"Xóa danh mục {ten.Text}?"))return;var id=ma;Ghi(()=>new DanhMucBUS().Xoa(id));
+        if(!Sv4Ui.XacNhan(this,$"Xóa danh mục {ten.Text}?"))return;
+        var id=ma;Ghi(()=>new DanhMucBUS().Xoa(id));
     }
 }
