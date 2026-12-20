@@ -12,14 +12,22 @@ const base = 'docs/bao-cao/';
 const pngDir = path.join(root, 'docs/diagrams/png');
 const chapters = [
   { title: 'Giới thiệu', text: 'BadmintonShop gồm Web ASP.NET Core MVC, Desktop WinForms, thư viện Core và SQL Server, sử dụng .NET 8.\n\nTODO(SV1): Điền thông tin nhóm, giảng viên, phạm vi và mục tiêu nghiệm thu.' },
-  { title: 'SRS và use case tổng quát — SV2', text: 'TODO(SV2): Cung cấp SRS và use case khách hàng đã duyệt.' },
+  { title: 'SRS và use case tổng quát — SV2', files: ['../diagrams/07-use-case.md'], text: 'TODO(SV2): Cung cấp SRS đã duyệt.' },
   { title: 'Kiến trúc hệ thống — SV1', files: ['chuong-kien-truc.md'] },
-  { title: 'Cơ sở dữ liệu — SV1', files: ['mo-ta-csdl.md'], text: '### Kiểm chứng dữ liệu mẫu\n\nChạy `database/BadmintonShop.sql` trên CSDL trống ngày 12/11/2026: 16 bảng, 3 trigger, 1 thủ tục, 40 sản phẩm, 23 khách hàng, 5 nhân viên, 11 phiếu nhập, 28 hóa đơn Online, 4 CTKM, 34 đánh giá, không sản phẩm nào tồn kho âm. Hóa đơn trải 5 tháng 06–10/2026.\n\nTODO(SV3): Phối hợp SV4 bổ sung hóa đơn trải 6–12 tháng.\n\nTODO(SV4): Bổ sung hóa đơn tại quầy vào dữ liệu nộp.' },
+  { title: 'Cơ sở dữ liệu — SV1', files: ['mo-ta-csdl.md'], text: '### Kiểm chứng dữ liệu mẫu\n\nChạy `database/BadmintonShop.sql` trên CSDL trống ngày 12/11/2026: 16 bảng, 3 trigger, 1 thủ tục, 40 sản phẩm, 23 khách hàng, 5 nhân viên, 11 phiếu nhập, 28 hóa đơn Online, 4 CTKM, 34 đánh giá, không sản phẩm nào tồn kho âm. Hóa đơn trải 5 tháng 06–10/2026. Các số này là kết quả lần chạy ngày 12/11/2026; script được mở rộng sau đó, bản hiện tại khai báo 17 bảng và 7 trigger, cần chạy lại để cập nhật kết quả.\n\nTODO(SV3): Phối hợp SV4 bổ sung hóa đơn trải 6–12 tháng.\n\nTODO(SV4): Bổ sung hóa đơn tại quầy vào dữ liệu nộp.' },
   { title: 'Thiết kế', parts: [
-    { title: 'Sequence và activity đặt hàng — SV3', text: 'TODO(SV3): Cung cấp sequence đặt hàng/thanh toán và activity xử lý đơn.' },
+    { title: 'Sequence và activity đặt hàng — SV3', files: [{ file: '../diagrams/08-sequence-web.md', only: ['Đặt hàng', 'Thanh toán online'] }, { file: '../diagrams/12-activity.md', only: ['Xử lý đơn hàng', 'Đặt hàng và thanh toán'] }] },
     { title: 'Class diagram — SV4', files: [{ file: '../diagrams/06-lop-core-sv4.md', dropIntro: true }] },
     { title: 'Sequence lập phiếu nhập — SV1', files: ['../diagrams/04-ton-kho.md'] },
-    { title: 'Activity đăng nhập Desktop — SV1', files: ['../diagrams/05-dang-nhap.md'] }
+    { title: 'Activity đăng nhập Desktop — SV1', files: ['../diagrams/05-dang-nhap.md'] },
+    { title: 'Sequence các chức năng Web khác', files: [{ file: '../diagrams/08-sequence-web.md', dropIntro: true, omit: ['Đặt hàng', 'Thanh toán online'] }] },
+    { title: 'Sequence các chức năng Desktop', files: [{ file: '../diagrams/09-sequence-desktop.md', dropIntro: true }] },
+    { title: 'Sơ đồ cộng tác', files: ['../diagrams/10-collaboration.md'] },
+    { title: 'Sơ đồ trạng thái', files: ['../diagrams/11-state-chart.md'] },
+    { title: 'Activity các chức năng khác', files: [{ file: '../diagrams/12-activity.md', dropIntro: true, omit: ['Xử lý đơn hàng', 'Đặt hàng và thanh toán'] }] },
+    { title: 'Sơ đồ đối tượng', files: ['../diagrams/13-object.md'] },
+    { title: 'Sơ đồ thành phần', files: ['../diagrams/14-component.md'] },
+    { title: 'Sơ đồ triển khai', files: ['../diagrams/15-deployment.md'] }
   ] },
   { title: 'Cài đặt', files: ['huong-dan-cai-dat.md'] },
   { title: 'Kiểm thử', parts: [
@@ -119,9 +127,9 @@ function includeSource(source, level, omitTests) {
   const spec = typeof source === 'string' ? { file: source } : source;
   const raw = readSource(spec.file);
   const title = (raw.match(/^# (.+)$/m) || [])[1];
-  let text = selectSections(splitSections(raw), spec);
+  // Thay sơ đồ trước khi lọc mục để số thứ tự ảnh khớp vị trí trong file gốc.
+  let text = selectSections(splitSections(mermaidToImages(raw, spec.file, title)), spec);
   if (omitTests) text = text.replace(/(?:^\|.*\n)+/gm, block => /\| TC\d+\s*\|/.test(block) ? '' : block);
-  text = mermaidToImages(text, spec.file, title);
   let fenced = false;
   text = text.split('\n').map(line => {
     if (line.startsWith('```')) fenced = !fenced;

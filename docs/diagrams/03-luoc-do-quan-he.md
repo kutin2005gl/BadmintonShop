@@ -1,13 +1,13 @@
 # Lược đồ quan hệ
 
-Lược đồ quan hệ chuyển từ ERD sang dạng chữ, bám đúng `database/01_CreateDatabase.sql`. Mỗi bảng viết trên một dòng theo dạng `TenBang(KhoaChinh, KhoaNgoai, CotKhac...)`.
+Lược đồ quan hệ chuyển từ ERD sang dạng chữ, bám đúng `database/BadmintonShop.sql` (17 bảng). Mỗi bảng viết trên một dòng theo dạng `TenBang(KhoaChinh, KhoaNgoai, CotKhac...)`.
 Quy ước: **in đậm** = khóa chính, _in nghiêng_ = khóa ngoại, **_đậm nghiêng_** = vừa là khóa chính vừa là khóa ngoại. Dưới mỗi bảng có chú thích khóa ngoại trỏ tới bảng nào.
 Cột ghi `(UK)` là cột có ràng buộc UNIQUE.
 
 ## Nhân sự và tài khoản
 
-1. NhanVien(**MaNV**, HoTen, SDT, Email, DiaChi, ChucVu, Luong, NgayVaoLam)
-2. TaiKhoan(**MaTK**, TenDangNhap (UK), MatKhau, VaiTro, _MaNV_ (UK), TrangThai)
+1. NhanVien(**MaNV**, HoTen, SDT, Email, DiaChi, ChucVu, Luong, NgaySinh, NgayVaoLam)
+2. TaiKhoan(**MaTK**, TenDangNhap (UK), MatKhau, VaiTro, _MaNV_ (UK), TrangThai, SoLanSaiLienTiep, KhoaDen)
    - _MaNV_ → NhanVien(MaNV)
 
 ## Danh mục, sản phẩm, nhà cung cấp, khách hàng
@@ -16,7 +16,7 @@ Cột ghi `(UK)` là cột có ràng buộc UNIQUE.
 4. NhaCungCap(**MaNCC**, TenNCC, DiaChi, SDT, Email)
 5. SanPham(**MaSP**, TenSP, _MaDM_, ThuongHieu, DonGiaBan, SoLuongTon, DonViTinh, HinhAnh, MoTa, TrangThai)
    - _MaDM_ → DanhMuc(MaDM)
-6. KhachHang(**MaKH**, HoTen, SDT, Email (UK), MatKhau, DiaChi, NgayDangKy, TrangThai)
+6. KhachHang(**MaKH**, HoTen, SDT, Email (UK), MatKhau, DiaChi, NgayDangKy, TrangThai, SoLanSaiLienTiep, KhoaDen, DauBaoMat)
 
 ## Nhập hàng
 
@@ -41,7 +41,7 @@ Cột ghi `(UK)` là cột có ràng buộc UNIQUE.
 
 ## Bán hàng và phản hồi
 
-13. HoaDon(**MaHD**, _MaKH_, _MaNV_, NgayLap, LoaiBan, HinhThucTT, DiaChiGiao, _MaCTKM_, TienGiamGia, TongTien, TrangThai)
+13. HoaDon(**MaHD**, _MaKH_, _MaNV_, NgayLap, LoaiBan, HinhThucTT, DiaChiGiao, _MaCTKM_, TienGiamGia, TongTien, TrangThai, GhiChu, DaThanhToan, NgayThanhToan, LyDoHuy, MaYeuCauPOS, TienKhachDua, DauVanTayPOS)
     - _MaKH_ → KhachHang(MaKH), cho phép NULL (khách vãng lai mua tại quầy)
     - _MaNV_ → NhanVien(MaNV), cho phép NULL (khách tự đặt trên web)
     - _MaCTKM_ → CTKM(MaCTKM), cho phép NULL (không áp khuyến mãi cấp hóa đơn)
@@ -49,9 +49,16 @@ Cột ghi `(UK)` là cột có ràng buộc UNIQUE.
     - _MaHD_ → HoaDon(MaHD), ON DELETE CASCADE
     - _MaSP_ → SanPham(MaSP)
     - ThanhTien là cột tính = SoLuong × DonGia × (1 − GiamGia/100)
-15. PhanHoi(**MaPH**, _MaKH_, _MaSP_, SoSao, NoiDung, NgayGui, TrangThai)
+15. HoaDon_Voucher(**_MaHD_**, _MaVoucher_)
+    - _MaHD_ → HoaDon(MaHD), ON DELETE CASCADE
+    - _MaVoucher_ → KM_TheoVoucher(MaVoucher)
+16. PhanHoi(**MaPH**, _MaKH_, _MaSP_, SoSao, NoiDung, NgayGui, TrangThai)
     - _MaKH_ → KhachHang(MaKH)
     - _MaSP_ → SanPham(MaSP)
+17. DanhGiaSanPham(**MaDG**, _MaSP_, _MaKH_, SoSao, NoiDung, NgayDanhGia, TrangThai)
+    - _MaSP_ → SanPham(MaSP)
+    - _MaKH_ → KhachHang(MaKH)
+    - Cặp (MaKH, MaSP) là UNIQUE: mỗi khách đánh giá một sản phẩm một lần
 
 ## Tóm tắt khóa ngoại
 
@@ -72,5 +79,9 @@ Cột ghi `(UK)` là cột có ràng buộc UNIQUE.
 | HoaDon | MaCTKM | CTKM | có | chặn |
 | ChiTietHoaDon | MaHD | HoaDon | không | xóa theo (CASCADE) |
 | ChiTietHoaDon | MaSP | SanPham | không | chặn |
+| HoaDon_Voucher | MaHD | HoaDon | không | xóa theo (CASCADE) |
+| HoaDon_Voucher | MaVoucher | KM_TheoVoucher | không | chặn |
+| DanhGiaSanPham | MaSP | SanPham | không | chặn |
+| DanhGiaSanPham | MaKH | KhachHang | không | chặn |
 | PhanHoi | MaKH | KhachHang | không | chặn |
 | PhanHoi | MaSP | SanPham | không | chặn |

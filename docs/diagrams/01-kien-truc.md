@@ -1,67 +1,27 @@
 # Sơ đồ kiến trúc hệ thống
 
-Hệ thống gồm hai ứng dụng: **BadmintonShop.Web** (ASP.NET Core MVC) cho khách hàng mua hàng qua trình duyệt và **BadmintonShop.Desktop** (WinForms) cho nhân viên/quản lý vận hành cửa hàng.
+Hệ thống gồm hai ứng dụng: **BadmintonShop.Web** (ASP.NET Core MVC) cho khách hàng mua hàng qua trình duyệt và **BadmintonShop.Desktop** (WinForms) cho nhân viên, thủ kho, quản lý và quản trị viên vận hành cửa hàng.
 Cả hai không tự viết SQL mà cùng tham chiếu thư viện **BadmintonShop.Core** (Models, DataAccess/Repository, Services), thư viện này truy cập **một CSDL SQL Server duy nhất** bằng ADO.NET.
 Tồn kho và tổng tiền do **trigger** trong CSDL cập nhật, nên dù đơn đến từ web hay từ POS thì số liệu vẫn đúng.
-Web gửi email xác nhận đơn hàng qua **Gmail SMTP**.
+Email xác nhận đơn hàng web do `EmailService` trong Core gửi qua **Gmail SMTP**. Ảnh sản phẩm nằm trong thư mục `media` dùng chung, CSDL chỉ lưu đường dẫn tương đối.
 
-```mermaid
-flowchart LR
-    KH(["Khách hàng"])
-    NV(["Nhân viên / Quản lý"])
-    TD["Trình duyệt web"]
+![Sơ đồ kiến trúc](png/01-kien-truc.png)
 
-    subgraph WEB["BadmintonShop.Web – ASP.NET Core MVC"]
-        direction TB
-        CTRL["Controllers<br/>SV2: tài khoản, sản phẩm, đánh giá<br/>SV3: giỏ hàng, đặt hàng, thanh toán"]
-        VIEW["Views – Razor"]
-        AUTHW["Cookie Authentication<br/>SV1: cơ chế đăng nhập khách hàng"]
-        CTRL --> VIEW
-    end
+Bản sửa được: [`svg/01-kien-truc.svg`](svg/01-kien-truc.svg).
 
-    subgraph DESK["BadmintonShop.Desktop – WinForms"]
-        direction TB
-        FDN["FrmDangNhap, FrmMain – phân quyền<br/>SV1"]
-        F1["NCC, phiếu nhập, nhân viên và tài khoản, sao lưu<br/>SV1"]
-        F2["Sản phẩm, danh mục, đơn hàng, POS, thống kê<br/>SV4"]
-        F3["Khuyến mãi – SV3 · Duyệt bình luận – SV2"]
-    end
+**Màu theo tầng:** xanh lá = giao diện Web · cam = giao diện Desktop · xanh dương = nghiệp vụ · vàng = truy cập dữ liệu · tím = CSDL. Ý nghĩa từng hình khối nằm ở hàng chú thích dưới sơ đồ.
 
-    subgraph CORE["BadmintonShop.Core – Class Library dùng chung · SV1"]
-        direction TB
-        MOD["Models<br/>15 lớp ứng với 15 bảng"]
-        DAL["DataAccess<br/>DbHelper + XxxRepository<br/>mỗi SV viết repository cho bảng mình"]
-        SVC["Services<br/>MatKhauHelper – BCrypt, PhienDangNhap,<br/>PhanQuyen, TinhKhuyenMaiService – SV3"]
-    end
+**Đường gọi:** danh mục, sản phẩm, hóa đơn, khách hàng, khuyến mãi, nhân viên và nhà cung cấp trên Desktop có lớp BUS. Phiếu nhập, đánh giá, tài khoản, sao lưu và các trang Web gọi thẳng Repository hoặc qua Services. Một số form có BUS vẫn đọc thêm dữ liệu trực tiếp từ Repository. Mọi lớp đều dùng chung Models nên hình lược bớt các mũi tên này.
 
-    subgraph DB["SQL Server – CSDL BadmintonShop · SV1"]
-        direction TB
-        TBL[("15 bảng<br/>PK, FK, CHECK, chỉ mục")]
-        TRG["Trigger: trg_CTPN_TangTon,<br/>trg_CTHD_GiamTon, trg_HoaDon_CapNhat<br/>Thủ tục: sp_KiemTraTonKho"]
-        TRG --- TBL
-    end
+## Phân công
 
-    SMTP[["Gmail SMTP"]]
-
-    KH --> TD -->|"HTTP/HTTPS"| WEB
-    NV --> DESK
-    WEB -->|"tham chiếu project"| CORE
-    DESK -->|"tham chiếu project"| CORE
-    DAL -->|"ADO.NET – Microsoft.Data.SqlClient<br/>SQL có tham số, transaction"| DB
-    WEB -->|"email xác nhận đơn – SV3"| SMTP
-    SMTP -.-> KH
-
-    classDef sv1 fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
-    classDef sv2 fill:#dcfce7,stroke:#15803d,color:#0f172a
-    classDef sv3 fill:#fef3c7,stroke:#b45309,color:#0f172a
-    classDef sv4 fill:#fce7f3,stroke:#be185d,color:#0f172a
-    class AUTHW,FDN,F1,MOD,DAL,SVC,TBL,TRG sv1
-    class CTRL,VIEW sv2
-    class SMTP,F3 sv3
-    class F2 sv4
-```
-
-**Chú thích màu:** xanh dương = SV1 · xanh lá = SV2/SV3 (Web) · vàng = SV3 · hồng = SV4.
+| Phần | Phụ trách |
+|---|---|
+| CSDL, trigger, nền tảng Core, cơ chế đăng nhập và phân quyền | SV1 |
+| Desktop: nhà cung cấp, phiếu nhập, nhân viên và tài khoản, sao lưu | SV1 |
+| Web: tài khoản, sản phẩm, đánh giá; Desktop: duyệt đánh giá | SV2 |
+| Web: giỏ hàng, đặt hàng, thanh toán, email; Core: tính khuyến mãi; Desktop: khuyến mãi | SV3 |
+| Desktop: sản phẩm, danh mục, đơn hàng, POS, thống kê | SV4 |
 
 ## Vì sao tách thư viện dùng chung BadmintonShop.Core?
 

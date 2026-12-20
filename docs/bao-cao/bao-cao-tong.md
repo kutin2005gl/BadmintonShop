@@ -34,7 +34,25 @@ TODO(SV1): Điền thông tin nhóm, giảng viên, phạm vi và mục tiêu ng
 
 ## 2. SRS và use case tổng quát — SV2
 
-TODO(SV2): Cung cấp SRS và use case khách hàng đã duyệt.
+### 2.1. Tổng quát
+
+![Hình 2.1. Use case tổng quát](../diagrams/png/07-use-case-1.png)
+
+Mũi tên tam giác rỗng là quan hệ tổng quát hóa: actor con làm được mọi việc của actor cha. Quản lý có cả quyền của Nhân viên và Thủ kho; Quản trị viên có mọi quyền của Quản lý (theo `Core/Services/PhanQuyen.cs`).
+
+### 2.2. Web
+
+![Hình 2.2. Use case Web](../diagrams/png/07-use-case-2.png)
+
+- Thanh toán online là giả lập, không nối cổng thanh toán thật.
+- Email xác nhận chỉ gửi khi đã cấu hình Gmail SMTP.
+- Quên mật khẩu bằng OTP chỉ bật ở môi trường Development.
+
+### 2.3. Desktop
+
+![Hình 2.3. Use case Desktop](../diagrams/png/07-use-case-3.png)
+
+TODO(SV2): Cung cấp SRS đã duyệt.
 
 ## 3. Kiến trúc hệ thống — SV1
 
@@ -58,16 +76,16 @@ Bảng 3.1
 | BadmintonShop.Web | ASP.NET Core MVC, Razor, Cookie Authentication | Giao diện cho khách hàng; nhận yêu cầu HTTP, gọi Core, trả về trang HTML | SV2, SV3 (cơ chế đăng nhập: SV1) |
 | BadmintonShop.Desktop | Windows Forms | Giao diện cho nhân viên; đăng nhập và phân quyền theo vai trò | SV1, SV4 (khuyến mãi: SV3; duyệt bình luận: SV2) |
 | BadmintonShop.Core | Class Library .NET 8, ADO.NET (Microsoft.Data.SqlClient), BCrypt.Net-Next | Models, DataAccess (DbHelper và các Repository), Services (mật khẩu, phiên đăng nhập, phân quyền, khuyến mãi) | SV1 (mỗi thành viên viết Repository cho bảng mình) |
-| CSDL BadmintonShop | SQL Server 2022 (máy phát triển có thể dùng LocalDB) | 16 bảng với khóa chính, khóa ngoại, CHECK, chỉ mục; trigger cập nhật tồn kho và tổng tiền | SV1 |
+| CSDL BadmintonShop | SQL Server 2022 (máy phát triển có thể dùng LocalDB) | 17 bảng với khóa chính, khóa ngoại, CHECK, chỉ mục; 7 trigger cập nhật tồn kho, tổng tiền và chặn sửa, xóa chứng từ | SV1 |
 | Dịch vụ email | Gmail SMTP | Gửi email xác nhận đơn hàng cho khách | SV3 |
 
 #### 3.2.1. Thư viện dùng chung BadmintonShop.Core
 
 Thư viện được chia thành ba thư mục, ứng với ba trách nhiệm:
 
-- **Models**: 15 lớp thực thể, mỗi lớp ứng với một bảng, tên thuộc tính trùng tên cột (ví dụ `SanPham`, `HoaDon`, `PhieuNhap`). Các lớp này chỉ chứa dữ liệu, không chứa logic.
+- **Models**: 16 lớp thực thể, mỗi lớp ứng với một bảng (riêng bảng nối `HoaDon_Voucher` do Repository ghi trực tiếp, không có lớp), tên thuộc tính trùng tên cột (ví dụ `SanPham`, `HoaDon`, `PhieuNhap`). Các lớp này chỉ chứa dữ liệu, không chứa logic.
 - **DataAccess**: lớp tĩnh `DbHelper` gói việc mở kết nối, chạy câu lệnh có tham số (`ExecuteQuery`, `ExecuteNonQuery`, `ExecuteScalar`) và chạy nhiều câu lệnh trong một giao tác (`ExecuteTransaction`). Mỗi bảng có một lớp `XxxRepository` (ví dụ `NhaCungCapRepository`, `PhieuNhapRepository`) cung cấp các hàm đọc/ghi như `LayTatCa`, `LayTheoMa`, `Them`, `Sua`, `Xoa`.
-- **Services**: các xử lý nghiệp vụ không gắn với một bảng cụ thể, gồm `MatKhauHelper` (băm và kiểm tra mật khẩu bằng BCrypt), `PhienDangNhap` (lưu người đang đăng nhập trên desktop), `PhanQuyen` (bảng quyền theo vai trò), `KiemTraDuLieu` (kiểm tra số điện thoại, email) và `TinhKhuyenMaiService` (tính giảm giá).
+- **Services**: các xử lý nghiệp vụ không gắn với một bảng cụ thể, gồm `MatKhauHelper` (băm và kiểm tra mật khẩu bằng BCrypt), `PhienDangNhap` (lưu người đang đăng nhập trên desktop), `PhanQuyen` (bảng quyền theo vai trò), `KiemTraDuLieu` (kiểm tra số điện thoại, email) và `TinhKhuyenMaiService` (tính giảm giá). Thư mục này còn có 7 lớp BUS (`DanhMucBUS`, `SanPhamBUS`, `HoaDonBUS`, `KhachHangBUS`, `KhuyenMaiBUS`, `NhanVienBUS`, `NhaCungCapBUS`) đứng giữa form Desktop và Repository để kiểm tra dữ liệu và quy tắc nghiệp vụ.
 
 Chuỗi kết nối không viết cứng trong mã: ứng dụng đọc biến môi trường `ConnectionStrings__BadmintonShop` nếu có, nếu không thì đọc từ `appsettings.json` (web) hoặc `App.config` (desktop), rồi gán cho `DbHelper.ConnectionString` một lần khi khởi động. Mỗi máy tự đặt chuỗi kết nối của mình mà không phải sửa file trong kho mã.
 
@@ -136,7 +154,7 @@ Luồng bán hàng làm theo cách tương tự nhưng theo chiều ngược l�
 
 #### 3.7.1. Sơ đồ thực thể – liên kết (ERD)
 
-CSDL gồm 16 bảng (15 bảng nền và bảng `DanhGiaSanPham` bổ sung ở mục 7.4), chia thành 5 nhóm: nhân sự và tài khoản; danh mục, sản phẩm, nhà cung cấp, khách hàng; nhập hàng; khuyến mãi; bán hàng và phản hồi. Khóa chính đơn đều là số nguyên tự tăng (`INT IDENTITY`). Hai bảng chi tiết dùng khóa chính ghép gồm mã phiếu (hoặc mã hóa đơn) và mã sản phẩm, nên một sản phẩm chỉ xuất hiện một lần trong mỗi phiếu.
+CSDL gồm 17 bảng (16 bảng do script 01 tạo và bảng `DanhGiaSanPham` bổ sung ở mục 7.4), chia thành 5 nhóm: nhân sự và tài khoản; danh mục, sản phẩm, nhà cung cấp, khách hàng; nhập hàng; khuyến mãi; bán hàng và phản hồi. Khóa chính đơn đều là số nguyên tự tăng (`INT IDENTITY`). Hai bảng chi tiết dùng khóa chính ghép gồm mã phiếu (hoặc mã hóa đơn) và mã sản phẩm, nên một sản phẩm chỉ xuất hiện một lần trong mỗi phiếu.
 
 ![Hình 3.4. Sơ đồ thực thể – liên kết của CSDL BadmintonShop](../diagrams/png/02-erd.png)
 
@@ -144,21 +162,22 @@ CSDL gồm 16 bảng (15 bảng nền và bảng `DanhGiaSanPham` bổ sung ở 
 
 Quy ước: khóa chính <ins>gạch chân</ins>, khóa ngoại _in nghiêng_; cột vừa là khóa chính vừa là khóa ngoại thì <ins>_gạch chân và in nghiêng_</ins>.
 
-1. NhanVien(<ins>MaNV</ins>, HoTen, SDT, Email, DiaChi, ChucVu, Luong, NgayVaoLam)
-2. TaiKhoan(<ins>MaTK</ins>, TenDangNhap, MatKhau, VaiTro, _MaNV_, TrangThai)
+1. NhanVien(<ins>MaNV</ins>, HoTen, SDT, Email, DiaChi, ChucVu, Luong, NgaySinh, NgayVaoLam)
+2. TaiKhoan(<ins>MaTK</ins>, TenDangNhap, MatKhau, VaiTro, _MaNV_, TrangThai, SoLanSaiLienTiep, KhoaDen)
 3. DanhMuc(<ins>MaDM</ins>, TenDanhMuc, MoTa)
 4. NhaCungCap(<ins>MaNCC</ins>, TenNCC, DiaChi, SDT, Email)
 5. SanPham(<ins>MaSP</ins>, TenSP, _MaDM_, ThuongHieu, DonGiaBan, SoLuongTon, DonViTinh, HinhAnh, MoTa, TrangThai)
-6. KhachHang(<ins>MaKH</ins>, HoTen, SDT, Email, MatKhau, DiaChi, NgayDangKy, TrangThai)
+6. KhachHang(<ins>MaKH</ins>, HoTen, SDT, Email, MatKhau, DiaChi, NgayDangKy, TrangThai, SoLanSaiLienTiep, KhoaDen, DauBaoMat)
 7. PhieuNhap(<ins>MaPN</ins>, NgayNhap, _MaNCC_, _MaNV_, TongTien)
 8. ChiTietPhieuNhap(<ins>_MaPN_</ins>, <ins>_MaSP_</ins>, SoLuong, DonGia, ThanhTien)
 9. CTKM(<ins>MaCTKM</ins>, TenCTKM, NgayBatDau, NgayKetThuc, LoaiKM, TrangThai)
 10. KM_TheoSP(<ins>_MaCTKM_</ins>, <ins>_MaSP_</ins>, PhanTramGG)
 11. KM_TheoHD(<ins>_MaCTKM_</ins>, <ins>TongTienToiThieu</ins>, PhanTramGG)
 12. KM_TheoVoucher(<ins>MaVoucher</ins>, _MaCTKM_, PhanTramGG, SoLuong, DaDung)
-13. HoaDon(<ins>MaHD</ins>, _MaKH_, _MaNV_, NgayLap, LoaiBan, HinhThucTT, DiaChiGiao, _MaCTKM_, TienGiamGia, TongTien, TrangThai)
+13. HoaDon(<ins>MaHD</ins>, _MaKH_, _MaNV_, NgayLap, LoaiBan, HinhThucTT, DiaChiGiao, _MaCTKM_, TienGiamGia, TongTien, TrangThai, GhiChu, DaThanhToan, NgayThanhToan)
 14. ChiTietHoaDon(<ins>_MaHD_</ins>, <ins>_MaSP_</ins>, SoLuong, DonGia, GiamGia, ThanhTien)
-15. PhanHoi(<ins>MaPH</ins>, _MaKH_, _MaSP_, SoSao, NoiDung, NgayGui, TrangThai)
+15. HoaDon_Voucher(<ins>_MaHD_</ins>, _MaVoucher_)
+16. PhanHoi(<ins>MaPH</ins>, _MaKH_, _MaSP_, SoSao, NoiDung, NgayGui, TrangThai)
 
 #### 3.7.3. Các ràng buộc khóa ngoại
 
@@ -181,6 +200,8 @@ Bảng 3.4
 | HoaDon | MaCTKM | CTKM | Có (không áp khuyến mãi hóa đơn) | Chặn |
 | ChiTietHoaDon | MaHD | HoaDon | Không | Xóa theo |
 | ChiTietHoaDon | MaSP | SanPham | Không | Chặn |
+| HoaDon_Voucher | MaHD | HoaDon | Không | Xóa theo |
+| HoaDon_Voucher | MaVoucher | KM_TheoVoucher | Không | Chặn |
 | PhanHoi | MaKH | KhachHang | Không | Chặn |
 | PhanHoi | MaSP | SanPham | Không | Chặn |
 
@@ -188,9 +209,9 @@ Bảng mô tả chi tiết từng cột (kiểu dữ liệu, ràng buộc, ý ng
 
 #### 3.7.4. Bảng và cột bổ sung
 
-Script tổng `database/BadmintonShop.sql` tạo 16 bảng: 15 bảng nền ở trên và bảng `DanhGiaSanPham` (script 07). Chức năng đánh giá trên Web và duyệt đánh giá trên Desktop dùng bảng này; bảng `PhanHoi` nền vẫn được giữ để không đổi lược đồ đã chốt.
+Script tổng `database/BadmintonShop.sql` tạo 17 bảng: 16 bảng ở trên và bảng `DanhGiaSanPham` (script 07). Chức năng đánh giá trên Web và duyệt đánh giá trên Desktop dùng bảng này; bảng `PhanHoi` nền vẫn được giữ để không đổi lược đồ đã chốt.
 
-16. DanhGiaSanPham(<ins>MaDG</ins>, _MaSP_, _MaKH_, SoSao, NoiDung, NgayDanhGia, TrangThai)
+17. DanhGiaSanPham(<ins>MaDG</ins>, _MaSP_, _MaKH_, SoSao, NoiDung, NgayDanhGia, TrangThai)
 
 Bảng 3.5
 
@@ -205,7 +226,7 @@ Bảng `HoaDon` được bổ sung bốn cột phục vụ hủy đơn và bán 
 
 ### 4.1. Quy ước
 
-CSDL **BadmintonShop** chạy trên SQL Server. Lược đồ nền 01 có 15 bảng; cài đủ script hiện tại có 16 bảng, gồm bảng bổ sung `DanhGiaSanPham` ở 07. Các ký hiệu dùng trong cột "Ràng buộc":
+CSDL **BadmintonShop** chạy trên SQL Server. Script 01 tạo 16 bảng; cài đủ script hiện tại có 17 bảng, gồm bảng bổ sung `DanhGiaSanPham` ở 07. Các ký hiệu dùng trong cột "Ràng buộc":
 
 - **PK**: khóa chính; **FK → Bảng**: khóa ngoại tham chiếu tới bảng đó; **UNIQUE**: giá trị không được trùng.
 - **IDENTITY**: số tự tăng bắt đầu từ 1, do SQL Server tự cấp khi thêm dòng.
@@ -230,7 +251,8 @@ Bảng 4.1
 | 5 | DiaChi | NVARCHAR(255) | NULL | Địa chỉ |
 | 6 | ChucVu | NVARCHAR(50) | NOT NULL | Chức vụ: Quản lý, Nhân viên bán hàng, Kho… |
 | 7 | Luong | DECIMAL(18,0) | NULL, CHECK ≥ 0 | Lương tháng (đồng) |
-| 8 | NgayVaoLam | DATE | NOT NULL, DEFAULT ngày hiện tại | Ngày bắt đầu làm việc |
+| 8 | NgaySinh | DATE | NULL | Ngày sinh |
+| 9 | NgayVaoLam | DATE | NOT NULL, DEFAULT ngày hiện tại | Ngày bắt đầu làm việc |
 
 #### 4.2.2. Bảng TaiKhoan – Tài khoản đăng nhập ứng dụng desktop
 
@@ -244,6 +266,8 @@ Bảng 4.2
 | 4 | VaiTro | VARCHAR(20) | NOT NULL, CHECK ∈ {ADMIN, QUANLY, NHANVIEN, KHO} | Vai trò, quyết định menu được dùng |
 | 5 | MaNV | INT | FK → NhanVien, NOT NULL, UNIQUE | Nhân viên sở hữu tài khoản; mỗi nhân viên có tối đa 1 tài khoản |
 | 6 | TrangThai | BIT | NOT NULL, DEFAULT 1 | 1 = đang hoạt động, 0 = bị khóa |
+| 7 | SoLanSaiLienTiep | INT | NOT NULL, DEFAULT 0, CHECK ≥ 0 | Số lần nhập sai mật khẩu liên tiếp (script 17) |
+| 8 | KhoaDen | DATETIME2(0) | NULL | Thời điểm hết tạm khóa do nhập sai nhiều lần (script 17) |
 
 ### 4.3. Danh mục, sản phẩm, nhà cung cấp, khách hàng
 
@@ -300,6 +324,9 @@ Bảng 4.6
 | 6 | DiaChi | NVARCHAR(255) | NULL | Địa chỉ nhận hàng mặc định |
 | 7 | NgayDangKy | DATETIME | NOT NULL, DEFAULT thời điểm hiện tại | Thời điểm đăng ký tài khoản |
 | 8 | TrangThai | BIT | NOT NULL, DEFAULT 1 | 1 = hoạt động, 0 = bị khóa (không đăng nhập được) |
+| 9 | SoLanSaiLienTiep | INT | NOT NULL, DEFAULT 0, CHECK ≥ 0 | Số lần nhập sai mật khẩu liên tiếp (script 17) |
+| 10 | KhoaDen | DATETIME2(0) | NULL | Thời điểm hết tạm khóa do nhập sai nhiều lần (script 17) |
+| 11 | DauBaoMat | UNIQUEIDENTIFIER | NOT NULL, DEFAULT NEWID() | Đổi khi đổi mật khẩu để thu hồi cookie cũ (script 17) |
 
 ### 4.4. Nhập hàng
 
@@ -339,7 +366,7 @@ Bảng 4.9
 | 2 | TenCTKM | NVARCHAR(150) | NOT NULL | Tên chương trình |
 | 3 | NgayBatDau | DATE | NOT NULL | Ngày bắt đầu áp dụng |
 | 4 | NgayKetThuc | DATE | NOT NULL, CHECK ≥ NgayBatDau | Ngày kết thúc áp dụng |
-| 5 | LoaiKM | VARCHAR(20) | NOT NULL, CHECK ∈ {SANPHAM, HOADON, VOUCHER} | Kiểu khuyến mãi, cho biết chi tiết nằm ở bảng KM_TheoSP, KM_TheoHD hay KM_TheoVoucher |
+| 5 | LoaiKM | VARCHAR(20) | NOT NULL, CHECK ∈ {SANPHAM, HOADON, VOUCHER, HONHOP} | Kiểu khuyến mãi, cho biết chi tiết nằm ở bảng KM_TheoSP, KM_TheoHD hay KM_TheoVoucher; HONHOP là chương trình có nhiều nhóm ưu đãi |
 | 6 | TrangThai | BIT | NOT NULL, DEFAULT 1 | 1 = đang bật, 0 = tạm tắt |
 
 #### 4.5.2. Bảng KM_TheoSP – Khuyến mãi theo sản phẩm
@@ -393,6 +420,9 @@ Bảng 4.13
 | 9 | TienGiamGia | DECIMAL(18,0) | NOT NULL, DEFAULT 0, CHECK ≥ 0 | Số tiền giảm ở cấp hóa đơn |
 | 10 | TongTien | DECIMAL(18,0) | NOT NULL, DEFAULT 0 | Tổng phải trả; trigger tự tính = tổng thành tiền chi tiết − TienGiamGia |
 | 11 | TrangThai | NVARCHAR(30) | NOT NULL, DEFAULT 'Chờ xác nhận', CHECK ∈ {Chờ xác nhận, Đã xác nhận, Đang giao, Hoàn thành, Đã hủy} | Trạng thái đơn; chuyển sang "Đã hủy" thì trigger trả hàng về kho |
+| 12 | GhiChu | NVARCHAR(500) | NULL | Ghi chú khách nhập khi đặt đơn online |
+| 13 | DaThanhToan | BIT | NOT NULL, DEFAULT 0 | 1 = đã thanh toán online (giả lập) |
+| 14 | NgayThanhToan | DATETIME | NULL | Thời điểm thanh toán online |
 
 #### 4.6.2. Bảng ChiTietHoaDon – Chi tiết hóa đơn
 
@@ -407,9 +437,18 @@ Bảng 4.14
 | 5 | GiamGia | DECIMAL(5,2) | NOT NULL, DEFAULT 0, CHECK 0–100 | Phần trăm giảm theo sản phẩm (từ KM_TheoSP) |
 | 6 | ThanhTien | DECIMAL(18,0) | Cột tính = SoLuong × DonGia × (1 − GiamGia/100) | Thành tiền của dòng sau giảm |
 
-#### 4.6.3. Bảng PhanHoi – Đánh giá, bình luận sản phẩm
+#### 4.6.3. Bảng HoaDon_Voucher – Mã voucher hóa đơn đã dùng
 
 Bảng 4.15
+
+| STT | Tên cột | Kiểu dữ liệu | Ràng buộc | Ý nghĩa |
+|:-:|---|---|---|---|
+| 1 | MaHD | INT | PK, FK → HoaDon (xóa hóa đơn thì xóa theo) | Hóa đơn đã dùng mã; mỗi hóa đơn tối đa 1 mã |
+| 2 | MaVoucher | VARCHAR(30) | FK → KM_TheoVoucher, NOT NULL | Mã voucher được áp dụng, dùng để hoàn lượt khi hủy đơn |
+
+#### 4.6.4. Bảng PhanHoi – Đánh giá, bình luận sản phẩm
+
+Bảng 4.16
 
 | STT | Tên cột | Kiểu dữ liệu | Ràng buộc | Ý nghĩa |
 |:-:|---|---|---|---|
@@ -425,7 +464,7 @@ Bảng 4.15
 
 Ngoài chỉ mục tự tạo cho khóa chính và UNIQUE, CSDL có thêm các chỉ mục phục vụ truy vấn thường dùng:
 
-Bảng 4.16
+Bảng 4.17
 
 | Chỉ mục | Bảng (cột) | Phục vụ |
 |---|---|---|
@@ -435,22 +474,26 @@ Bảng 4.16
 | IX_PhieuNhap_Ngay | PhieuNhap(NgayNhap) | Lọc phiếu nhập theo khoảng ngày |
 | IX_PhanHoi_SP | PhanHoi(MaSP) | Hiện đánh giá trên trang chi tiết sản phẩm |
 
-Bảng 4.17
+Bảng 4.18
 
 | Đối tượng | Loại | Chức năng |
 |---|---|---|
 | trg_CTPN_TangTon | Trigger trên ChiTietPhieuNhap | Thêm chi tiết phiếu nhập thì cộng tồn kho sản phẩm và tính lại TongTien của phiếu |
 | trg_CTHD_GiamTon | Trigger trên ChiTietHoaDon | Thêm chi tiết hóa đơn thì trừ tồn kho; không đủ hàng thì báo lỗi và hủy giao tác; tính lại TongTien hóa đơn |
-| trg_HoaDon_CapNhat | Trigger trên HoaDon | Hóa đơn chuyển sang "Đã hủy" thì trả hàng về kho; không cho mở lại đơn đã hủy; đổi TienGiamGia thì tính lại TongTien |
+| trg_HoaDon_CapNhat | Trigger trên HoaDon | Hóa đơn chuyển sang "Đã hủy" thì trả hàng về kho và hoàn lượt voucher; không cho mở lại đơn đã hủy; đổi TienGiamGia thì tính lại TongTien |
+| trg_CTHD_ChanSuaXoa | Trigger trên ChiTietHoaDon | Chặn sửa, xóa chi tiết hóa đơn đã lưu |
+| trg_CTPN_ChanSuaXoa | Trigger trên ChiTietPhieuNhap | Chặn sửa, xóa chi tiết phiếu nhập đã lưu |
+| trg_HoaDon_ChanXoa | Trigger trên HoaDon | Chặn xóa hóa đơn |
+| trg_PhieuNhap_ChanXoa | Trigger trên PhieuNhap | Chặn xóa phiếu nhập |
 | sp_KiemTraTonKho | Thủ tục | Kiểm tra một sản phẩm còn đủ số lượng để bán hay không (dùng trước khi đặt hàng) |
 
 ### 4.8. Bảng và cột bổ sung
 
-Ngoài 15 bảng nền ở trên, script tổng có thêm bảng `DanhGiaSanPham` (tổng cộng 16 bảng). Chức năng đánh giá dùng bảng này; bảng `PhanHoi` nền vẫn được giữ.
+Ngoài 16 bảng ở trên, script tổng có thêm bảng `DanhGiaSanPham` (tổng cộng 17 bảng). Chức năng đánh giá dùng bảng này; bảng `PhanHoi` nền vẫn được giữ.
 
 #### 4.8.1. Bảng DanhGiaSanPham – Đánh giá sản phẩm (script 07)
 
-Bảng 4.18
+Bảng 4.19
 
 | Cột | Kiểu | Ràng buộc / ý nghĩa |
 |---|---|---|
@@ -466,7 +509,7 @@ Chỉ mục `IX_DanhGiaSanPham_SP(MaSP, TrangThai)` hỗ trợ đọc đánh gi�
 
 #### 4.8.2. Cột bổ sung của bảng HoaDon (script 04, 06)
 
-Bảng 4.19
+Bảng 4.20
 
 | Cột | Kiểu | Ý nghĩa |
 |---|---|---|
@@ -479,7 +522,7 @@ Unique filtered index `UX_HoaDon_MaYeuCauPOS` áp dụng khi MaYeuCauPOS khác N
 
 ### 4.9. Kiểm chứng dữ liệu mẫu
 
-Chạy `database/BadmintonShop.sql` trên CSDL trống ngày 12/11/2026: 16 bảng, 3 trigger, 1 thủ tục, 40 sản phẩm, 23 khách hàng, 5 nhân viên, 11 phiếu nhập, 28 hóa đơn Online, 4 CTKM, 34 đánh giá, không sản phẩm nào tồn kho âm. Hóa đơn trải 5 tháng 06–10/2026.
+Chạy `database/BadmintonShop.sql` trên CSDL trống ngày 12/11/2026: 16 bảng, 3 trigger, 1 thủ tục, 40 sản phẩm, 23 khách hàng, 5 nhân viên, 11 phiếu nhập, 28 hóa đơn Online, 4 CTKM, 34 đánh giá, không sản phẩm nào tồn kho âm. Hóa đơn trải 5 tháng 06–10/2026. Các số này là kết quả lần chạy ngày 12/11/2026; script được mở rộng sau đó, bản hiện tại khai báo 17 bảng và 7 trigger, cần chạy lại để cập nhật kết quả.
 
 TODO(SV3): Phối hợp SV4 bổ sung hóa đơn trải 6–12 tháng.
 
@@ -489,19 +532,37 @@ TODO(SV4): Bổ sung hóa đơn tại quầy vào dữ liệu nộp.
 
 ### 5.1. Sequence và activity đặt hàng — SV3
 
-TODO(SV3): Cung cấp sequence đặt hàng/thanh toán và activity xử lý đơn.
+#### 5.1.1. Đặt hàng
+
+![Hình 5.1. Đặt hàng](../diagrams/png/08-sequence-web-7.png)
+
+#### 5.1.2. Thanh toán online (giả lập)
+
+![Hình 5.2. Thanh toán online (giả lập)](../diagrams/png/08-sequence-web-8.png)
+
+#### 5.1.3. Xử lý đơn hàng từ lúc đặt đến lúc giao xong
+
+![Hình 5.3. Xử lý đơn hàng từ lúc đặt đến lúc giao xong](../diagrams/png/12-activity-1.png)
+
+Khách cũng có thể tự hủy khi đơn còn Chờ xác nhận và chưa thanh toán online.
+
+#### 5.1.4. Đặt hàng và thanh toán trên Web
+
+![Hình 5.4. Đặt hàng và thanh toán trên Web](../diagrams/png/12-activity-2.png)
 
 ### 5.2. Class diagram — SV4
 
 #### 5.2.1. Các thực thể Core
 
-![Hình 5.1. Các thực thể Core](../diagrams/png/06-lop-core-sv4-1.png)
+![Hình 5.5. Các thực thể Core](../diagrams/png/06-lop-core-sv4-1.png)
+
+Đánh giá sản phẩm dùng `DanhGia`; model `PhanHoi` còn trong mã nhưng ứng dụng không dùng.
 
 Các model là POCO 1–1 với bảng, **không có navigation property/ORM**; các mũi tên trên là FK nghiệp vụ. ChiTietHoaDon.ThanhTien và ChiTietPhieuNhap.ThanhTien chỉ đọc về từ cột tính; HoaDon.TongTien và PhieuNhap.TongTien do trigger tính. CSDL cho phép hóa đơn chưa có chi tiết ở cấp lược đồ; thao tác ghi phải bảo đảm không để header rỗng sau lỗi.
 
 #### 5.2.2. Repository, dịch vụ và giao diện
 
-![Hình 5.2. Repository, dịch vụ và giao diện](../diagrams/png/06-lop-core-sv4-2.png)
+![Hình 5.6. Repository, dịch vụ và giao diện](../diagrams/png/06-lop-core-sv4-2.png)
 
 Tất cả form SV4 gọi QuyenForm ở OnLoad và dùng Sv4Ui khi thực hiện thao tác CSDL; lược bỏ các cạnh lặp để dễ đọc. Các lớp NhaCungCapRepository, NhanVienRepository, TaiKhoanRepository, KhachHangRepository, PhieuNhapRepository, SaoLuuRepository (SV1) cũng truy cập DbHelper và model tương ứng; không bị thay thế bởi SV4.
 
@@ -509,9 +570,15 @@ Dịch vụ Core hiện có khác: MatKhauHelper, KiemTraDuLieu, LoiCsdl, VaiTro
 
 #### 5.2.3. Luồng thanh toán cuối cùng
 
-![Hình 5.3. Luồng thanh toán cuối cùng](../diagrams/png/06-lop-core-sv4-3.png)
+![Hình 5.7. Luồng thanh toán cuối cùng](../diagrams/png/06-lop-core-sv4-3.png)
 
 GiaoDichBanHang internal chia sẻ điều kiện ghi, không thay ranh giới quyền: POS dùng MaNV/QuyenForm; web dùng Authorize/MaKH chủ đơn. KhuyenMaiRepository gắn connection/transaction để không đọc giá qua kết nối khác khi thanh toán. Trigger SV1 là nơi duy nhất sửa tồn và TongTien; không biểu diễn trigger như class C#.
+
+#### 5.2.4. Các lớp nghiệp vụ (BUS)
+
+![Hình 5.8. Các lớp nghiệp vụ (BUS)](../diagrams/png/06-lop-core-sv4-4.png)
+
+`DanhMucBUS`, `SanPhamBUS` và `HoaDonBUS` nằm ở hình "Repository, dịch vụ và giao diện". Lớp BUS kiểm tra dữ liệu và quy tắc, báo lỗi bằng `LoiNghiepVu`. Đánh giá, phiếu nhập, sao lưu và tài khoản chưa có BUS riêng nên form gọi thẳng repository. `TongQuanService` còn đọc `SanPhamRepository` và `BaoCaoRepository`.
 
 ### 5.3. Sequence lập phiếu nhập — SV1
 
@@ -520,15 +587,15 @@ Repository ghi `PhieuNhap` và từng dòng `ChiTietPhieuNhap` trong **một tra
 Code **không tự cộng tồn kho**: mỗi lần INSERT chi tiết, trigger `trg_CTPN_TangTon` tăng `SanPham.SoLuongTon` và tính lại `PhieuNhap.TongTien`.
 Có lỗi ở bất kỳ bước nào thì toàn bộ bị rollback – không có phiếu "nửa vời", tồn kho giữ nguyên.
 
-![Hình 5.4. Sơ đồ tuần tự – Lập phiếu nhập hàng (Desktop)](../diagrams/png/04-ton-kho.png)
+![Hình 5.9. Sơ đồ tuần tự – Lập phiếu nhập hàng (Desktop)](../diagrams/png/04-ton-kho.png)
 
 ### 5.4. Activity đăng nhập Desktop — SV1
 
 Nhân viên nhập tên đăng nhập và mật khẩu trên `FrmDangNhap`. Form kiểm tra ô trống, thử kết nối CSDL (`DbHelper.ThuKetNoi`), rồi gọi `TaiKhoanRepository.DangNhap`.
-Mật khẩu được so bằng **BCrypt** với chuỗi băm trong CSDL; mật khẩu được kiểm **trước** trạng thái khóa để người nhập sai không dò được tài khoản nào đang bị khóa.
+Mật khẩu được so bằng **BCrypt** với chuỗi băm trong CSDL; mật khẩu được kiểm **trước** trạng thái khóa để người nhập sai không dò được tài khoản nào đang bị khóa. Nhập sai 5 lần liên tiếp thì tài khoản tạm khóa 15 phút; tạm khóa được kiểm trước mật khẩu.
 Đăng nhập thành công thì thông tin được lưu vào `PhienDangNhap`, mở `FrmMain` và `ApDungPhanQuyen()` ẩn/hiện menu theo vai trò (bảng quyền nằm trong `PhanQuyen.cs`).
 
-![Hình 5.5. Sơ đồ hoạt động – Đăng nhập Desktop](../diagrams/png/05-dang-nhap.png)
+![Hình 5.10. Sơ đồ hoạt động – Đăng nhập Desktop](../diagrams/png/05-dang-nhap.png)
 
 **Bảng phân quyền áp dụng** (`Core/Services/PhanQuyen.cs`)
 
@@ -540,8 +607,214 @@ Bảng 5.1
 | Nhà cung cấp, phiếu nhập | ✔ | ✔ | | ✔ |
 | Sản phẩm, danh mục, khuyến mãi | ✔ | ✔ | | |
 | Đơn hàng, POS | ✔ | ✔ | ✔ | |
-| Thống kê – báo cáo, duyệt bình luận | ✔ | ✔ | | |
+| Thống kê – báo cáo, duyệt đánh giá | ✔ | ✔ | | |
 | Sao lưu – phục hồi CSDL | ✔ | | | |
+
+### 5.5. Sequence các chức năng Web khác
+
+#### 5.5.1. Đăng ký tài khoản
+
+![Hình 5.11. Đăng ký tài khoản](../diagrams/png/08-sequence-web-1.png)
+
+#### 5.5.2. Đăng nhập khách hàng
+
+![Hình 5.12. Đăng nhập khách hàng](../diagrams/png/08-sequence-web-2.png)
+
+#### 5.5.3. Quên mật khẩu bằng OTP
+
+Chức năng này chỉ mở ở môi trường Development; OTP hiển thị trên màn hình để demo.
+
+![Hình 5.13. Quên mật khẩu bằng OTP](../diagrams/png/08-sequence-web-3.png)
+
+#### 5.5.4. Cập nhật hồ sơ và đổi mật khẩu
+
+![Hình 5.14. Cập nhật hồ sơ và đổi mật khẩu](../diagrams/png/08-sequence-web-4.png)
+
+#### 5.5.5. Tìm kiếm, lọc và xem sản phẩm
+
+![Hình 5.15. Tìm kiếm, lọc và xem sản phẩm](../diagrams/png/08-sequence-web-5.png)
+
+#### 5.5.6. Giỏ hàng và mã giảm giá
+
+![Hình 5.16. Giỏ hàng và mã giảm giá](../diagrams/png/08-sequence-web-6.png)
+
+#### 5.5.7. Xem lịch sử và hủy đơn
+
+![Hình 5.17. Xem lịch sử và hủy đơn](../diagrams/png/08-sequence-web-9.png)
+
+#### 5.5.8. Tra cứu đơn không cần đăng nhập
+
+![Hình 5.18. Tra cứu đơn không cần đăng nhập](../diagrams/png/08-sequence-web-10.png)
+
+#### 5.5.9. Liên kết đơn vãng lai vào tài khoản
+
+![Hình 5.19. Liên kết đơn vãng lai vào tài khoản](../diagrams/png/08-sequence-web-11.png)
+
+#### 5.5.10. Gửi và sửa đánh giá sản phẩm
+
+![Hình 5.20. Gửi và sửa đánh giá sản phẩm](../diagrams/png/08-sequence-web-12.png)
+
+### 5.6. Sequence các chức năng Desktop
+
+#### 5.6.1. Đăng nhập Desktop
+
+![Hình 5.21. Đăng nhập Desktop](../diagrams/png/09-sequence-desktop-1.png)
+
+#### 5.6.2. Đổi mật khẩu
+
+![Hình 5.22. Đổi mật khẩu](../diagrams/png/09-sequence-desktop-2.png)
+
+#### 5.6.3. Bán hàng tại quầy (POS)
+
+![Hình 5.23. Bán hàng tại quầy (POS)](../diagrams/png/09-sequence-desktop-3.png)
+
+#### 5.6.4. Xử lý đơn hàng online
+
+![Hình 5.24. Xử lý đơn hàng online](../diagrams/png/09-sequence-desktop-4.png)
+
+#### 5.6.5. Thêm, sửa và ngừng bán sản phẩm
+
+![Hình 5.25. Thêm, sửa và ngừng bán sản phẩm](../diagrams/png/09-sequence-desktop-5.png)
+
+#### 5.6.6. Quản lý danh mục
+
+![Hình 5.26. Quản lý danh mục](../diagrams/png/09-sequence-desktop-6.png)
+
+#### 5.6.7. Nhập sản phẩm từ Excel
+
+Nhập khách hàng từ Excel (`FrmNhapKhachHangExcel`, `NhapKhachHangRepository`) có cùng trình tự.
+
+![Hình 5.27. Nhập sản phẩm từ Excel](../diagrams/png/09-sequence-desktop-7.png)
+
+#### 5.6.8. Quản lý khuyến mãi
+
+![Hình 5.28. Quản lý khuyến mãi](../diagrams/png/09-sequence-desktop-8.png)
+
+#### 5.6.9. Quản lý khách hàng (khóa, mở khóa)
+
+![Hình 5.29. Quản lý khách hàng (khóa, mở khóa)](../diagrams/png/09-sequence-desktop-9.png)
+
+#### 5.6.10. Duyệt đánh giá
+
+![Hình 5.30. Duyệt đánh giá](../diagrams/png/09-sequence-desktop-10.png)
+
+#### 5.6.11. Quản lý nhà cung cấp
+
+![Hình 5.31. Quản lý nhà cung cấp](../diagrams/png/09-sequence-desktop-11.png)
+
+#### 5.6.12. Quản lý nhân viên và cấp tài khoản
+
+![Hình 5.32. Quản lý nhân viên và cấp tài khoản](../diagrams/png/09-sequence-desktop-12.png)
+
+#### 5.6.13. Thống kê và xuất báo cáo
+
+![Hình 5.33. Thống kê và xuất báo cáo](../diagrams/png/09-sequence-desktop-13.png)
+
+#### 5.6.14. Sao lưu và phục hồi CSDL
+
+![Hình 5.34. Sao lưu và phục hồi CSDL](../diagrams/png/09-sequence-desktop-14.png)
+
+### 5.7. Sơ đồ cộng tác
+
+UML 2 gọi là Communication diagram. Số thứ tự cho biết thứ tự gọi, mũi tên cạnh nhãn là hướng gửi thông điệp.
+
+#### 5.7.1. Đặt hàng trên Web
+
+![Hình 5.35. Cộng tác đặt hàng](../diagrams/png/10-collaboration-1.png)
+
+#### 5.7.2. Bán hàng tại quầy (POS)
+
+![Hình 5.36. Cộng tác POS](../diagrams/png/10-collaboration-2.png)
+
+#### 5.7.3. Xử lý và hủy đơn hàng
+
+![Hình 5.37. Cộng tác xử lý đơn](../diagrams/png/10-collaboration-3.png)
+
+`HoaDonBUS` kiểm tra bước chuyển hợp lệ trước khi ghi. Khi hủy, trigger hoàn tồn kho và lượt voucher.
+
+### 5.8. Sơ đồ trạng thái
+
+#### 5.8.1. Đơn hàng (`HoaDon.TrangThai`)
+
+Luồng trạng thái do `QuyTacBanHang.DuocChuyen` quy định. Đơn POS được tạo thẳng ở trạng thái **Hoàn thành**.
+
+![Hình 5.38. Đơn hàng (`HoaDon.TrangThai`)](../diagrams/png/11-state-chart-1.png)
+
+Khi hủy, trigger `trg_HoaDon_CapNhat` hoàn tồn kho và lượt voucher. Đơn đã hủy không mở lại được.
+
+#### 5.8.2. Thanh toán của đơn online (`HinhThucTT`, `DaThanhToan`)
+
+![Hình 5.39. Thanh toán của đơn online (`HinhThucTT`, `DaThanhToan`)](../diagrams/png/11-state-chart-2.png)
+
+#### 5.8.3. Đánh giá sản phẩm (`DanhGiaSanPham.TrangThai`)
+
+![Hình 5.40. Đánh giá sản phẩm (`DanhGiaSanPham.TrangThai`)](../diagrams/png/11-state-chart-3.png)
+
+#### 5.8.4. Tài khoản đăng nhập (khách hàng và nhân viên)
+
+![Hình 5.41. Tài khoản đăng nhập (khách hàng và nhân viên)](../diagrams/png/11-state-chart-4.png)
+
+Sai dưới 5 lần liên tiếp thì tài khoản vẫn Hoạt động, chỉ tăng bộ đếm. Đặt lại mật khẩu cũng mở tạm khóa. Khách hàng do nhân viên có quyền bán hàng khóa; tài khoản nhân viên do quản trị viên khóa.
+
+#### 5.8.5. Sản phẩm (`SanPham.TrangThai`)
+
+![Hình 5.42. Sản phẩm (`SanPham.TrangThai`)](../diagrams/png/11-state-chart-5.png)
+
+#### 5.8.6. Chương trình khuyến mãi
+
+![Hình 5.43. Chương trình khuyến mãi](../diagrams/png/11-state-chart-6.png)
+
+Trạng thái khuyến mãi được tính từ `CTKM.TrangThai` và khoảng ngày, không lưu thành cột riêng.
+
+### 5.9. Activity các chức năng khác
+
+#### 5.9.1. Bán hàng tại quầy (POS)
+
+![Hình 5.44. Bán hàng tại quầy (POS)](../diagrams/png/12-activity-3.png)
+
+#### 5.9.2. Đánh giá sản phẩm và duyệt đánh giá
+
+![Hình 5.45. Đánh giá sản phẩm và duyệt đánh giá](../diagrams/png/12-activity-4.png)
+
+#### 5.9.3. Quên mật khẩu (Web, môi trường Development)
+
+![Hình 5.46. Quên mật khẩu (Web, môi trường Development)](../diagrams/png/12-activity-5.png)
+
+#### 5.9.4. Nhập sản phẩm từ Excel
+
+![Hình 5.47. Nhập sản phẩm từ Excel](../diagrams/png/12-activity-6.png)
+
+#### 5.9.5. Phục hồi cơ sở dữ liệu
+
+![Hình 5.48. Phục hồi cơ sở dữ liệu](../diagrams/png/12-activity-7.png)
+
+### 5.10. Sơ đồ đối tượng
+
+Mỗi hình là ảnh chụp các đối tượng tại một thời điểm, theo dạng `tên : Lớp`.
+
+#### 5.10.1. Đơn hàng online dùng voucher
+
+Lấy từ đơn mẫu thứ 22 trong `database/03_SampleData.sql` (mã đơn đúng khi cài trên CSDL trống). Hai sản phẩm Yonex được giảm 10%, sau đó voucher giảm thêm 10% trên tổng tiền hàng: 1.096.000 − 109.600 = 986.400 đồng.
+
+![Hình 5.49. Đơn hàng online dùng voucher](../diagrams/png/13-object-1.png)
+
+#### 5.10.2. Phiếu nhập hàng
+
+Phiếu nhập đầu tiên trong `database/03_SampleData.sql`, hiển thị 2 trong 4 dòng chi tiết.
+
+![Hình 5.50. Phiếu nhập hàng](../diagrams/png/13-object-2.png)
+
+### 5.11. Sơ đồ thành phần
+
+![Hình 5.51. Sơ đồ thành phần](../diagrams/png/14-component.png)
+
+Web và Desktop cùng tham chiếu `BadmintonShop.Core`, nên quy tắc tính giá, kiểm tra dữ liệu và truy cập CSDL chỉ viết một lần. Kho ảnh dùng chung cho cả hai ứng dụng, có thể đổi vị trí bằng biến môi trường `BadmintonShop__MediaRoot`.
+
+### 5.12. Sơ đồ triển khai
+
+![Hình 5.52. Sơ đồ triển khai](../diagrams/png/15-deployment.png)
+
+Đây là mô hình triển khai logic khi tách máy. Khi demo, Web, Desktop và SQL Server có thể chạy chung một máy với `.\SQLEXPRESS`. Nếu Desktop chạy ở máy khác, thư mục ảnh phải là thư mục chia sẻ để Web và Desktop thấy cùng ảnh sản phẩm.
 
 ## 6. Cài đặt
 
@@ -616,7 +889,7 @@ BadmintonShop\
 │   └── App.config            cấu hình desktop, máy dùng biến môi trường User
 ├── database\
 │   ├── BadmintonShop.sql     file tổng = 01 + 02 + 03 + 04 + 06 + 07 + 08
-│   ├── 01_CreateDatabase.sql tạo CSDL, 15 bảng, khóa, ràng buộc, chỉ mục
+│   ├── 01_CreateDatabase.sql tạo CSDL, 16 bảng, khóa, ràng buộc, chỉ mục
 │   ├── 02_Triggers.sql       trigger tồn kho, tổng tiền + thủ tục
 │   ├── 03_SampleData.sql     dữ liệu mẫu + tài khoản test
 │   └── 08_SV1_KhachHangHaNoi.sql 08: 3 khách hàng Hà Nội + 4 hóa đơn để demo tìm kiếm nâng cao (chứa ... OR ...)
@@ -660,11 +933,11 @@ sqlcmd -S ".\SQLEXPRESS" -E -I -b -f 65001 -i database\08_SV1_KhachHangHaNoi.sql
 
 #### 6.4.3. Kiểm tra
 
-Chạy câu lệnh sau, trên CSDL mới cài đủ script của repo phải có 16 bảng người dùng (15 bảng nền + DanhGiaSanPham). Tồn kho phải không âm; số sản phẩm còn hàng không bắt buộc bằng toàn bộ sản phẩm sau khi đã sử dụng hệ thống:
+Chạy câu lệnh sau, trên CSDL mới cài đủ script của repo phải có 17 bảng người dùng (16 bảng từ script 01 + DanhGiaSanPham). Tồn kho phải không âm; số sản phẩm còn hàng không bắt buộc bằng toàn bộ sản phẩm sau khi đã sử dụng hệ thống:
 
 ```
 USE BadmintonShop;
-SELECT COUNT(*) FROM sys.tables WHERE is_ms_shipped = 0; -- 16 trên DB mới
+SELECT COUNT(*) FROM sys.tables WHERE is_ms_shipped = 0; -- 17 trên DB mới
 SELECT COUNT(*) FROM SanPham WHERE SoLuongTon < 0;    -- phải = 0
 SELECT COUNT(*) FROM PhieuNhap WHERE TongTien > 0;    -- = số phiếu nhập
 ```
@@ -682,7 +955,7 @@ $sqlDemo = [regex]::Replace($sqlDemo, '\bBadmintonShop\b', 'BadmintonShop_GptTmp
 sqlcmd -S ".\SQLEXPRESS" -E -I -b -f 65001 -i "$env:TEMP\BadmintonShop_GptTmp.sql"
 ```
 
-Trước khi chạy, kiểm tra tên `BadmintonShop_GptTmp` chưa được ai sử dụng vì bản script cũng có DROP/CREATE cho tên đã thay. Kiểm chứng ngày 12/11/2026 trên CSDL tạm cho kết quả 16 bảng, 3 trigger, 1 thủ tục, 40 sản phẩm, 23 khách hàng, 5 nhân viên, 11 phiếu nhập, 28 hóa đơn Online, 4 CTKM, 34 đánh giá trong `DanhGiaSanPham`, 0 sản phẩm tồn kho âm. `kh01@gmail.com` hoạt động, `kh20@gmail.com` bị khóa. Hóa đơn từ 22/06 đến 20/10/2026, gồm 5 tháng có dữ liệu.
+Trước khi chạy, kiểm tra tên `BadmintonShop_GptTmp` chưa được ai sử dụng vì bản script cũng có DROP/CREATE cho tên đã thay. Kiểm chứng ngày 12/11/2026 trên CSDL tạm cho kết quả 16 bảng, 3 trigger, 1 thủ tục, 40 sản phẩm, 23 khách hàng, 5 nhân viên, 11 phiếu nhập, 28 hóa đơn Online, 4 CTKM, 34 đánh giá trong `DanhGiaSanPham`, 0 sản phẩm tồn kho âm. `kh01@gmail.com` hoạt động, `kh20@gmail.com` bị khóa. Hóa đơn từ 22/06 đến 20/10/2026, gồm 5 tháng có dữ liệu. Các số này là kết quả lần chạy ngày 12/11/2026; script được mở rộng sau đó, bản hiện tại khai báo 17 bảng và 7 trigger, cần chạy lại để cập nhật kết quả.
 
 TODO(SV3): Phối hợp SV4 bổ sung hóa đơn trải 6–12 tháng theo tiêu chí dữ liệu nộp.
 
@@ -1331,7 +1604,7 @@ Bảng 11.2
 
 | Mục | Nội dung |
 |---|---|
-| Tác nhân | Quản trị viên (ADMIN), Quản lý (QUANLY), Nhân viên (NHANVIEN) |
+| Tác nhân | Quản trị viên (ADMIN), Quản lý (QUANLY), Nhân viên (NHANVIEN), Thủ kho (KHO) |
 | Mô tả | Nhân viên đăng nhập ứng dụng desktop bằng tài khoản được cấp; hệ thống hiển thị menu theo vai trò |
 | Tiền điều kiện | Tài khoản đã được quản trị viên cấp; SQL Server đang chạy |
 | Hậu điều kiện | Đăng nhập thành công: thông tin người dùng lưu trong phiên, form chính hiện đúng các menu được phép |
@@ -1358,9 +1631,9 @@ Bảng 11.3
 
 | Mục | Nội dung |
 |---|---|
-| Tác nhân | Quản trị viên, Quản lý |
+| Tác nhân | Quản trị viên, Quản lý, Thủ kho |
 | Mô tả | Xem, tìm kiếm, thêm, sửa, xóa nhà cung cấp |
-| Tiền điều kiện | Đã đăng nhập với vai trò ADMIN hoặc QUANLY |
+| Tiền điều kiện | Đã đăng nhập với vai trò ADMIN, QUANLY hoặc KHO |
 | Hậu điều kiện | Danh sách nhà cung cấp trong CSDL được cập nhật |
 
 **Luồng sự kiện chính**
@@ -1408,9 +1681,9 @@ Bảng 11.5
 
 | Mục | Nội dung |
 |---|---|
-| Tác nhân | Quản trị viên, Quản lý |
+| Tác nhân | Quản trị viên, Quản lý, Thủ kho |
 | Mô tả | Lập phiếu nhập hàng từ nhà cung cấp, cập nhật tồn kho; xem danh sách phiếu nhập |
-| Tiền điều kiện | Đã đăng nhập với vai trò ADMIN hoặc QUANLY; đã có nhà cung cấp và sản phẩm |
+| Tiền điều kiện | Đã đăng nhập với vai trò ADMIN, QUANLY hoặc KHO; đã có nhà cung cấp và sản phẩm |
 | Hậu điều kiện | Phiếu nhập và chi tiết được lưu; tồn kho các sản phẩm tăng đúng số lượng nhập; tổng tiền phiếu được tính |
 
 **Luồng sự kiện chính**

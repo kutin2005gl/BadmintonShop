@@ -1,6 +1,6 @@
 # Sơ đồ thực thể – liên kết (ERD)
 
-Sơ đồ dưới đây vẽ theo `database/01_CreateDatabase.sql`, bổ sung bảng đánh giá từ `database/07_SV2_DanhGiaSanPham.sql` và các cột mở rộng của `HoaDon` trong `database/BadmintonShop.sql`: đủ 16 bảng, đúng tên cột và kiểu dữ liệu, đánh dấu khóa chính (PK), khóa ngoại (FK), cột duy nhất (UK).
+Sơ đồ dưới đây vẽ theo `database/01_CreateDatabase.sql` (16 bảng), bổ sung bảng đánh giá từ `database/07_SV2_DanhGiaSanPham.sql` và các cột mở rộng trong `database/BadmintonShop.sql`: đủ 17 bảng, đúng tên cột và kiểu dữ liệu, đánh dấu khóa chính (PK), khóa ngoại (FK), cột duy nhất (UK).
 Các khóa chính đơn đều là `INT IDENTITY(1,1)` (tự tăng); `ThanhTien` ở hai bảng chi tiết là **cột tính** (`PERSISTED`).
 Bội số quan hệ đọc theo ký hiệu Mermaid: `||--o{` một – nhiều (0..n), `||--|{` một – nhiều (1..n), `||--o|` một – không hoặc một, `|o--o{` FK cho phép NULL (0..1 – nhiều).
 
@@ -14,6 +14,7 @@ erDiagram
         nvarchar(255) DiaChi
         nvarchar(50) ChucVu "NOT NULL"
         decimal Luong "DECIMAL(18,0), NULL hoặc ≥ 0"
+        date NgaySinh "NULL"
         date NgayVaoLam "mặc định GETDATE()"
     }
     TaiKhoan {
@@ -23,6 +24,8 @@ erDiagram
         varchar(20) VaiTro "ADMIN / QUANLY / NHANVIEN / KHO"
         int MaNV FK, UK "1 NV tối đa 1 TK"
         bit TrangThai "1 hoạt động, 0 bị khóa"
+        int SoLanSaiLienTiep "≥ 0, mặc định 0"
+        datetime2 KhoaDen "NULL, hết tạm khóa lúc"
     }
     NhaCungCap {
         int MaNCC PK "IDENTITY"
@@ -57,6 +60,9 @@ erDiagram
         nvarchar(255) DiaChi
         datetime NgayDangKy "mặc định GETDATE()"
         bit TrangThai "1 hoạt động, 0 bị khóa"
+        int SoLanSaiLienTiep "≥ 0, mặc định 0"
+        datetime2 KhoaDen "NULL, hết tạm khóa lúc"
+        uniqueidentifier DauBaoMat "mặc định NEWID(), thu hồi cookie cũ"
     }
     PhieuNhap {
         int MaPN PK "IDENTITY"
@@ -77,7 +83,7 @@ erDiagram
         nvarchar(150) TenCTKM "NOT NULL"
         date NgayBatDau
         date NgayKetThuc "≥ NgayBatDau"
-        varchar(20) LoaiKM "SANPHAM / HOADON / VOUCHER"
+        varchar(20) LoaiKM "SANPHAM / HOADON / VOUCHER / HONHOP"
         bit TrangThai "mặc định 1"
     }
     KM_TheoSP {
@@ -109,6 +115,9 @@ erDiagram
         decimal TienGiamGia "DECIMAL(18,0), ≥ 0"
         decimal TongTien "trigger = tổng ThanhTien − TienGiamGia"
         nvarchar(30) TrangThai "CHECK 5 trạng thái"
+        nvarchar(500) GhiChu "NULL, khách nhập khi đặt"
+        bit DaThanhToan "mặc định 0"
+        datetime NgayThanhToan "NULL"
         nvarchar(500) LyDoHuy "NULL"
         uniqueidentifier MaYeuCauPOS "NULL, UNIQUE khi khác NULL"
         decimal TienKhachDua "DECIMAL(18,0), NULL"
@@ -121,6 +130,10 @@ erDiagram
         decimal DonGia "DECIMAL(18,0), ≥ 0"
         decimal GiamGia "DECIMAL(5,2), % giảm 0..100"
         decimal ThanhTien "cột tính, sau giảm giá"
+    }
+    HoaDon_Voucher {
+        int MaHD PK, FK "ON DELETE CASCADE"
+        varchar(30) MaVoucher FK "NOT NULL"
     }
     PhanHoi {
         int MaPH PK "IDENTITY"
@@ -155,6 +168,8 @@ erDiagram
     CTKM       |o--o{ HoaDon           : "áp dụng"
     HoaDon     ||--|{ ChiTietHoaDon    : "gồm"
     SanPham    ||--o{ ChiTietHoaDon    : "được bán"
+    HoaDon     ||--o| HoaDon_Voucher   : "dùng mã"
+    KM_TheoVoucher ||--o{ HoaDon_Voucher : "được dùng"
     KhachHang  ||--o{ PhanHoi          : "gửi"
     SanPham    ||--o{ PhanHoi          : "nhận"
     CTKM       ||--o{ KM_TheoSP        : "giảm theo SP"
@@ -168,6 +183,7 @@ erDiagram
 - `NhanVien ||--o| TaiKhoan`: `TaiKhoan.MaNV` vừa là FK vừa `UNIQUE` và `NOT NULL` → mỗi tài khoản thuộc đúng 1 nhân viên, mỗi nhân viên có 0 hoặc 1 tài khoản.
 - `HoaDon.MaKH`, `HoaDon.MaNV`, `HoaDon.MaCTKM` cho phép NULL → phía bảng cha là `|o` (0..1).
 - `PhieuNhap ||--|{ ChiTietPhieuNhap` và `HoaDon ||--|{ ChiTietHoaDon` là quy tắc nghiệp vụ "mỗi phiếu/hóa đơn có ít nhất 1 dòng" – được kiểm trong code (`PhieuNhapRepository.Them`), CSDL bản thân không chặn phiếu rỗng.
+- `HoaDon ||--o| HoaDon_Voucher`: khóa chính của `HoaDon_Voucher` chỉ là `MaHD` → mỗi hóa đơn ghi tối đa 1 mã voucher; một mã có thể được nhiều hóa đơn dùng.
 - Các bảng `KM_TheoSP`, `KM_TheoHD`, `KM_TheoVoucher` là bảng con của `CTKM`, xóa CTKM thì dòng con bị xóa theo (`ON DELETE CASCADE`).
 
 ## So sánh "ERD vẽ tay" với CSDL thực tế
@@ -178,7 +194,7 @@ ERD vẽ tay là bản vẽ lại từ giấy (`ERD Shop Cầu Lông.md`, kiểu
 |---|---|---|---|
 | Tất cả khóa chính | `string` | `INT IDENTITY(1,1)` | tự tăng, join nhanh, code đơn giản |
 | Tên bảng KM | `KM_THEO_SP`, `KM_THEO_HD`, `KM_THEO_VOUCHER` | `KM_TheoSP`, `KM_TheoHD`, `KM_TheoVoucher` | chỉ đổi cách viết |
-| TaiKhoan | 5 cột, `MaNV` chỉ là FK | thêm `TrangThai` (khóa TK); `TenDangNhap` UNIQUE; `MaNV` UNIQUE + NOT NULL; `VaiTro` CHECK 3 giá trị | khóa tài khoản, 1 NV – 1 TK |
+| TaiKhoan | 5 cột, `MaNV` chỉ là FK | thêm `TrangThai` (khóa TK); `TenDangNhap` UNIQUE; `MaNV` UNIQUE + NOT NULL; `VaiTro` CHECK 4 giá trị; `SoLanSaiLienTiep`, `KhoaDen` | khóa tài khoản, 1 NV – 1 TK |
 | DanhMuc | `MaDM`, `TenDanhMuc` | thêm `MoTa`; `TenDanhMuc` UNIQUE | hiển thị trên web |
 | SanPham | `DonGia` | đổi thành `DonGiaBan`; thêm `ThuongHieu`, `DonViTinh`, `MoTa`; `SoLuongTon` ≥ 0 | SV2 lọc theo thương hiệu, trang chi tiết |
 | KhachHang | `NgayDangKy` kiểu date, `TrangThai` string | `NgayDangKy` DATETIME; `TrangThai` BIT; `Email` UNIQUE | đăng nhập web bằng email |
@@ -187,9 +203,10 @@ ERD vẽ tay là bản vẽ lại từ giấy (`ERD Shop Cầu Lông.md`, kiểu
 | HoaDon | `MaKH`, `MaNV` bắt buộc; có `TienGiamGia`, `MaCTKM` | `MaKH`, `MaNV` cho phép NULL; thêm `LoaiBan`, `HinhThucTT`, `DiaChiGiao`; `TrangThai` CHECK 5 giá trị | đơn online và POS dùng chung 1 bảng |
 | ChiTietHoaDon | `ThanhTien` thường | thêm `GiamGia` (%); `ThanhTien` là cột tính | tránh lệch số liệu |
 | PhanHoi | không có sao | thêm `SoSao` (1–5), `TrangThai` | đánh giá sao, duyệt bình luận |
-| CTKM | `TrangThai` string, không có loại | thêm `LoaiKM` (SANPHAM / HOADON / VOUCHER); `TrangThai` BIT; CHECK `NgayKetThuc ≥ NgayBatDau` | lọc theo loại khuyến mãi |
+| CTKM | `TrangThai` string, không có loại | thêm `LoaiKM` (SANPHAM / HOADON / VOUCHER / HONHOP); `TrangThai` BIT; CHECK `NgayKetThuc ≥ NgayBatDau` | lọc theo loại khuyến mãi |
 | KM_TheoHD | 1 CTKM – 0..1 dòng; PK chỉ `MaCTKM` | 1 CTKM – nhiều bậc; PK `(MaCTKM, TongTienToiThieu)` | ví dụ ≥ 1 triệu giảm 5 %, ≥ 3 triệu giảm 10 % |
 | KM_TheoVoucher | chỉ `PhanTramGG` | thêm `SoLuong`, `DaDung` (CHECK `DaDung ≤ SoLuong`) | giới hạn lượt dùng voucher |
+| HoaDon_Voucher | không có | `MaHD` (PK, FK), `MaVoucher` (FK) | biết hóa đơn dùng mã nào, hoàn lượt khi hủy |
 | Phần trăm giảm | `float` | `DECIMAL(5,2)`, CHECK 0..100 | tránh sai số dấu phẩy động |
 | Quan hệ NhanVien/KhachHang – HoaDon | `||--o{` | `|o--o{` | do FK cho phép NULL |
 | Quan hệ CTKM – KM_TheoHD | `||--o|` | `||--o{` | nhiều bậc mức tiền |

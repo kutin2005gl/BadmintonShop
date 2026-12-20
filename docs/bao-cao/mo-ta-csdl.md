@@ -5,7 +5,7 @@
 
 ## 1. Quy ước
 
-CSDL **BadmintonShop** chạy trên SQL Server. Lược đồ nền 01 có 15 bảng; cài đủ script hiện tại có 16 bảng, gồm bảng bổ sung `DanhGiaSanPham` ở 07. Các ký hiệu dùng trong cột "Ràng buộc":
+CSDL **BadmintonShop** chạy trên SQL Server. Script 01 tạo 16 bảng; cài đủ script hiện tại có 17 bảng, gồm bảng bổ sung `DanhGiaSanPham` ở 07. Các ký hiệu dùng trong cột "Ràng buộc":
 
 - **PK**: khóa chính; **FK → Bảng**: khóa ngoại tham chiếu tới bảng đó; **UNIQUE**: giá trị không được trùng.
 - **IDENTITY**: số tự tăng bắt đầu từ 1, do SQL Server tự cấp khi thêm dòng.
@@ -28,7 +28,8 @@ Kiểu tiền tệ dùng `DECIMAL(18,0)` (đơn vị đồng, không có phần 
 | 5 | DiaChi | NVARCHAR(255) | NULL | Địa chỉ |
 | 6 | ChucVu | NVARCHAR(50) | NOT NULL | Chức vụ: Quản lý, Nhân viên bán hàng, Kho… |
 | 7 | Luong | DECIMAL(18,0) | NULL, CHECK ≥ 0 | Lương tháng (đồng) |
-| 8 | NgayVaoLam | DATE | NOT NULL, DEFAULT ngày hiện tại | Ngày bắt đầu làm việc |
+| 8 | NgaySinh | DATE | NULL | Ngày sinh |
+| 9 | NgayVaoLam | DATE | NOT NULL, DEFAULT ngày hiện tại | Ngày bắt đầu làm việc |
 
 ### 2.2. Bảng TaiKhoan – Tài khoản đăng nhập ứng dụng desktop
 
@@ -40,6 +41,8 @@ Kiểu tiền tệ dùng `DECIMAL(18,0)` (đơn vị đồng, không có phần 
 | 4 | VaiTro | VARCHAR(20) | NOT NULL, CHECK ∈ {ADMIN, QUANLY, NHANVIEN, KHO} | Vai trò, quyết định menu được dùng |
 | 5 | MaNV | INT | FK → NhanVien, NOT NULL, UNIQUE | Nhân viên sở hữu tài khoản; mỗi nhân viên có tối đa 1 tài khoản |
 | 6 | TrangThai | BIT | NOT NULL, DEFAULT 1 | 1 = đang hoạt động, 0 = bị khóa |
+| 7 | SoLanSaiLienTiep | INT | NOT NULL, DEFAULT 0, CHECK ≥ 0 | Số lần nhập sai mật khẩu liên tiếp (script 17) |
+| 8 | KhoaDen | DATETIME2(0) | NULL | Thời điểm hết tạm khóa do nhập sai nhiều lần (script 17) |
 
 ## 3. Danh mục, sản phẩm, nhà cung cấp, khách hàng
 
@@ -88,6 +91,9 @@ Kiểu tiền tệ dùng `DECIMAL(18,0)` (đơn vị đồng, không có phần 
 | 6 | DiaChi | NVARCHAR(255) | NULL | Địa chỉ nhận hàng mặc định |
 | 7 | NgayDangKy | DATETIME | NOT NULL, DEFAULT thời điểm hiện tại | Thời điểm đăng ký tài khoản |
 | 8 | TrangThai | BIT | NOT NULL, DEFAULT 1 | 1 = hoạt động, 0 = bị khóa (không đăng nhập được) |
+| 9 | SoLanSaiLienTiep | INT | NOT NULL, DEFAULT 0, CHECK ≥ 0 | Số lần nhập sai mật khẩu liên tiếp (script 17) |
+| 10 | KhoaDen | DATETIME2(0) | NULL | Thời điểm hết tạm khóa do nhập sai nhiều lần (script 17) |
+| 11 | DauBaoMat | UNIQUEIDENTIFIER | NOT NULL, DEFAULT NEWID() | Đổi khi đổi mật khẩu để thu hồi cookie cũ (script 17) |
 
 ## 4. Nhập hàng
 
@@ -121,7 +127,7 @@ Kiểu tiền tệ dùng `DECIMAL(18,0)` (đơn vị đồng, không có phần 
 | 2 | TenCTKM | NVARCHAR(150) | NOT NULL | Tên chương trình |
 | 3 | NgayBatDau | DATE | NOT NULL | Ngày bắt đầu áp dụng |
 | 4 | NgayKetThuc | DATE | NOT NULL, CHECK ≥ NgayBatDau | Ngày kết thúc áp dụng |
-| 5 | LoaiKM | VARCHAR(20) | NOT NULL, CHECK ∈ {SANPHAM, HOADON, VOUCHER} | Kiểu khuyến mãi, cho biết chi tiết nằm ở bảng KM_TheoSP, KM_TheoHD hay KM_TheoVoucher |
+| 5 | LoaiKM | VARCHAR(20) | NOT NULL, CHECK ∈ {SANPHAM, HOADON, VOUCHER, HONHOP} | Kiểu khuyến mãi, cho biết chi tiết nằm ở bảng KM_TheoSP, KM_TheoHD hay KM_TheoVoucher; HONHOP là chương trình có nhiều nhóm ưu đãi |
 | 6 | TrangThai | BIT | NOT NULL, DEFAULT 1 | 1 = đang bật, 0 = tạm tắt |
 
 ### 5.2. Bảng KM_TheoSP – Khuyến mãi theo sản phẩm
@@ -167,6 +173,9 @@ Kiểu tiền tệ dùng `DECIMAL(18,0)` (đơn vị đồng, không có phần 
 | 9 | TienGiamGia | DECIMAL(18,0) | NOT NULL, DEFAULT 0, CHECK ≥ 0 | Số tiền giảm ở cấp hóa đơn |
 | 10 | TongTien | DECIMAL(18,0) | NOT NULL, DEFAULT 0 | Tổng phải trả; trigger tự tính = tổng thành tiền chi tiết − TienGiamGia |
 | 11 | TrangThai | NVARCHAR(30) | NOT NULL, DEFAULT 'Chờ xác nhận', CHECK ∈ {Chờ xác nhận, Đã xác nhận, Đang giao, Hoàn thành, Đã hủy} | Trạng thái đơn; chuyển sang "Đã hủy" thì trigger trả hàng về kho |
+| 12 | GhiChu | NVARCHAR(500) | NULL | Ghi chú khách nhập khi đặt đơn online |
+| 13 | DaThanhToan | BIT | NOT NULL, DEFAULT 0 | 1 = đã thanh toán online (giả lập) |
+| 14 | NgayThanhToan | DATETIME | NULL | Thời điểm thanh toán online |
 
 ### 6.2. Bảng ChiTietHoaDon – Chi tiết hóa đơn
 
@@ -179,7 +188,14 @@ Kiểu tiền tệ dùng `DECIMAL(18,0)` (đơn vị đồng, không có phần 
 | 5 | GiamGia | DECIMAL(5,2) | NOT NULL, DEFAULT 0, CHECK 0–100 | Phần trăm giảm theo sản phẩm (từ KM_TheoSP) |
 | 6 | ThanhTien | DECIMAL(18,0) | Cột tính = SoLuong × DonGia × (1 − GiamGia/100) | Thành tiền của dòng sau giảm |
 
-### 6.3. Bảng PhanHoi – Đánh giá, bình luận sản phẩm
+### 6.3. Bảng HoaDon_Voucher – Mã voucher hóa đơn đã dùng
+
+| STT | Tên cột | Kiểu dữ liệu | Ràng buộc | Ý nghĩa |
+|:-:|---|---|---|---|
+| 1 | MaHD | INT | PK, FK → HoaDon (xóa hóa đơn thì xóa theo) | Hóa đơn đã dùng mã; mỗi hóa đơn tối đa 1 mã |
+| 2 | MaVoucher | VARCHAR(30) | FK → KM_TheoVoucher, NOT NULL | Mã voucher được áp dụng, dùng để hoàn lượt khi hủy đơn |
+
+### 6.4. Bảng PhanHoi – Đánh giá, bình luận sản phẩm
 
 | STT | Tên cột | Kiểu dữ liệu | Ràng buộc | Ý nghĩa |
 |:-:|---|---|---|---|
@@ -207,12 +223,16 @@ Ngoài chỉ mục tự tạo cho khóa chính và UNIQUE, CSDL có thêm các c
 |---|---|---|
 | trg_CTPN_TangTon | Trigger trên ChiTietPhieuNhap | Thêm chi tiết phiếu nhập thì cộng tồn kho sản phẩm và tính lại TongTien của phiếu |
 | trg_CTHD_GiamTon | Trigger trên ChiTietHoaDon | Thêm chi tiết hóa đơn thì trừ tồn kho; không đủ hàng thì báo lỗi và hủy giao tác; tính lại TongTien hóa đơn |
-| trg_HoaDon_CapNhat | Trigger trên HoaDon | Hóa đơn chuyển sang "Đã hủy" thì trả hàng về kho; không cho mở lại đơn đã hủy; đổi TienGiamGia thì tính lại TongTien |
+| trg_HoaDon_CapNhat | Trigger trên HoaDon | Hóa đơn chuyển sang "Đã hủy" thì trả hàng về kho và hoàn lượt voucher; không cho mở lại đơn đã hủy; đổi TienGiamGia thì tính lại TongTien |
+| trg_CTHD_ChanSuaXoa | Trigger trên ChiTietHoaDon | Chặn sửa, xóa chi tiết hóa đơn đã lưu |
+| trg_CTPN_ChanSuaXoa | Trigger trên ChiTietPhieuNhap | Chặn sửa, xóa chi tiết phiếu nhập đã lưu |
+| trg_HoaDon_ChanXoa | Trigger trên HoaDon | Chặn xóa hóa đơn |
+| trg_PhieuNhap_ChanXoa | Trigger trên PhieuNhap | Chặn xóa phiếu nhập |
 | sp_KiemTraTonKho | Thủ tục | Kiểm tra một sản phẩm còn đủ số lượng để bán hay không (dùng trước khi đặt hàng) |
 
 ## 8. Bảng và cột bổ sung
 
-Ngoài 15 bảng nền ở trên, script tổng có thêm bảng `DanhGiaSanPham` (tổng cộng 16 bảng). Chức năng đánh giá dùng bảng này; bảng `PhanHoi` nền vẫn được giữ.
+Ngoài 16 bảng ở trên, script tổng có thêm bảng `DanhGiaSanPham` (tổng cộng 17 bảng). Chức năng đánh giá dùng bảng này; bảng `PhanHoi` nền vẫn được giữ.
 
 ### 8.1. Bảng DanhGiaSanPham – Đánh giá sản phẩm (script 07)
 
