@@ -21,16 +21,16 @@ Hai ứng dụng không truy cập cơ sở dữ liệu trực tiếp mà cùng 
 | BadmintonShop.Web | ASP.NET Core MVC, Razor, Cookie Authentication | Giao diện cho khách hàng; nhận yêu cầu HTTP, gọi Core, trả về trang HTML | SV2, SV3 (cơ chế đăng nhập: SV1) |
 | BadmintonShop.Desktop | Windows Forms | Giao diện cho nhân viên; đăng nhập và phân quyền theo vai trò | SV1, SV4 (khuyến mãi: SV3; duyệt bình luận: SV2) |
 | BadmintonShop.Core | Class Library .NET 8, ADO.NET (Microsoft.Data.SqlClient), BCrypt.Net-Next | Models, DataAccess (DbHelper và các Repository), Services (mật khẩu, phiên đăng nhập, phân quyền, khuyến mãi) | SV1 (mỗi thành viên viết Repository cho bảng mình) |
-| CSDL BadmintonShop | SQL Server 2022 (máy phát triển có thể dùng LocalDB) | 16 bảng với khóa chính, khóa ngoại, CHECK, chỉ mục; trigger cập nhật tồn kho và tổng tiền | SV1 |
+| CSDL BadmintonShop | SQL Server 2022 (máy phát triển có thể dùng LocalDB) | 17 bảng với khóa chính, khóa ngoại, CHECK, chỉ mục; 7 trigger cập nhật tồn kho, tổng tiền và chặn sửa, xóa chứng từ | SV1 |
 | Dịch vụ email | Gmail SMTP | Gửi email xác nhận đơn hàng cho khách | SV3 |
 
 ### 2.1. Thư viện dùng chung BadmintonShop.Core
 
 Thư viện được chia thành ba thư mục, ứng với ba trách nhiệm:
 
-- **Models**: 15 lớp thực thể, mỗi lớp ứng với một bảng, tên thuộc tính trùng tên cột (ví dụ `SanPham`, `HoaDon`, `PhieuNhap`). Các lớp này chỉ chứa dữ liệu, không chứa logic.
+- **Models**: 16 lớp thực thể, mỗi lớp ứng với một bảng (riêng bảng nối `HoaDon_Voucher` do Repository ghi trực tiếp, không có lớp), tên thuộc tính trùng tên cột (ví dụ `SanPham`, `HoaDon`, `PhieuNhap`). Các lớp này chỉ chứa dữ liệu, không chứa logic.
 - **DataAccess**: lớp tĩnh `DbHelper` gói việc mở kết nối, chạy câu lệnh có tham số (`ExecuteQuery`, `ExecuteNonQuery`, `ExecuteScalar`) và chạy nhiều câu lệnh trong một giao tác (`ExecuteTransaction`). Mỗi bảng có một lớp `XxxRepository` (ví dụ `NhaCungCapRepository`, `PhieuNhapRepository`) cung cấp các hàm đọc/ghi như `LayTatCa`, `LayTheoMa`, `Them`, `Sua`, `Xoa`.
-- **Services**: các xử lý nghiệp vụ không gắn với một bảng cụ thể, gồm `MatKhauHelper` (băm và kiểm tra mật khẩu bằng BCrypt), `PhienDangNhap` (lưu người đang đăng nhập trên desktop), `PhanQuyen` (bảng quyền theo vai trò), `KiemTraDuLieu` (kiểm tra số điện thoại, email) và `TinhKhuyenMaiService` (tính giảm giá).
+- **Services**: các xử lý nghiệp vụ không gắn với một bảng cụ thể, gồm `MatKhauHelper` (băm và kiểm tra mật khẩu bằng BCrypt), `PhienDangNhap` (lưu người đang đăng nhập trên desktop), `PhanQuyen` (bảng quyền theo vai trò), `KiemTraDuLieu` (kiểm tra số điện thoại, email) và `TinhKhuyenMaiService` (tính giảm giá). Thư mục này còn có 7 lớp BUS (`DanhMucBUS`, `SanPhamBUS`, `HoaDonBUS`, `KhachHangBUS`, `KhuyenMaiBUS`, `NhanVienBUS`, `NhaCungCapBUS`) đứng giữa form Desktop và Repository để kiểm tra dữ liệu và quy tắc nghiệp vụ.
 
 Chuỗi kết nối không viết cứng trong mã: ứng dụng đọc biến môi trường `ConnectionStrings__BadmintonShop` nếu có, nếu không thì đọc từ `appsettings.json` (web) hoặc `App.config` (desktop), rồi gán cho `DbHelper.ConnectionString` một lần khi khởi động. Mỗi máy tự đặt chuỗi kết nối của mình mà không phải sửa file trong kho mã.
 
@@ -95,7 +95,7 @@ Luồng bán hàng làm theo cách tương tự nhưng theo chiều ngược l�
 
 ### 7.1. Sơ đồ thực thể – liên kết (ERD)
 
-CSDL gồm 16 bảng (15 bảng nền và bảng `DanhGiaSanPham` bổ sung ở mục 7.4), chia thành 5 nhóm: nhân sự và tài khoản; danh mục, sản phẩm, nhà cung cấp, khách hàng; nhập hàng; khuyến mãi; bán hàng và phản hồi. Khóa chính đơn đều là số nguyên tự tăng (`INT IDENTITY`). Hai bảng chi tiết dùng khóa chính ghép gồm mã phiếu (hoặc mã hóa đơn) và mã sản phẩm, nên một sản phẩm chỉ xuất hiện một lần trong mỗi phiếu.
+CSDL gồm 17 bảng (16 bảng do script 01 tạo và bảng `DanhGiaSanPham` bổ sung ở mục 7.4), chia thành 5 nhóm: nhân sự và tài khoản; danh mục, sản phẩm, nhà cung cấp, khách hàng; nhập hàng; khuyến mãi; bán hàng và phản hồi. Khóa chính đơn đều là số nguyên tự tăng (`INT IDENTITY`). Hai bảng chi tiết dùng khóa chính ghép gồm mã phiếu (hoặc mã hóa đơn) và mã sản phẩm, nên một sản phẩm chỉ xuất hiện một lần trong mỗi phiếu.
 
 ![Sơ đồ thực thể – liên kết của CSDL BadmintonShop](../diagrams/png/02-erd.png)
 
@@ -103,21 +103,22 @@ CSDL gồm 16 bảng (15 bảng nền và bảng `DanhGiaSanPham` bổ sung ở 
 
 Quy ước: khóa chính <ins>gạch chân</ins>, khóa ngoại _in nghiêng_; cột vừa là khóa chính vừa là khóa ngoại thì <ins>_gạch chân và in nghiêng_</ins>.
 
-1. NhanVien(<ins>MaNV</ins>, HoTen, SDT, Email, DiaChi, ChucVu, Luong, NgayVaoLam)
-2. TaiKhoan(<ins>MaTK</ins>, TenDangNhap, MatKhau, VaiTro, _MaNV_, TrangThai)
+1. NhanVien(<ins>MaNV</ins>, HoTen, SDT, Email, DiaChi, ChucVu, Luong, NgaySinh, NgayVaoLam)
+2. TaiKhoan(<ins>MaTK</ins>, TenDangNhap, MatKhau, VaiTro, _MaNV_, TrangThai, SoLanSaiLienTiep, KhoaDen)
 3. DanhMuc(<ins>MaDM</ins>, TenDanhMuc, MoTa)
 4. NhaCungCap(<ins>MaNCC</ins>, TenNCC, DiaChi, SDT, Email)
 5. SanPham(<ins>MaSP</ins>, TenSP, _MaDM_, ThuongHieu, DonGiaBan, SoLuongTon, DonViTinh, HinhAnh, MoTa, TrangThai)
-6. KhachHang(<ins>MaKH</ins>, HoTen, SDT, Email, MatKhau, DiaChi, NgayDangKy, TrangThai)
+6. KhachHang(<ins>MaKH</ins>, HoTen, SDT, Email, MatKhau, DiaChi, NgayDangKy, TrangThai, SoLanSaiLienTiep, KhoaDen, DauBaoMat)
 7. PhieuNhap(<ins>MaPN</ins>, NgayNhap, _MaNCC_, _MaNV_, TongTien)
 8. ChiTietPhieuNhap(<ins>_MaPN_</ins>, <ins>_MaSP_</ins>, SoLuong, DonGia, ThanhTien)
 9. CTKM(<ins>MaCTKM</ins>, TenCTKM, NgayBatDau, NgayKetThuc, LoaiKM, TrangThai)
 10. KM_TheoSP(<ins>_MaCTKM_</ins>, <ins>_MaSP_</ins>, PhanTramGG)
 11. KM_TheoHD(<ins>_MaCTKM_</ins>, <ins>TongTienToiThieu</ins>, PhanTramGG)
 12. KM_TheoVoucher(<ins>MaVoucher</ins>, _MaCTKM_, PhanTramGG, SoLuong, DaDung)
-13. HoaDon(<ins>MaHD</ins>, _MaKH_, _MaNV_, NgayLap, LoaiBan, HinhThucTT, DiaChiGiao, _MaCTKM_, TienGiamGia, TongTien, TrangThai)
+13. HoaDon(<ins>MaHD</ins>, _MaKH_, _MaNV_, NgayLap, LoaiBan, HinhThucTT, DiaChiGiao, _MaCTKM_, TienGiamGia, TongTien, TrangThai, GhiChu, DaThanhToan, NgayThanhToan)
 14. ChiTietHoaDon(<ins>_MaHD_</ins>, <ins>_MaSP_</ins>, SoLuong, DonGia, GiamGia, ThanhTien)
-15. PhanHoi(<ins>MaPH</ins>, _MaKH_, _MaSP_, SoSao, NoiDung, NgayGui, TrangThai)
+15. HoaDon_Voucher(<ins>_MaHD_</ins>, _MaVoucher_)
+16. PhanHoi(<ins>MaPH</ins>, _MaKH_, _MaSP_, SoSao, NoiDung, NgayGui, TrangThai)
 
 ### 7.3. Các ràng buộc khóa ngoại
 
@@ -138,6 +139,8 @@ Quy ước: khóa chính <ins>gạch chân</ins>, khóa ngoại _in nghiêng_; c
 | HoaDon | MaCTKM | CTKM | Có (không áp khuyến mãi hóa đơn) | Chặn |
 | ChiTietHoaDon | MaHD | HoaDon | Không | Xóa theo |
 | ChiTietHoaDon | MaSP | SanPham | Không | Chặn |
+| HoaDon_Voucher | MaHD | HoaDon | Không | Xóa theo |
+| HoaDon_Voucher | MaVoucher | KM_TheoVoucher | Không | Chặn |
 | PhanHoi | MaKH | KhachHang | Không | Chặn |
 | PhanHoi | MaSP | SanPham | Không | Chặn |
 
@@ -145,9 +148,9 @@ Bảng mô tả chi tiết từng cột (kiểu dữ liệu, ràng buộc, ý ng
 
 ### 7.4. Bảng và cột bổ sung
 
-Script tổng `database/BadmintonShop.sql` tạo 16 bảng: 15 bảng nền ở trên và bảng `DanhGiaSanPham` (script 07). Chức năng đánh giá trên Web và duyệt đánh giá trên Desktop dùng bảng này; bảng `PhanHoi` nền vẫn được giữ để không đổi lược đồ đã chốt.
+Script tổng `database/BadmintonShop.sql` tạo 17 bảng: 16 bảng ở trên và bảng `DanhGiaSanPham` (script 07). Chức năng đánh giá trên Web và duyệt đánh giá trên Desktop dùng bảng này; bảng `PhanHoi` nền vẫn được giữ để không đổi lược đồ đã chốt.
 
-16. DanhGiaSanPham(<ins>MaDG</ins>, _MaSP_, _MaKH_, SoSao, NoiDung, NgayDanhGia, TrangThai)
+17. DanhGiaSanPham(<ins>MaDG</ins>, _MaSP_, _MaKH_, SoSao, NoiDung, NgayDanhGia, TrangThai)
 
 | Bảng con | Khóa ngoại | Tham chiếu | Cho phép NULL | Khi xóa bản ghi cha |
 |---|---|---|:-:|---|

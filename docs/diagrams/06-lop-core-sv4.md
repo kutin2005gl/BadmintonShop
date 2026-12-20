@@ -1,6 +1,6 @@
 # Sơ đồ lớp Core và nghiệp vụ — SV4
 
-Phản ánh mã nguồn nhánh `feature/sv4-final-integration` ngày 26/10/2026 (chưa commit, nền develop `920a576`). Ký hiệu: liên kết thực thể theo FK; dependency là lời gọi trong mã. Thuộc tính trình bày phần chính, không thay thế model đầy đủ.
+Phản ánh mã nguồn nhánh `develop` tại commit `adb1392`. Ký hiệu: liên kết thực thể theo FK; dependency là lời gọi trong mã. Thuộc tính trình bày phần chính, không thay thế model đầy đủ.
 
 ## Các thực thể Core
 
@@ -103,6 +103,15 @@ classDiagram
         +int MaSP
         +byte SoSao
     }
+    class DanhGia {
+        +int MaDG
+        +int MaSP
+        +int MaKH
+        +int SoSao
+        +string NoiDung
+        +DateTime NgayDanhGia
+        +string TrangThai
+    }
     DanhMuc "1" --> "0..*" SanPham
     NhanVien "1" --> "0..1" TaiKhoan
     NhanVien "0..1" --> "0..*" HoaDon
@@ -120,7 +129,11 @@ classDiagram
     SanPham "1" --> "0..*" KMTheoSP
     KhachHang "1" --> "0..*" PhanHoi
     SanPham "1" --> "0..*" PhanHoi
+    KhachHang "1" --> "0..*" DanhGia
+    SanPham "1" --> "0..*" DanhGia
 ```
+
+Đánh giá sản phẩm dùng `DanhGia`; model `PhanHoi` còn trong mã nhưng ứng dụng không dùng.
 
 Các model là POCO 1–1 với bảng, **không có navigation property/ORM**; các mũi tên trên là FK nghiệp vụ. ChiTietHoaDon.ThanhTien và ChiTietPhieuNhap.ThanhTien chỉ đọc về từ cột tính; HoaDon.TongTien và PhieuNhap.TongTien do trigger tính. CSDL cho phép hóa đơn chưa có chi tiết ở cấp lược đồ; thao tác ghi phải bảo đảm không để header rỗng sau lỗi.
 
@@ -155,6 +168,24 @@ classDiagram
         +LayChiTietHienThi(int ma) DataTable
         +ChuyenTrangThai() void
         +ThanhToanPOS() int
+    }
+    class DanhMucBUS {
+        +Tim() List~DanhMuc~
+        +KiemTra(DanhMuc dm) void
+        +Luu(DanhMuc dm) int
+        +Xoa(int maDM) void
+    }
+    class SanPhamBUS {
+        +Tim() IEnumerable~DataRow~
+        +KiemTra(SanPham sp) void
+        +Luu(SanPham sp) int
+        +NgungBan(int maSP) void
+    }
+    class HoaDonBUS {
+        +KiemTraChuyen() void
+        +ChuyenTrangThai() void
+        +Huy() void
+        +ThanhToan() int
     }
     class BaoCaoRepository {
         +LayDuLieu() DataTable
@@ -231,17 +262,22 @@ classDiagram
     PhienDangNhap ..> PhanQuyen
     QuyenForm ..> PhienDangNhap
     Sv4Ui ..> QuyenForm
-    FrmDanhMuc ..> DanhMucRepository
-    FrmSanPham ..> SanPhamRepository
+    FrmDanhMuc ..> DanhMucBUS
+    DanhMucBUS ..> DanhMucRepository
+    FrmSanPham ..> SanPhamBUS
+    SanPhamBUS ..> SanPhamRepository
     FrmSanPham ..> FrmSanPhamSua
-    FrmSanPhamSua ..> SanPhamRepository
-    FrmSanPhamSua ..> DanhMucRepository
+    FrmSanPhamSua ..> SanPhamBUS
+    FrmSanPhamSua ..> DanhMucBUS
     FrmSanPhamSua ..> AnhSanPham
     AnhSanPham ..> KhoAnhSanPham
-    FrmDonHang ..> HoaDonRepository
+    FrmDonHang ..> HoaDonBUS
+    HoaDonBUS ..> HoaDonRepository
+    HoaDonBUS ..> QuyTacBanHang
     FrmDonHang ..> XuatTaiLieu
     FrmPOS ..> SanPhamRepository
-    FrmPOS ..> HoaDonRepository
+    FrmPOS ..> DanhMucBUS
+    FrmPOS ..> HoaDonBUS
     FrmPOS ..> PhienDangNhap
     FrmPOS ..> DongPOS
     FrmPOS ..> XuatTaiLieu
@@ -290,6 +326,7 @@ classDiagram
         +KiemTra() void
     }
     class GiaThanhToanThayDoiException
+    class HoaDonBUS
     class HoaDonRepository
     class DonHangOnlineRepository
     class GiaoDichBanHang {
@@ -298,7 +335,8 @@ classDiagram
         ~GhiChiTiet() void
     }
     FrmPOS ..> GioHangService
-    FrmPOS ..> HoaDonRepository
+    FrmPOS ..> HoaDonBUS
+    HoaDonBUS ..> HoaDonRepository
     DatHangController ..> GioHangService
     DatHangController ..> DonHangOnlineRepository
     GioHangService ..> TinhKhuyenMaiService
@@ -313,3 +351,88 @@ classDiagram
 ```
 
 GiaoDichBanHang internal chia sẻ điều kiện ghi, không thay ranh giới quyền: POS dùng MaNV/QuyenForm; web dùng Authorize/MaKH chủ đơn. KhuyenMaiRepository gắn connection/transaction để không đọc giá qua kết nối khác khi thanh toán. Trigger SV1 là nơi duy nhất sửa tồn và TongTien; không biểu diễn trigger như class C#.
+
+## Các lớp nghiệp vụ (BUS)
+
+```mermaid
+classDiagram
+    direction LR
+    class FrmKhuyenMai
+    class FrmKhachHang
+    class FrmNhanVien
+    class FrmNhaCungCap
+    class FrmQuanLyDanhGia
+    class FrmPhieuNhap
+    class FrmSaoLuu
+    class FrmTongQuan
+    class KhuyenMaiBUS {
+        +Loc() IEnumerable~DataRow~
+        +KiemTra() void
+        +Luu() int
+        +DatTrangThai() void
+        +SinhMaVoucher() List~string~
+    }
+    class KhachHangBUS {
+        +Tim() DataRow[]
+        +Khoa(int maKH) bool
+        +MoKhoa(int maKH) bool
+    }
+    class NhanVienBUS {
+        +Tim() List~NhanVien~
+        +KiemTra() void
+        +Them(NhanVien nv) int
+        +Sua(NhanVien nv) bool
+        +Xoa(int maNV) bool
+    }
+    class NhaCungCapBUS {
+        +Tim() List~NhaCungCap~
+        +KiemTra(NhaCungCap ncc) void
+        +Them(NhaCungCap ncc) int
+        +Sua(NhaCungCap ncc) bool
+        +Xoa(int maNCC) bool
+    }
+    class TongQuanService {
+        +TaiTrongPhien()
+        +Tai() TongQuanSnapshot
+    }
+    class BoNhoPhien~TKey, TValue~ {
+        +Lay() TValue
+        +Xoa() void
+    }
+    class KhuyenMaiQuanLyRepository
+    class KhachHangRepository
+    class NhanVienRepository
+    class TaiKhoanRepository
+    class NhaCungCapRepository
+    class DanhGiaRepository
+    class PhieuNhapRepository
+    class SaoLuuRepository
+    class HoaDonRepository
+    class DbHelper
+    FrmKhuyenMai ..> KhuyenMaiBUS
+    KhuyenMaiBUS ..> KhuyenMaiQuanLyRepository
+    FrmKhachHang ..> KhachHangBUS
+    KhachHangBUS ..> KhachHangRepository
+    FrmNhanVien ..> NhanVienBUS
+    NhanVienBUS ..> NhanVienRepository
+    FrmNhanVien ..> TaiKhoanRepository
+    FrmNhaCungCap ..> NhaCungCapBUS
+    NhaCungCapBUS ..> NhaCungCapRepository
+    FrmTongQuan ..> TongQuanService
+    TongQuanService ..> BoNhoPhien
+    TongQuanService ..> HoaDonRepository
+    FrmQuanLyDanhGia ..> DanhGiaRepository
+    FrmPhieuNhap ..> PhieuNhapRepository
+    FrmSaoLuu ..> SaoLuuRepository
+    KhuyenMaiQuanLyRepository ..> DbHelper
+    KhachHangRepository ..> DbHelper
+    NhanVienRepository ..> DbHelper
+    TaiKhoanRepository ..> DbHelper
+    NhaCungCapRepository ..> DbHelper
+    DanhGiaRepository ..> DbHelper
+    PhieuNhapRepository ..> DbHelper
+    SaoLuuRepository ..> DbHelper
+    HoaDonRepository ..> DbHelper
+```
+
+`DanhMucBUS`, `SanPhamBUS` và `HoaDonBUS` nằm ở hình "Repository, dịch vụ và giao diện". Lớp BUS kiểm tra dữ liệu và quy tắc, báo lỗi bằng `LoiNghiepVu`. Đánh giá, phiếu nhập, sao lưu và tài khoản chưa có BUS riêng nên form gọi thẳng repository. `TongQuanService` còn đọc `SanPhamRepository` và `BaoCaoRepository`.

@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1110" viewBox="0 0 1400 1110" font-family="Arial, Liberation Sans, sans-serif"><title>Kiến trúc hệ thống BadmintonShop</title><defs><marker id="ar" markerWidth="11" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1L9 4.5L1 8" fill="none" stroke="#334155" stroke-width="1.3"/></marker><marker id="tri" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1L14 8L1 15Z" fill="#fff" stroke="#334155" stroke-width="1.3"/></marker></defs><rect width="100%" height="100%" fill="#fff"/><rect x="250" y="56" width="440" height="304" rx="8" fill="#f6fef9" stroke="#1e293b" stroke-width="1.4"/>
+<path d="M250 88V64Q250 56 258 56H682Q690 56 690 64V88Z" fill="#bbf7d0" stroke="#1e293b" stroke-width="1.4" stroke-linejoin="round"/>
+<circle cx="268" cy="72" r="5" fill="#ef4444"/>
+<circle cx="284" cy="72" r="5" fill="#f59e0b"/>
+<circle cx="300" cy="72" r="5" fill="#22c55e"/>
+<text x="490.0" y="77.0" font-size="14.5" text-anchor="middle" fill="#1e293b" font-weight="bold">BadmintonShop.Web (ASP.NET Core MVC)</text>
+<rect x="730" y="56" width="470" height="304" rx="8" fill="#fffaf5" stroke="#1e293b" stroke-width="1.4"/>
+<path d="M730 88V64Q730 56 738 56H1192Q1200 56 1200 64V88Z" fill="#fed7aa" stroke="#1e293b" stroke-width="1.4" stroke-linejoin="round"/>
+<circle cx="748" cy="72" r="5" fill="#ef4444"/>
+<circle cx="764" cy="72" r="5" fill="#f59e0b"/>
+<circle cx="780" cy="72" r="5" fill="#22c55e"/>
+<text x="985.0" y="77.0" font-size="14.5" text-anchor="middle" fill="#1e293b" font-weight="bold">BadmintonShop.Desktop (WinForms)</text>
+<rect x="250" y="440" width="870" height="345" rx="4" fill="#f8fafc" stroke="#64748b" stroke-width="1.4"/>
+<text x="685.0" y="464.0" font-size="15" text-anchor="middle" fill="#1e293b" font-weight="bold"></text>
+<path d="M250 862V1008A435.0 22 0 0 0 1120 1008V862" fill="#f5f3ff" stroke="#1e293b" stroke-width="1.4" stroke-linejoin="round"/>
+<ellipse cx="685.0" cy="862" rx="435.0" ry="22" fill="#ddd6fe" stroke="#1e293b" stroke-width="1.4"/>
+<polyline fill="none" stroke="#334155" stroke-width="1.6" points="130.0,197.0 249.0,197.0" marker-end="url(#ar)"/>
+<polyline fill="none" stroke="#334155" stroke-width="1.6" points="1285.0,197.0 1202.0,197.0" marker-end="url(#ar)"/>
+<polyline fill="none" stroke="#334155" stroke-width="1.6" points="500.0,360.0 500.0,480.0" marker-end="url(#ar)"/>
+<polyline fill="none" stroke="#334155" stroke-width="1.6" points="740.0,360.0 740.0,480.0" marker-end="url(#ar)"/>
+<polyline fill="none" stroke="#334155" stroke-width="1.6" points="975.0,360.0 975.0,480.0" marker-end="url(#ar)"/>
+<polyline fill="none" stroke="#334155" stroke-width="1.6" points="300.0,360.0 300.0,663.0" stroke-dasharray="6 4" marker-end="url(#ar)"/>
+<polyline fill="none" stroke="#334155" stroke-width="1.6" points="815.0,360.0 815.0,658.0" stroke-dasharray="6 4" marker-end="url(#ar)"/>
+<polyline fill="none" stroke="#334155" stroke-width="1.6" points="530.0,594.0 530.0,658.0" marker-end="url(#ar)"/>
+<polyline fill="none" stroke="#334155" stroke-width="1.6" points="570.0,658.0 570.0,596.0" marker-end="url(#ar)"/>
+<polyline fill="none" stroke="#334155" stroke-width="1.6" points="877.0,594.0 877.0,661.0" marker-end="url(#ar)"/>
+<polyline fill="none" stroke="#334155" stroke-width="1.6" points="900.0,705.0 948.0,705.0" marker-end="url(#ar)"/>
+<polyline fill="none" stroke="#334155" stroke-width="1.6" points="585.0,750.0 585.0,838.0" marker-end="url(#ar)"/>
+<polyline fill="none" stroke="#334155" stroke-width="1.6" points="320.0,538.0 205.0,538.0" marker-end="url(#ar)"/>
+<polyline fill="none" stroke="#334155" stroke-width="1.6" points="105.0,482.0 105.0,268.0" stroke-dasharray="6 4" marker-end="url(#ar)"/>
+<polyline fill="none" stroke="#334155" stroke-width="1.6" points="1120.0,620.0 1285.0,620.0 1285.0,598.0" marker-end="url(#ar)"/>
+<rect x="268" y="100" width="195" height="115" rx="4" fill="#dcfce7" stroke="#1e293b" stroke-width="1.4"/>
+<path d="M483 100H672V202Q624.75 188 577.5 202T483 202Z" fill="#dcfce7" stroke="#1e293b" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M477 106H666V208Q618.75 194 571.5 208T477 208Z" fill="#dcfce7" stroke="#1e293b" stroke-width="1.4" stroke-linejoin="round"/>
+<rect x="268" y="228" width="195" height="115" rx="0" fill="#dcfce7" stroke="#1e293b" stroke-width="1.4"/>
+<path d="M279 228V343M452 228V343" fill="none" stroke="#1e293b" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M477 285.5L502 228H647L672 285.5L647 343H502Z" fill="#dcfce7" stroke="#1e293b" stroke-width="1.4" stroke-linejoin="round"/>
+<rect x="745" y="100" width="143" height="94" rx="4" fill="#ffedd5" stroke="#1e293b" stroke-width="1.4"/>
+<rect x="893" y="100" width="143" height="94" rx="4" fill="#ffedd5" stroke="#1e293b" stroke-width="1.4"/>
+<rect x="1041" y="100" width="143" height="94" rx="4" fill="#ffedd5" stroke="#1e293b" stroke-width="1.4"/>
+<rect x="745" y="203" width="143" height="94" rx="4" fill="#ffedd5" stroke="#1e293b" stroke-width="1.4"/>
+<rect x="893" y="203" width="143" height="94" rx="4" fill="#ffedd5" stroke="#1e293b" stroke-width="1.4"/>
+<rect x="1041" y="203" width="143" height="94" rx="4" fill="#ffedd5" stroke="#1e293b" stroke-width="1.4"/>
+<rect x="745" y="308" width="439" height="36" rx="4" fill="#ffedd5" stroke="#1e293b" stroke-width="1.4"/>
+<path d="M320 538.0L345 482H755L780 538.0L755 594H345Z" fill="#dbeafe" stroke="#1e293b" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M850 538.0L875 482H1075L1100 538.0L1075 594H875Z" fill="#dbeafe" stroke="#1e293b" stroke-width="1.4" stroke-linejoin="round"/>
+<rect x="270" y="660" width="630" height="90" rx="45.0" fill="#fef3c7" stroke="#1e293b" stroke-width="1.4"/>
+<path d="M962 652H1102V732Q1067.0 718 1032.0 732T962 732Z" fill="#fef3c7" stroke="#1e293b" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M956 658H1096V738Q1061.0 724 1026.0 738T956 738Z" fill="#fef3c7" stroke="#1e293b" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M950 664H1090V744Q1055.0 730 1020.0 744T950 744Z" fill="#fef3c7" stroke="#1e293b" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M290 925V989A115.0 9 0 0 0 520 989V925" fill="#fff" stroke="#1e293b" stroke-width="1.4" stroke-linejoin="round"/>
+<ellipse cx="405.0" cy="925" rx="115.0" ry="9" fill="#ddd6fe" stroke="#1e293b" stroke-width="1.4"/>
+<rect x="550" y="916" width="320" height="82" rx="4" fill="#fff" stroke="#1e293b" stroke-width="1.4"/>
+<path d="M578 936L564 960H575L569 980L589 953H577L584 936Z" fill="#fbbf24" stroke="#1e293b" stroke-width="1.4" stroke-linejoin="round"/>
+<rect x="900" y="916" width="190" height="82" rx="0" fill="#fff" stroke="#1e293b" stroke-width="1.4"/>
+<path d="M911 916V998M1079 916V998" fill="none" stroke="#1e293b" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M49.0 588.75C4.15 588.75 4.15 532.5 39.25 528.75C35.35 485.0 84.1 472.5 103.6 495.0C127.0 463.75 179.65 480.0 171.85 522.5C212.8 527.5 212.8 588.75 166.0 588.75Z" fill="#e0f2fe" stroke="#1e293b" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M1190 596V474H1262.2L1277.4 490H1380V596Z" fill="#fde68a" stroke="#1e293b" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M1190 502H1380" fill="none" stroke="#1e293b" stroke-width="1.4" stroke-linejoin="round"/>
+<g stroke="#1e293b" stroke-width="1.8" fill="#fff"><circle cx="105" cy="177" r="9"/><path fill="none" d="M105 186V209M89 194H121M105 209L92 227M105 209L118 227"/></g>
+<g stroke="#1e293b" stroke-width="1.8" fill="#fff"><circle cx="1310" cy="177" r="9"/><path fill="none" d="M1310 186V209M1294 194H1326M1310 209L1297 227M1310 209L1323 227"/></g>
+<g stroke="#1e293b" fill="#fff" stroke-width="1.3"><circle cx="74" cy="1053" r="4"/><path d="M74 1057V1065M67 1060H81M74 1065L69 1072M74 1065L79 1072"/></g>
+<rect x="210" y="1050" width="26" height="20" rx="2" fill="#f6fef9" stroke="#1e293b" stroke-width="1.4"/>
+<rect x="210" y="1050" width="26" height="6" rx="2" fill="#bbf7d0" stroke="#1e293b" stroke-width="1.4"/>
+<rect x="358" y="1050" width="26" height="20" rx="2" fill="#dcfce7" stroke="#1e293b" stroke-width="1.4"/>
+<path d="M506 1060L512 1050H526L532 1060L526 1070H512Z" fill="#dbeafe" stroke="#1e293b" stroke-width="1.4" stroke-linejoin="round"/>
+<rect x="654" y="1052" width="26" height="16" rx="8" fill="#fef3c7" stroke="#1e293b" stroke-width="1.4"/>
+<path d="M804 1050H826V1068Q820 1062 815 1068T804 1068Z" fill="#fef3c7" stroke="#1e293b" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M953 1054V1068A10.0 4 0 0 0 973 1068V1054" fill="#f5f3ff" stroke="#1e293b" stroke-width="1.4" stroke-linejoin="round"/>
+<ellipse cx="963.0" cy="1054" rx="10.0" ry="4" fill="#ddd6fe" stroke="#1e293b" stroke-width="1.4"/>
+<path d="M1098 1070V1050H1108L1111 1054H1124V1070Z" fill="#fde68a" stroke="#1e293b" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M1252 1069C1244 1069 1244 1059 1251 1059C1251 1050 1258 1050 1260 1054C1265 1050 1270 1053 1268 1059C1275 1059 1275 1069 1267 1069Z" fill="#e0f2fe" stroke="#1e293b" stroke-width="1.4" stroke-linejoin="round"/>
+<text x="700.0" y="30.0" font-size="18" text-anchor="middle" fill="#1e293b" font-weight="bold">Kiến trúc hệ thống BadmintonShop</text>
+<text x="860.0" y="774.0" font-size="15" text-anchor="middle" fill="#1e293b" font-weight="bold">BadmintonShop.Core (thư viện dùng chung)</text>
+<text x="685.0" y="900.0" font-size="15" text-anchor="middle" fill="#1e293b" font-weight="bold">SQL Server: CSDL BadmintonShop</text>
+<text x="365.5" y="137.5" font-size="13.5" text-anchor="middle" fill="#1e293b" font-weight="bold">Controllers</text>
+<text x="365.5" y="157.5" font-size="12" text-anchor="middle" fill="#1e293b">Sản phẩm, Tìm kiếm</text><text x="365.5" y="173.5" font-size="12" text-anchor="middle" fill="#1e293b">Giỏ hàng, Đặt hàng</text><text x="365.5" y="189.5" font-size="12" text-anchor="middle" fill="#1e293b">Đơn hàng, Tài khoản</text>
+<text x="571.5" y="152.0" font-size="13.5" text-anchor="middle" fill="#1e293b" font-weight="bold">Views</text>
+<text x="571.5" y="172.0" font-size="12" text-anchor="middle" fill="#1e293b">Razor, CSS, JavaScript</text>
+<text x="365.5" y="265.5" font-size="13.5" text-anchor="middle" fill="#1e293b" font-weight="bold">Infrastructure</text>
+<text x="365.5" y="285.5" font-size="12" text-anchor="middle" fill="#1e293b">Cookie Authentication</text><text x="365.5" y="301.5" font-size="12" text-anchor="middle" fill="#1e293b">Session giỏ hàng</text><text x="365.5" y="317.5" font-size="12" text-anchor="middle" fill="#1e293b">Bảo mật web</text>
+<text x="574.5" y="265.5" font-size="13.5" text-anchor="middle" fill="#1e293b" font-weight="bold">Service Web</text>
+<text x="574.5" y="285.5" font-size="12" text-anchor="middle" fill="#1e293b">OtpService</text><text x="574.5" y="301.5" font-size="12" text-anchor="middle" fill="#1e293b">DanhMucCongKhai</text><text x="574.5" y="317.5" font-size="12" text-anchor="middle" fill="#1e293b">KhuyenMaiHienThi</text>
+<text x="816.5" y="127.0" font-size="13.5" text-anchor="middle" fill="#1e293b" font-weight="bold">Khung chính</text>
+<text x="816.5" y="147.0" font-size="12" text-anchor="middle" fill="#1e293b">Đăng nhập</text><text x="816.5" y="163.0" font-size="12" text-anchor="middle" fill="#1e293b">Menu theo quyền</text><text x="816.5" y="179.0" font-size="12" text-anchor="middle" fill="#1e293b">Tổng quan</text>
+<text x="964.5" y="127.0" font-size="13.5" text-anchor="middle" fill="#1e293b" font-weight="bold">Bán hàng</text>
+<text x="964.5" y="147.0" font-size="12" text-anchor="middle" fill="#1e293b">POS</text><text x="964.5" y="163.0" font-size="12" text-anchor="middle" fill="#1e293b">Đơn hàng</text><text x="964.5" y="179.0" font-size="12" text-anchor="middle" fill="#1e293b">Khách hàng</text>
+<text x="1112.5" y="127.0" font-size="13.5" text-anchor="middle" fill="#1e293b" font-weight="bold">Hàng hóa</text>
+<text x="1112.5" y="147.0" font-size="12" text-anchor="middle" fill="#1e293b">Sản phẩm</text><text x="1112.5" y="163.0" font-size="12" text-anchor="middle" fill="#1e293b">Danh mục</text><text x="1112.5" y="179.0" font-size="12" text-anchor="middle" fill="#1e293b">Khuyến mãi</text>
+<text x="816.5" y="238.0" font-size="13.5" text-anchor="middle" fill="#1e293b" font-weight="bold">Nhập hàng</text>
+<text x="816.5" y="258.0" font-size="12" text-anchor="middle" fill="#1e293b">Nhà cung cấp</text><text x="816.5" y="274.0" font-size="12" text-anchor="middle" fill="#1e293b">Phiếu nhập</text>
+<text x="964.5" y="238.0" font-size="13.5" text-anchor="middle" fill="#1e293b" font-weight="bold">Quản trị</text>
+<text x="964.5" y="258.0" font-size="12" text-anchor="middle" fill="#1e293b">Nhân viên, tài khoản</text><text x="964.5" y="274.0" font-size="12" text-anchor="middle" fill="#1e293b">Sao lưu, phục hồi</text>
+<text x="1112.5" y="238.0" font-size="13.5" text-anchor="middle" fill="#1e293b" font-weight="bold">Báo cáo</text>
+<text x="1112.5" y="258.0" font-size="12" text-anchor="middle" fill="#1e293b">Thống kê</text><text x="1112.5" y="274.0" font-size="12" text-anchor="middle" fill="#1e293b">Duyệt đánh giá</text>
+<text x="964.0" y="331.0" font-size="12.5" text-anchor="middle" fill="#1e293b" font-weight="bold">QuyenForm · Nhập Excel · Xuất Excel, PDF</text>
+<text x="550.0" y="518.0" font-size="13.5" text-anchor="middle" fill="#1e293b" font-weight="bold">Services</text>
+<text x="550.0" y="538.0" font-size="12" text-anchor="middle" fill="#1e293b">GioHangService, TinhKhuyenMaiService, BaoCaoService, TongQuanService</text><text x="550.0" y="554.0" font-size="12" text-anchor="middle" fill="#1e293b">PhanQuyen, PhienDangNhap, MatKhauHelper (BCrypt)</text><text x="550.0" y="570.0" font-size="12" text-anchor="middle" fill="#1e293b">EmailService, KhoAnhSanPham</text>
+<text x="975.0" y="518.0" font-size="13.5" text-anchor="middle" fill="#1e293b" font-weight="bold">BUS (7 lớp)</text>
+<text x="975.0" y="538.0" font-size="12" text-anchor="middle" fill="#1e293b">Danh mục, Sản phẩm, Hóa đơn</text><text x="975.0" y="554.0" font-size="12" text-anchor="middle" fill="#1e293b">Khách hàng, Khuyến mãi</text><text x="975.0" y="570.0" font-size="12" text-anchor="middle" fill="#1e293b">Nhân viên, Nhà cung cấp</text>
+<text x="585.0" y="693.0" font-size="13.5" text-anchor="middle" fill="#1e293b" font-weight="bold">DataAccess</text>
+<text x="585.0" y="713.0" font-size="12" text-anchor="middle" fill="#1e293b">DbHelper và các Repository</text><text x="585.0" y="729.0" font-size="12" text-anchor="middle" fill="#1e293b">SQL có tham số, transaction</text>
+<text x="1020.0" y="699.0" font-size="13.5" text-anchor="middle" fill="#1e293b" font-weight="bold">Models</text>
+<text x="1020.0" y="719.0" font-size="12" text-anchor="middle" fill="#1e293b">16 lớp thực thể</text>
+<text x="405.0" y="960.0" font-size="13.5" text-anchor="middle" fill="#1e293b" font-weight="bold">17 bảng</text>
+<text x="405.0" y="980.0" font-size="12" text-anchor="middle" fill="#1e293b">PK, FK, CHECK, chỉ mục</text>
+<text x="710.0" y="945.0" font-size="13.5" text-anchor="middle" fill="#1e293b" font-weight="bold">7 trigger</text>
+<text x="710.0" y="965.0" font-size="12" text-anchor="middle" fill="#1e293b">Cập nhật tồn kho, tổng tiền</text><text x="710.0" y="981.0" font-size="12" text-anchor="middle" fill="#1e293b">Chặn sửa, xóa chứng từ</text>
+<text x="995.0" y="953.0" font-size="13.5" text-anchor="middle" fill="#1e293b" font-weight="bold">1 thủ tục</text>
+<text x="995.0" y="973.0" font-size="12" text-anchor="middle" fill="#1e293b">sp_KiemTraTonKho</text>
+<text x="107.5" y="543.5" font-size="13.5" text-anchor="middle" fill="#1e293b" font-weight="bold">Gmail SMTP</text>
+<text x="107.5" y="563.5" font-size="12" text-anchor="middle" fill="#1e293b">Email xác nhận đơn</text>
+<text x="1285.0" y="528.0" font-size="13.5" text-anchor="middle" fill="#1e293b" font-weight="bold">Kho ảnh media</text>
+<text x="1285.0" y="548.0" font-size="12" text-anchor="middle" fill="#1e293b">Ảnh sản phẩm</text><text x="1285.0" y="564.0" font-size="12" text-anchor="middle" fill="#1e293b">Web đọc</text><text x="1285.0" y="580.0" font-size="12" text-anchor="middle" fill="#1e293b">Desktop đọc và ghi</text>
+<text x="105.0" y="244.0" font-size="13" text-anchor="middle" fill="#1e293b" font-weight="bold" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Khách hàng</text><text x="105.0" y="261.0" font-size="13" text-anchor="middle" fill="#1e293b" font-weight="bold" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">(trình duyệt web)</text>
+<text x="1310.0" y="244.0" font-size="13" text-anchor="middle" fill="#1e293b" font-weight="bold" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Nhân viên, Thủ kho</text><text x="1310.0" y="261.0" font-size="13" text-anchor="middle" fill="#1e293b" font-weight="bold" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Quản lý, Quản trị viên</text>
+<text x="188.0" y="187.0" font-size="12" text-anchor="middle" fill="#1e293b" font-style="italic" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">HTTP/HTTPS</text>
+<text x="508.0" y="405.0" font-size="12" text-anchor="start" fill="#1e293b" font-style="italic" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">gọi service</text>
+<text x="733.0" y="405.0" font-size="12" text-anchor="end" fill="#1e293b" font-style="italic" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">gọi service</text>
+<text x="983.0" y="405.0" font-size="12" text-anchor="start" fill="#1e293b" font-style="italic" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">gọi BUS</text>
+<text x="308.0" y="405.0" font-size="12" text-anchor="start" fill="#1e293b" font-style="italic" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">gọi thẳng Repository</text>
+<text x="823.0" y="425.0" font-size="12" text-anchor="start" fill="#1e293b" font-style="italic" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">gọi thẳng Repository</text>
+<text x="595.0" y="817.0" font-size="12" text-anchor="start" fill="#1e293b" font-style="italic" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">ADO.NET (Microsoft.Data.SqlClient)</text>
+<text x="228.0" y="530.0" font-size="12" text-anchor="middle" fill="#1e293b" font-style="italic" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">SMTP</text>
+<text x="113.0" y="390.0" font-size="12" text-anchor="start" fill="#1e293b" font-style="italic" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">email</text>
+<text x="1200.0" y="640.0" font-size="12" text-anchor="middle" fill="#1e293b" font-style="italic" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">KhoAnhSanPham</text>
+<text x="700.0" y="1092.0" font-size="12" text-anchor="middle" fill="#1e293b" font-style="italic">Đường đứt “gọi thẳng Repository” là các chức năng không qua lớp BUS hoặc Services.</text>
+<text x="96.0" y="1065.0" font-size="12.5" text-anchor="start" fill="#1e293b">người dùng</text>
+<text x="244.0" y="1065.0" font-size="12.5" text-anchor="start" fill="#1e293b">ứng dụng</text>
+<text x="392.0" y="1065.0" font-size="12.5" text-anchor="start" fill="#1e293b">khối xử lý</text>
+<text x="540.0" y="1065.0" font-size="12.5" text-anchor="start" fill="#1e293b">nghiệp vụ</text>
+<text x="688.0" y="1065.0" font-size="12.5" text-anchor="start" fill="#1e293b">truy cập dữ liệu</text>
+<text x="836.0" y="1065.0" font-size="12.5" text-anchor="start" fill="#1e293b">tập tin, lớp</text>
+<text x="984.0" y="1065.0" font-size="12.5" text-anchor="start" fill="#1e293b">CSDL</text>
+<text x="1132.0" y="1065.0" font-size="12.5" text-anchor="start" fill="#1e293b">kho ảnh</text>
+<text x="1280.0" y="1065.0" font-size="12.5" text-anchor="start" fill="#1e293b">dịch vụ ngoài</text></svg>

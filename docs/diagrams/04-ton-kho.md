@@ -54,4 +54,4 @@ sequenceDiagram
     end
 ```
 
-> Ghi chú: `FrmPhieuNhap` là form dự kiến của tuần 3 (ROADMAP 3.1); `PhieuNhapRepository.Them` và `DbHelper.ExecuteTransaction` đã có trong Core.
+> Ghi chú: `FrmPhieuNhap` gọi thẳng `PhieuNhapRepository.Them` (phiếu nhập chưa có lớp BUS riêng). Repository kiểm tra quyền nhập hàng trước khi ghi.

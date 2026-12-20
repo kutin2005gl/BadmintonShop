@@ -59,7 +59,7 @@ POS giữ token/báo giá khi lỗi chưa rõ kết quả; không tự tạo tok
 - Nhân viên hủy trước giao theo `QuyTacBanHang`, bắt buộc lý do. Web hiển thị được lý do nhân viên đã lưu.
 - Hai bên lấy chi tiết theo giá/% đã lưu; API controller Web truyền MaKH vào truy vấn chi tiết, ngoài kiểm tra sở hữu header.
 - Hủy đồng thời với xác nhận chỉ một thao tác thắng; trigger hoàn kho khi mới chuyển sang hủy nên không hoàn lại lần hai.
-- **Hoàn lượt voucher khi hủy chưa được nhóm chốt**: giữ hành vi SV3 hiện có là không giảm DaDung. Cần SV1/SV3 thống nhất riêng; không tự thay chính sách trong đợt này.
+- **Hoàn lượt voucher khi hủy (DB-03/LOG-03, migration 14)**: trigger `trg_HoaDon_CapNhat` giảm `KM_TheoVoucher.DaDung` theo `HoaDon_Voucher` khi đơn chuyển sang Đã hủy, cùng giao dịch với hoàn kho, đúng một lần; đơn đã hủy trước khi chạy migration không được hoàn tự động.
 
 ## Hóa đơn và báo cáo
 
@@ -113,7 +113,7 @@ Web hiện chưa có TaiKhoanController/View đăng nhập khách hàng ở nề
 | P12 | Lỗi FK header sau tăng lượt: rollback lượt/đơn/tồn |
 | P13 | Trigger test cố ý lỗi dòng thứ hai: rollback cả chi tiết đầu/lượt/header/tồn |
 | P14 | Web đặt, Desktop xử lý, Web thấy trạng thái; sở hữu và giá lịch sử |
-| P15 | Khách hủy tranh nhân viên xác nhận; lý do, hoàn kho một lần, không hoàn voucher tự ý |
+| P15 | Khách hủy tranh nhân viên xác nhận; lý do, hoàn kho và lượt voucher đúng một lần |
 | P16/P19 | Web/POS tranh sản phẩm cuối; thêm tám vòng cạnh tranh để kiểm deadlock |
 | P17/F01 | SQL/chi tiết/header/phân bổ/bảng/Excel/PDF khớp; xuất cuối sau test |
 | P18 | Form POS thật áp/bỏ voucher, tổng 100−10−18=72, có ảnh; không bấm nút thu tiền UI |

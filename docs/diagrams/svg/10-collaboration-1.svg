@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="740" viewBox="0 0 1500 740" font-family="Arial, Liberation Sans, sans-serif"><title>Sơ đồ cộng tác – Đặt hàng trên Web</title><defs><marker id="ar" markerWidth="11" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1L9 4.5L1 8" fill="none" stroke="#334155" stroke-width="1.3"/></marker><marker id="tri" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1L14 8L1 15Z" fill="#fff" stroke="#334155" stroke-width="1.3"/></marker></defs><rect width="100%" height="100%" fill="#fff"/><polyline fill="none" stroke="#334155" stroke-width="1.5" points="98.0,330.0 450.0,330.0"/>
+<polyline fill="none" stroke="#334155" stroke-width="1.5" points="450.0,330.0 450.0,120.0"/>
+<polyline fill="none" stroke="#334155" stroke-width="1.5" points="500.0,330.0 560.0,560.0"/>
+<polyline fill="none" stroke="#334155" stroke-width="1.5" points="450.0,330.0 920.0,330.0"/>
+<polyline fill="none" stroke="#334155" stroke-width="1.5" points="920.0,330.0 920.0,120.0"/>
+<polyline fill="none" stroke="#334155" stroke-width="1.5" points="920.0,120.0 450.0,120.0"/>
+<polyline fill="none" stroke="#334155" stroke-width="1.5" points="920.0,120.0 1350.0,120.0"/>
+<polyline fill="none" stroke="#334155" stroke-width="1.5" points="920.0,330.0 1350.0,330.0"/>
+<polyline fill="none" stroke="#334155" stroke-width="1.5" points="990.0,142.0 1310.0,308.0"/>
+<polyline fill="none" stroke="#334155" stroke-width="1.5" points="390.0,352.0 260.0,538.0"/>
+<polyline fill="none" stroke="#334155" stroke-width="1.5" points="1380.0,352.0 1380.0,392.0 1320.0,392.0 1320.0,352.0"/>
+<g stroke="#1e293b" stroke-width="1.8" fill="#fff"><circle cx="80" cy="302" r="9"/><path fill="none" d="M80 311V334M64 319H96M80 334L67 352M80 334L93 352"/></g>
+<rect x="345.0" y="308.0" width="210" height="44" rx="0" fill="#fef9c3" stroke="#1e293b" stroke-width="1.4"/>
+<rect x="355.0" y="98.0" width="190" height="44" rx="0" fill="#fef9c3" stroke="#1e293b" stroke-width="1.4"/>
+<rect x="445.0" y="538.0" width="230" height="44" rx="0" fill="#fef9c3" stroke="#1e293b" stroke-width="1.4"/>
+<rect x="795.0" y="308.0" width="250" height="44" rx="0" fill="#fef9c3" stroke="#1e293b" stroke-width="1.4"/>
+<rect x="170.0" y="538.0" width="180" height="44" rx="0" fill="#fef9c3" stroke="#1e293b" stroke-width="1.4"/>
+<rect x="820.0" y="98.0" width="200" height="44" rx="0" fill="#fef9c3" stroke="#1e293b" stroke-width="1.4"/>
+<rect x="1245.0" y="98.0" width="210" height="44" rx="0" fill="#fef9c3" stroke="#1e293b" stroke-width="1.4"/>
+<rect x="1270.0" y="308.0" width="160" height="44" rx="0" fill="#e2e8f0" stroke="#1e293b" stroke-width="1.4"/>
+<text x="750.0" y="30.0" font-size="18" text-anchor="middle" fill="#1e293b" font-weight="bold">Sơ đồ cộng tác – Đặt hàng trên Web</text>
+
+<text x="224.7" y="324.0" font-size="12.5" text-anchor="middle" fill="#1e293b" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">1: XacNhan(địa chỉ, hình thức) →</text>
+<text x="215.0" y="355.0" font-size="12.5" text-anchor="middle" fill="#1e293b" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">← 6: kết quả đặt hàng</text>
+
+<text x="462.0" y="231.0" font-size="12.5" text-anchor="start" fill="#1e293b" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">↑ 2: TinhTuSession(session)</text>
+
+<text x="546.0" y="438.0" font-size="12.5" text-anchor="start" fill="#1e293b" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">↓ 3: [chưa đăng nhập]</text>
+<text x="546.0" y="455.0" font-size="12.5" text-anchor="start" fill="#1e293b" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">  LayHoacTaoKhachVangLai()</text>
+
+<text x="675.6" y="324.0" font-size="12.5" text-anchor="middle" fill="#1e293b" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">4: TaoDon(maKH, địa chỉ, gio) →</text>
+
+<text x="932.0" y="211.0" font-size="12.5" text-anchor="start" fill="#1e293b" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">↑ 4.1: TinhLai(gio)</text>
+<text x="932.0" y="228.0" font-size="12.5" text-anchor="start" fill="#1e293b" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">↑ 4.2: DungVoucher(gio, maKH)</text>
+<text x="932.0" y="245.0" font-size="12.5" text-anchor="start" fill="#1e293b" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">↑ 4.4: GhiVoucher(), GhiChiTiet()</text>
+
+<text x="685.0" y="114.0" font-size="12.5" text-anchor="middle" fill="#1e293b" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">4.1.1: TinhTrongGiaoDich(gio) ←</text>
+
+<text x="1130.7" y="114.0" font-size="12.5" text-anchor="middle" fill="#1e293b" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">4.2.1: DungVoucher(mã) →</text>
+
+<text x="1156.5" y="324.0" font-size="12.5" text-anchor="middle" fill="#1e293b" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">4.3: INSERT HoaDon →</text>
+<text x="1290.0" y="215.0" font-size="12.5" text-anchor="middle" fill="#1e293b" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">4.4.1 *: INSERT ChiTietHoaDon ↘</text>
+<text x="305.0" y="455.0" font-size="12.5" text-anchor="end" fill="#1e293b" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">5: GuiXacNhanDonAsync() ↓</text>
+<text x="1350.0" y="414.0" font-size="12.5" text-anchor="middle" fill="#1e293b" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">4.4.2: trg_CTHD_GiamTon</text><text x="1350.0" y="430.5" font-size="12.5" text-anchor="middle" fill="#1e293b" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">trừ tồn, tính TongTien</text>
+<text x="80.0" y="369.0" font-size="13" text-anchor="middle" fill="#1e293b" font-weight="bold" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Khách</text>
+<text x="450" y="335" font-size="13.5" font-weight="bold" text-anchor="middle" text-decoration="underline" fill="#1e293b">:DatHangController</text>
+<text x="450" y="125" font-size="13.5" font-weight="bold" text-anchor="middle" text-decoration="underline" fill="#1e293b">:GioHangService</text>
+<text x="560" y="565" font-size="13.5" font-weight="bold" text-anchor="middle" text-decoration="underline" fill="#1e293b">:KhachHangRepository</text>
+<text x="920" y="335" font-size="13.5" font-weight="bold" text-anchor="middle" text-decoration="underline" fill="#1e293b">:DonHangOnlineRepository</text>
+<text x="260" y="565" font-size="13.5" font-weight="bold" text-anchor="middle" text-decoration="underline" fill="#1e293b">:EmailService</text>
+<text x="920" y="125" font-size="13.5" font-weight="bold" text-anchor="middle" text-decoration="underline" fill="#1e293b">:GiaoDichBanHang</text>
+<text x="1350" y="125" font-size="13.5" font-weight="bold" text-anchor="middle" text-decoration="underline" fill="#1e293b">:KhuyenMaiRepository</text>
+<text x="1350" y="335" font-size="13.5" font-weight="bold" text-anchor="middle" text-decoration="underline" fill="#1e293b">:SQL Server</text>
+<text x="1090.0" y="600.0" font-size="12.5" text-anchor="middle" fill="#1e293b" font-style="italic">Các bước 4.1 đến 4.4 chạy trong một transaction; có lỗi thì rollback toàn bộ.</text><text x="1090.0" y="616.5" font-size="12.5" text-anchor="middle" fill="#1e293b" font-style="italic">Dấu * là lặp lại cho mỗi sản phẩm trong giỏ.</text></svg>

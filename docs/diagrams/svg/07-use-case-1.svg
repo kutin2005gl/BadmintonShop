@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="900" viewBox="0 0 1180 900" font-family="Arial, Liberation Sans, sans-serif"><title>Use case tổng quát – BadmintonShop</title><defs><marker id="ar" markerWidth="11" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1L9 4.5L1 8" fill="none" stroke="#334155" stroke-width="1.3"/></marker><marker id="tri" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1L14 8L1 15Z" fill="#fff" stroke="#334155" stroke-width="1.3"/></marker></defs><rect width="100%" height="100%" fill="#fff"/><rect x="190" y="45" width="360" height="840" rx="4" fill="#f8fafc" stroke="#64748b" stroke-width="1.4"/>
+<text x="370.0" y="69.0" font-size="15" text-anchor="middle" fill="#1e293b" font-weight="bold">BadmintonShop.Web</text>
+<rect x="580" y="45" width="370" height="840" rx="4" fill="#fdf8f6" stroke="#64748b" stroke-width="1.4"/>
+<text x="765.0" y="69.0" font-size="15" text-anchor="middle" fill="#1e293b" font-weight="bold">BadmintonShop.Desktop</text>
+<polyline fill="none" stroke="#475569" stroke-width="1.3" points="75.0,600.0 75.0,319.0" marker-end="url(#tri)"/>
+<polyline fill="none" stroke="#475569" stroke-width="1.3" points="95.0,247.0 252.0,115.0"/>
+<polyline fill="none" stroke="#475569" stroke-width="1.3" points="95.0,247.0 252.0,183.0"/>
+<polyline fill="none" stroke="#475569" stroke-width="1.3" points="95.0,247.0 252.0,251.0"/>
+<polyline fill="none" stroke="#475569" stroke-width="1.3" points="95.0,247.0 252.0,319.0"/>
+<polyline fill="none" stroke="#475569" stroke-width="1.3" points="95.0,247.0 252.0,387.0"/>
+<polyline fill="none" stroke="#475569" stroke-width="1.3" points="95.0,247.0 252.0,455.0"/>
+<polyline fill="none" stroke="#475569" stroke-width="1.3" points="95.0,632.0 252.0,560.0"/>
+<polyline fill="none" stroke="#475569" stroke-width="1.3" points="95.0,632.0 252.0,632.0"/>
+<polyline fill="none" stroke="#475569" stroke-width="1.3" points="95.0,632.0 252.0,704.0"/>
+<polyline fill="none" stroke="#475569" stroke-width="1.3" points="95.0,632.0 252.0,776.0"/>
+<polyline fill="none" stroke="#475569" stroke-width="1.3" points="1030.0,102.0 887.0,112.0"/>
+<polyline fill="none" stroke="#475569" stroke-width="1.3" points="1030.0,242.0 887.0,190.0"/>
+<polyline fill="none" stroke="#475569" stroke-width="1.3" points="1030.0,242.0 887.0,250.0"/>
+<polyline fill="none" stroke="#475569" stroke-width="1.3" points="1030.0,242.0 887.0,310.0"/>
+<polyline fill="none" stroke="#475569" stroke-width="1.3" points="1030.0,412.0 887.0,388.0"/>
+<polyline fill="none" stroke="#475569" stroke-width="1.3" points="1030.0,412.0 887.0,448.0"/>
+<polyline fill="none" stroke="#475569" stroke-width="1.3" points="1030.0,592.0 887.0,526.0"/>
+<polyline fill="none" stroke="#475569" stroke-width="1.3" points="1030.0,592.0 887.0,586.0"/>
+<polyline fill="none" stroke="#475569" stroke-width="1.3" points="1030.0,592.0 887.0,646.0"/>
+<polyline fill="none" stroke="#475569" stroke-width="1.3" points="1030.0,592.0 887.0,706.0"/>
+<polyline fill="none" stroke="#475569" stroke-width="1.3" points="1030.0,777.0 887.0,782.0"/>
+<polyline fill="none" stroke="#475569" stroke-width="1.3" points="1030.0,777.0 887.0,842.0"/>
+<polyline fill="none" stroke="#475569" stroke-width="1.3" points="1050.0,210.0 1050.0,172.0" marker-end="url(#tri)"/>
+<polyline fill="none" stroke="#475569" stroke-width="1.3" points="1068.0,412.0 1110.0,412.0 1110.0,102.0 1070.0,102.0" marker-end="url(#tri)"/>
+<polyline fill="none" stroke="#475569" stroke-width="1.3" points="1050.0,560.0 1050.0,466.0" marker-end="url(#tri)"/>
+<polyline fill="none" stroke="#475569" stroke-width="1.3" points="1068.0,592.0 1135.0,592.0 1135.0,242.0 1070.0,242.0" marker-end="url(#tri)"/>
+<polyline fill="none" stroke="#475569" stroke-width="1.3" points="1050.0,745.0 1050.0,646.0" marker-end="url(#tri)"/>
+<g stroke="#1e293b" stroke-width="1.8" fill="#fff"><circle cx="75" cy="227" r="9"/><path fill="none" d="M75 236V259M59 244H91M75 259L62 277M75 259L88 277"/></g>
+<g stroke="#1e293b" stroke-width="1.8" fill="#fff"><circle cx="75" cy="612" r="9"/><path fill="none" d="M75 621V644M59 629H91M75 644L62 662M75 644L88 662"/></g>
+<ellipse cx="370" cy="115" rx="118" ry="27" fill="#dbeafe" stroke="#1e293b" stroke-width="1.3"/>
+<ellipse cx="370" cy="183" rx="118" ry="27" fill="#dbeafe" stroke="#1e293b" stroke-width="1.3"/>
+<ellipse cx="370" cy="251" rx="118" ry="27" fill="#dbeafe" stroke="#1e293b" stroke-width="1.3"/>
+<ellipse cx="370" cy="319" rx="118" ry="27" fill="#dbeafe" stroke="#1e293b" stroke-width="1.3"/>
+<ellipse cx="370" cy="387" rx="118" ry="27" fill="#dbeafe" stroke="#1e293b" stroke-width="1.3"/>
+<ellipse cx="370" cy="455" rx="118" ry="27" fill="#dbeafe" stroke="#1e293b" stroke-width="1.3"/>
+<ellipse cx="370" cy="560" rx="118" ry="27" fill="#dbeafe" stroke="#1e293b" stroke-width="1.3"/>
+<ellipse cx="370" cy="632" rx="118" ry="27" fill="#dbeafe" stroke="#1e293b" stroke-width="1.3"/>
+<ellipse cx="370" cy="704" rx="118" ry="27" fill="#dbeafe" stroke="#1e293b" stroke-width="1.3"/>
+<ellipse cx="370" cy="776" rx="118" ry="27" fill="#dbeafe" stroke="#1e293b" stroke-width="1.3"/>
+<ellipse cx="765" cy="112" rx="122" ry="25" fill="#ffedd5" stroke="#1e293b" stroke-width="1.3"/>
+<g stroke="#1e293b" stroke-width="1.8" fill="#fff"><circle cx="1050" cy="82" r="9"/><path fill="none" d="M1050 91V114M1034 99H1066M1050 114L1037 132M1050 114L1063 132"/></g>
+<ellipse cx="765" cy="190" rx="122" ry="25" fill="#ffedd5" stroke="#1e293b" stroke-width="1.3"/>
+<ellipse cx="765" cy="250" rx="122" ry="25" fill="#ffedd5" stroke="#1e293b" stroke-width="1.3"/>
+<ellipse cx="765" cy="310" rx="122" ry="25" fill="#ffedd5" stroke="#1e293b" stroke-width="1.3"/>
+<g stroke="#1e293b" stroke-width="1.8" fill="#fff"><circle cx="1050" cy="222" r="9"/><path fill="none" d="M1050 231V254M1034 239H1066M1050 254L1037 272M1050 254L1063 272"/></g>
+<ellipse cx="765" cy="388" rx="122" ry="25" fill="#ffedd5" stroke="#1e293b" stroke-width="1.3"/>
+<ellipse cx="765" cy="448" rx="122" ry="25" fill="#ffedd5" stroke="#1e293b" stroke-width="1.3"/>
+<g stroke="#1e293b" stroke-width="1.8" fill="#fff"><circle cx="1050" cy="392" r="9"/><path fill="none" d="M1050 401V424M1034 409H1066M1050 424L1037 442M1050 424L1063 442"/></g>
+<ellipse cx="765" cy="526" rx="122" ry="25" fill="#ffedd5" stroke="#1e293b" stroke-width="1.3"/>
+<ellipse cx="765" cy="586" rx="122" ry="25" fill="#ffedd5" stroke="#1e293b" stroke-width="1.3"/>
+<ellipse cx="765" cy="646" rx="122" ry="25" fill="#ffedd5" stroke="#1e293b" stroke-width="1.3"/>
+<ellipse cx="765" cy="706" rx="122" ry="25" fill="#ffedd5" stroke="#1e293b" stroke-width="1.3"/>
+<g stroke="#1e293b" stroke-width="1.8" fill="#fff"><circle cx="1050" cy="572" r="9"/><path fill="none" d="M1050 581V604M1034 589H1066M1050 604L1037 622M1050 604L1063 622"/></g>
+<ellipse cx="765" cy="782" rx="122" ry="25" fill="#ffedd5" stroke="#1e293b" stroke-width="1.3"/>
+<ellipse cx="765" cy="842" rx="122" ry="25" fill="#ffedd5" stroke="#1e293b" stroke-width="1.3"/>
+<g stroke="#1e293b" stroke-width="1.8" fill="#fff"><circle cx="1050" cy="757" r="9"/><path fill="none" d="M1050 766V789M1034 774H1066M1050 789L1037 807M1050 789L1063 807"/></g>
+<text x="590.0" y="30.0" font-size="18" text-anchor="middle" fill="#1e293b" font-weight="bold">Use case tổng quát – BadmintonShop</text>
+<text x="75.0" y="294.0" font-size="13" text-anchor="middle" fill="#1e293b" font-weight="bold" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Khách</text><text x="75.0" y="311.0" font-size="13" text-anchor="middle" fill="#1e293b" font-weight="bold" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">vãng lai</text>
+<text x="75.0" y="679.0" font-size="13" text-anchor="middle" fill="#1e293b" font-weight="bold" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Khách hàng</text><text x="75.0" y="696.0" font-size="13" text-anchor="middle" fill="#1e293b" font-weight="bold" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">(có tài khoản)</text>
+<text x="370.0" y="119.5" font-size="13" text-anchor="middle" fill="#1e293b">Tìm kiếm, xem sản phẩm</text>
+<text x="370.0" y="187.5" font-size="13" text-anchor="middle" fill="#1e293b">Quản lý giỏ hàng, voucher</text>
+<text x="370.0" y="255.5" font-size="13" text-anchor="middle" fill="#1e293b">Đặt hàng</text>
+<text x="370.0" y="323.5" font-size="13" text-anchor="middle" fill="#1e293b">Thanh toán online (giả lập)</text>
+<text x="370.0" y="391.5" font-size="13" text-anchor="middle" fill="#1e293b">Tra cứu đơn hàng</text>
+<text x="370.0" y="451.0" font-size="13" text-anchor="middle" fill="#1e293b">Đăng ký, đăng nhập,</text><text x="370.0" y="468.0" font-size="13" text-anchor="middle" fill="#1e293b">quên mật khẩu</text>
+<text x="370.0" y="564.5" font-size="13" text-anchor="middle" fill="#1e293b">Quản lý hồ sơ, mật khẩu</text>
+<text x="370.0" y="636.5" font-size="13" text-anchor="middle" fill="#1e293b">Theo dõi, hủy đơn</text>
+<text x="370.0" y="708.5" font-size="13" text-anchor="middle" fill="#1e293b">Liên kết đơn vãng lai</text>
+<text x="370.0" y="780.5" font-size="13" text-anchor="middle" fill="#1e293b">Đánh giá sản phẩm</text>
+<text x="765.0" y="116.5" font-size="13" text-anchor="middle" fill="#1e293b">Đăng nhập, đổi mật khẩu</text>
+<text x="1050.0" y="149.0" font-size="13" text-anchor="middle" fill="#1e293b" font-weight="bold" font-style="italic" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Người dùng</text><text x="1050.0" y="166.0" font-size="13" text-anchor="middle" fill="#1e293b" font-weight="bold" font-style="italic" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Desktop</text>
+<text x="765.0" y="194.5" font-size="13" text-anchor="middle" fill="#1e293b">Bán hàng tại quầy (POS)</text>
+<text x="765.0" y="254.5" font-size="13" text-anchor="middle" fill="#1e293b">Xử lý đơn hàng</text>
+<text x="765.0" y="314.5" font-size="13" text-anchor="middle" fill="#1e293b">Quản lý khách hàng</text>
+<text x="1050.0" y="289.0" font-size="13" text-anchor="middle" fill="#1e293b" font-weight="bold" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Nhân viên</text>
+<text x="765.0" y="392.5" font-size="13" text-anchor="middle" fill="#1e293b">Quản lý nhà cung cấp</text>
+<text x="765.0" y="452.5" font-size="13" text-anchor="middle" fill="#1e293b">Lập phiếu nhập hàng</text>
+<text x="1050.0" y="459.0" font-size="13" text-anchor="middle" fill="#1e293b" font-weight="bold" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Thủ kho</text>
+<text x="765.0" y="530.5" font-size="13" text-anchor="middle" fill="#1e293b">Quản lý sản phẩm, danh mục</text>
+<text x="765.0" y="590.5" font-size="13" text-anchor="middle" fill="#1e293b">Quản lý khuyến mãi</text>
+<text x="765.0" y="650.5" font-size="13" text-anchor="middle" fill="#1e293b">Duyệt đánh giá</text>
+<text x="765.0" y="710.5" font-size="13" text-anchor="middle" fill="#1e293b">Thống kê, xuất báo cáo</text>
+<text x="1050.0" y="639.0" font-size="13" text-anchor="middle" fill="#1e293b" font-weight="bold" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Quản lý</text>
+<text x="765.0" y="786.5" font-size="13" text-anchor="middle" fill="#1e293b">Quản lý nhân viên, tài khoản</text>
+<text x="765.0" y="846.5" font-size="13" text-anchor="middle" fill="#1e293b">Sao lưu, phục hồi CSDL</text>
+<text x="1050.0" y="824.0" font-size="13" text-anchor="middle" fill="#1e293b" font-weight="bold" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Quản trị viên</text></svg>
