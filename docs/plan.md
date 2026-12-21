@@ -58,7 +58,7 @@ Không sửa code. Ai chọn gói 50 thì ôn Thêm / Sửa / Xóa / Tìm của 
 
 ## Không làm trong đợt này
 
-- Thống kê và biểu đồ: giữ theo mẫu của cô. Lưu ý đề ghi Top 10 sản phẩm theo quý, biểu đồ hiện vẽ Top 5.
+- Thống kê và biểu đồ: giữ theo mẫu của cô. Top 10 sản phẩm theo quý (bảng và biểu đồ) đã đúng số lượng đề yêu cầu.
 - Nhập hóa đơn từ Excel: đụng tồn kho và khuyến mãi, rủi ro cao.
 - Nút trái tim và 5 liên kết ở chân trang web: giữ nguyên.
 

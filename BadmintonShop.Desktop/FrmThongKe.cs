@@ -218,6 +218,7 @@ public class FrmThongKe : Form, ITrangCoTieuDe
             {
                 BangVe bang => bang.CaoCan,
                 BangCuonNgang bang => bang.CaoCan(w),
+                TheTop10Quy the => the.CaoCan(w),
                 _ => o[i].Khoi.Height
             };
             o[i].Khoi.SetBounds(x, y, w, cao);
@@ -569,7 +570,7 @@ public class FrmThongKe : Form, ITrangCoTieuDe
     }
 
     // ---- tab Sản phẩm ----
-    // TV1: dựng tab Sản phẩm: Top 10 bán chạy cạnh biểu đồ Top 5 sản phẩm (chia kỳ theo bộ lọc) và doanh thu theo danh mục
+    // TV1: dựng tab Sản phẩm: xem theo quý thì thẻ Top 10 theo quý (bảng + biểu đồ) ở trên cùng; xem theo ngày / tháng thì Top 10 bán chạy cạnh biểu đồ Top 5; kèm doanh thu theo danh mục
     private void TabSanPham(KetQuaBaoCao kq)
     {
         var banChay = kq.Bang["Bán chạy"];
@@ -614,19 +615,22 @@ public class FrmThongKe : Form, ITrangCoTieuDe
             $"Theo {(sapXepSP == 0 ? "số lượng bán" : "doanh thu")} {khoang}", k.Width - sapXep.Left + k.S(12));
         theTop.Resize += (_, _) => bangTop.SetBounds(S(1), S(68), Math.Max(0, theTop.Width - S(2)), bangTop.CaoCan);
 
-        // ---- hàng 1 bên phải: biểu đồ Top 5 sản phẩm, chia kỳ theo bộ lọc (ngày / tháng / quý) ----
-        var theQuy = TheTopSanPham(kq, theoQuy, nam, bangNam.Length);
-
         var danhMuc = kq.Bang["Theo danh mục"].AsEnumerable().Select(r => (Ten: r.Field<string>("Danh mục")!, So: r.Field<decimal>("Doanh thu")))
             .OrderByDescending(x => x.So).ToArray();
         var theDM = VeThanhNgang("Doanh thu theo danh mục", "Cả kỳ lọc", danhMuc.Select(x => (x.Ten, x.So, MauThongKe.Tien(x.So), MauThongKe.Thu)).ToArray());
         int caoHang1 = Math.Max(500, 68 + 40 + 40 * Math.Max(1, top.Length) + 6 + 12);
-        Them((theTop, 1.05f, caoHang1), (theQuy, 1f, caoHang1));
+        if (KyBieuDo(soThangDaNap, kq.TuNgay, kq.DenNgay).CheDo == CheDoBieuDo.Quy)
+        {
+            Them((TheTopQuy(kq, theoQuy, nam, bangNam.Length), 1f, 0));
+            Them((theTop, 1.05f, caoHang1), (theDM, 1f, caoHang1));
+            return;
+        }
+        Them((theTop, 1.05f, caoHang1), (TheTopSanPham(kq), 1f, caoHang1));
         Them((theDM, 1f, Math.Max(150, 80 + danhMuc.Length * 34)));
     }
 
-    // TV1: thẻ Top 5 sản phẩm theo bộ lọc: một ngày → thanh ngang Top 5 trong ngày; ≤ 6 tháng → cột nhóm Top 5 từng tháng; 7–12 tháng → cột nhóm theo tháng của Top 5 cả kỳ; năm hoặc hơn 12 tháng → cột nhóm Top 5 từng quý kèm chọn năm
-    private KhoiVe TheTopSanPham(KetQuaBaoCao kq, DataTable theoQuy, int nam, int soNam)
+    // TV1: thẻ Top 5 sản phẩm theo bộ lọc: một ngày → thanh ngang Top 5 trong ngày; ≤ 6 tháng → cột nhóm Top 5 từng tháng; 7–12 tháng → cột nhóm theo tháng của Top 5 cả kỳ
+    private KhoiVe TheTopSanPham(KetQuaBaoCao kq)
     {
         var (cheDo, thang) = KyBieuDo(soThangDaNap, kq.TuNgay, kq.DenNgay);
         string khoangLoc = $"{kq.TuNgay:dd/MM/yyyy} – {kq.DenNgay:dd/MM/yyyy}";
@@ -636,24 +640,24 @@ public class FrmThongKe : Form, ITrangCoTieuDe
             return VeThanhNgang($"Top 5 sản phẩm ngày {kq.TuNgay:dd/MM/yyyy}", "Chỉ một ngày nên không chia kỳ · xếp theo doanh thu trong ngày",
                 trongNgay.Select((x, i) => (x.Ten, x.So[0], MauThongKe.Tien(x.So[0]), MauThongKe.HangTop[i])).ToArray());
         }
-        if (cheDo == CheDoBieuDo.Thang)
+        bool kemNam = thang[0].Year != thang[^1].Year;
+        var dong = TheoThang(kq.SanPhamTheoThang, thang);
+        if (thang.Length <= 6)
         {
-            bool kemNam = thang[0].Year != thang[^1].Year;
-            var dong = TheoThang(kq.SanPhamTheoThang, thang);
-            if (thang.Length <= 6)
-            {
-                var cot = new BieuDoTopKy { Ky = thang.Select(t => NhanThang(t, false, kemNam)).ToArray(), ThongBaoTrong = "Chưa có doanh thu trong kỳ lọc" };
-                cot.DuLieu = thang.Select((_, i) => dong.Select(x => (x.Ten, x.So[i])).ToArray()).ToArray();
-                return TheBieuDo("Top 5 sản phẩm theo tháng", "Xếp theo doanh thu trong từng tháng · " + khoangLoc, cot, null);
-            }
-            return CotTop5TheoThang("Top 5 sản phẩm theo tháng", "5 sản phẩm doanh thu cao nhất cả kỳ · " + khoangLoc, thang, dong);
+            var cot = new BieuDoTopKy { Ky = thang.Select(t => NhanThang(t, false, kemNam)).ToArray(), ThongBaoTrong = "Chưa có doanh thu trong kỳ lọc" };
+            cot.DuLieu = thang.Select((_, i) => dong.Select(x => (x.Ten, x.So[i])).ToArray()).ToArray();
+            return TheBieuDo("Top 5 sản phẩm theo tháng", "Xếp theo doanh thu trong từng tháng · " + khoangLoc, cot, null);
         }
+        return CotTop5TheoThang("Top 5 sản phẩm theo tháng", "5 sản phẩm doanh thu cao nhất cả kỳ · " + khoangLoc, thang, dong);
+    }
+
+    // Thẻ Top 10 sản phẩm theo quý của năm đang chọn (năm hoặc khoảng hơn 12 tháng), kèm chọn năm khi khoảng lọc có nhiều năm
+    private TheTop10Quy TheTopQuy(KetQuaBaoCao kq, DataTable theoQuy, int nam, int soNam)
+    {
         ChonMuc? chonNam = null;
         if (soNam > 1) { chonNam = TaoChonNam(kq, soNam, nam, i => namSP = i); chonNam.AccessibleName = "Chọn năm của biểu đồ theo quý"; }
-        var dongSP = theoQuy.AsEnumerable().Where(r => !r.IsNull("Mã SP")).ToArray();
-        var quy = new BieuDoTopKy { ThongBaoTrong = $"Chưa có doanh thu trong năm {nam}" };
-        quy.DuLieu = Enumerable.Range(1, 4).Select(q => dongSP.Select(r => (r.Field<string>("Sản phẩm")!, r.Field<decimal>($"Q{q}"))).ToArray()).ToArray();
-        return TheBieuDo("Top 5 sản phẩm theo quý", $"Xếp theo doanh thu trong từng quý · năm {nam}", quy, chonNam);
+        return new TheTop10Quy(nam, theoQuy.AsEnumerable().Where(r => !r.IsNull("Mã SP"))
+            .Select(r => (r.Field<string>("Sản phẩm")!, Enumerable.Range(1, 4).Select(q => r.Field<decimal>($"Q{q}")).ToArray())).ToArray(), chonNam);
     }
 
     // TV1: ô chọn năm dùng chung cho biểu đồ theo quý; chọn xong ghi năm mới qua luu rồi dựng lại tab
