@@ -178,17 +178,31 @@ internal static partial class Program
             }
             Eq(0,FrmThongKe.QuyCuaDong(bang.Clone(),null).Rows.Count);
         });
-        Test("U11d tab Sản phẩm: biểu đồ Top 5 sản phẩm của từng quý (xếp theo doanh thu trong quý, bỏ 0 đồng) ở 100% và 150% / không còn ô chọn sản phẩm và bảng quý đầy đủ",()=>
+        Test("U11d tab Sản phẩm: bảng Top 10 theo quý và biểu đồ Top 10 sản phẩm của từng quý (xếp theo doanh thu trong quý, bỏ 0 đồng) ở 100% và 150% / không còn ô chọn sản phẩm và bảng quý đầy đủ",()=>
         {
             var k=BaoCaoService.TaoTheoKy(ReportProgressFixture(),new DateTime(2025,1,1),new DateTime(2026,12,31),null,true);
             var nb=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
             var dong2026=k.Bang["Theo sản phẩm 2026"].AsEnumerable().Where(r=>!r.IsNull("Mã SP")).ToArray();
             (string,decimal)[] Top(int q)=>dong2026.Select(r=>(r.Field<string>("Sản phẩm")!,r.Field<decimal>($"Q{q}"))).Where(x=>x.Item2>0)
-                .OrderByDescending(x=>x.Item2).Take(BieuDoTopKy.SoHang).ToArray();
+                .OrderByDescending(x=>x.Item2).Take(10).ToArray();
             True(Enumerable.Range(1,4).Any(q=>Top(q).Length>0));
             // control tự lọc: bỏ 0 đồng, giữ tối đa 5, xếp giảm dần
             var thu=new BieuDoTopKy{DuLieu=[[("A",1m),("B",0m),("C",5m),("D",2m),("E",3m),("F",4m),("G",6m)],[],[("X",0m)]]};
             True(thu.DuLieu.Length==4 && thu.DuLieu[0].Select(x=>x.Ten).SequenceEqual(new[]{"G","C","F","E","D"}) && thu.DuLieu[1].Length==0 && thu.DuLieu[2].Length==0 && thu.DuLieu[3].Length==0);
+            // thẻ Top 10: 12 sản phẩm → bảng giữ 10 sản phẩm tổng năm cao nhất, dòng tổng chỉ cộng 10 dòng đó; biểu đồ xếp lại theo từng quý
+            using(var the=new TheTop10Quy(2026,Enumerable.Range(1,12).Select(i=>($"SP{i}",new[]{i*10m,(13-i)*1m,0m,0m})).ToArray(),null))
+            {
+                var bang=Controls(the).OfType<BangTopQuy>().Single();var bieuDo=Controls(the).OfType<BieuDoTopKy>().Single();
+                True(bang.Dong.Select(x=>x.Ten).SequenceEqual(Enumerable.Range(3,10).Reverse().Select(i=>$"SP{i}")));
+                True(bang.TongQuy.SequenceEqual(new[]{750m,55m,0m,0m}));
+                Eq(10,bieuDo.DuLieu[0].Length);Eq("SP12",bieuDo.DuLieu[0][0].Ten);Eq("SP1",bieuDo.DuLieu[1][0].Ten);Eq(0,bieuDo.DuLieu[2].Length);
+                foreach(int rong in new[]{600,900,1200,1700})   // hẹp thì xếp chồng, rộng thì cạnh nhau; không bao giờ đè nhau hay tràn thẻ
+                {
+                    the.Size=new Size(the.S(rong),the.CaoCan(the.S(rong)));
+                    True(!bang.Bounds.IntersectsWith(bieuDo.Bounds) && the.ClientRectangle.Contains(bang.Bounds) && the.ClientRectangle.Contains(bieuDo.Bounds));
+                    True(bang.Height>=bang.CaoCan(bang.Width) && bieuDo.Height>bieuDo.CaoChuThich(bieuDo.Width));
+                }
+            }
             foreach(float factor in new[]{1f,1.5f})
             using(var f=new FrmThongKe())
             {
@@ -203,7 +217,7 @@ internal static partial class Program
                 var chart=Controls(f).OfType<BieuDoTopKy>().Single();
                 True(top.Width>0 && top.Height>0 && chart.Width>0 && chart.Height>0);
                 for(int q=1;q<=4;q++)True(chart.DuLieu[q-1].SequenceEqual(Top(q)));   // năm mặc định là năm cuối (2026)
-                foreach(var c in Controls(f).Where(c=>c is KhoiVe or BieuDoTopKy))
+                foreach(var c in Controls(f).Where(c=>c is KhoiVe or BieuDoTopKy or BangTopQuy))
                 { using var bmp=new Bitmap(Math.Max(1,c.Width),Math.Max(1,c.Height));c.DrawToBitmap(bmp,new Rectangle(Point.Empty,bmp.Size)); }
             }
         });
