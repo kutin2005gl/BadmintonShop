@@ -19,7 +19,7 @@ public class DongPOS
 // Nghiệp vụ giữ nguyên bản SV4: báo giá khuyến mãi từ GioHangService, mã yêu cầu chống bán trùng, giá thay đổi thì báo lại.
 public class FrmPOS : Form, IUnsavedWork
 {
-    private DataGridView gioLuoi=null!;
+    private LuoiGioPOS gioLuoi=null!;
     private OTimKiem tim=null!;private TextBox voucher=null!;private NumericUpDown tien=null!;
     private Label tongTien=null!,tamTinh=null!,giamSP=null!,giamHD=null!,nhanGiamHD=null!,tienThua=null!,nhanTienThua=null!,ketQua=null!,voucherInfo=null!;
     private ViSoPOS soSP=null!;
@@ -91,12 +91,15 @@ public class FrmPOS : Form, IUnsavedWork
             VeGioPOS.VungDong v;using(var gr=gioLuoi.CreateGraphics())v=VeGioPOS.BoCuc(gr,gioLuoi.LogicalToDeviceUnits,cell,d.GiamGia>0);
             var p=new Point(cell.X+e.X,cell.Y+e.Y);
             if(v.Tru.Contains(p))Chay(()=>DoiSoLuong(d,d.SoLuong-1));else if(v.Cong.Contains(p))Chay(()=>DoiSoLuong(d,d.SoLuong+1));
+            else if(v.So.Contains(p))gioLuoi.MoNhapSoLuong(e.RowIndex);
             else if(v.Xoa.Contains(p))Chay(()=> { gioLuoi.CurrentCell=gioLuoi.Rows[e.RowIndex].Cells[0];Bo(); });
         };
+        gioLuoi.NhapSoLuong+=(d,so)=>Chay(()=>DoiSoLuong(d,so));
         gioLuoi.KeyDown+=(_,e)=>
         {
             if(gioLuoi.CurrentRow?.DataBoundItem is not DongPOS d)return;
             if(e.KeyCode==Keys.Delete) { Chay(Bo);e.Handled=true; }
+            else if(e.KeyCode==Keys.F2) { gioLuoi.MoNhapSoLuong(gioLuoi.CurrentRow.Index);e.Handled=true; }
             else if(e.KeyCode is Keys.Add or Keys.Oemplus) { Chay(()=>DoiSoLuong(d,d.SoLuong+1));e.Handled=true; }
             else if(e.KeyCode is Keys.Subtract or Keys.OemMinus) { Chay(()=>DoiSoLuong(d,d.SoLuong-1));e.Handled=true; }
         };
@@ -305,7 +308,7 @@ public class FrmPOS : Form, IUnsavedWork
     {
         if(so<=0) { gioLuoi.CurrentCell=gioLuoi.Rows.Cast<DataGridViewRow>().First(r=>r.DataBoundItem==d).Cells["TenSP"];Bo();return; }
         var sp=tatCaThe.FirstOrDefault(c=>c.SanPham.MaSP==d.MaSP)?.SanPham;
-        if(sp!=null && so>sp.SoLuongTon)throw new ArgumentException("Không đủ tồn kho theo lần tải gần nhất.");
+        if(sp!=null && so>sp.SoLuongTon)throw new ArgumentException($"Không đủ tồn kho: chỉ còn {sp.SoLuongTon} sản phẩm (theo lần tải gần nhất).");
         d.SoLuong=so;gio.ResetBindings();
     }
     private void Bo()

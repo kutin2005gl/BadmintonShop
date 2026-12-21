@@ -140,6 +140,67 @@ internal sealed class LuoiGioPOS : DataGridView
         ToMau();
     }
 
+    private TextBox? oSoLuong;
+
+    // Người dùng gõ xong số lượng (đã là số nguyên >= 0; 0 nghĩa là bỏ dòng).
+    internal event Action<DongPOS, int>? NhapSoLuong;
+
+    // Mở ô nhập đè lên số lượng của dòng: Enter hoặc bấm ra ngoài để nhận, Esc để hủy.
+    internal void MoNhapSoLuong(int dong)
+    {
+        DongONhap(false);
+        if (dong < 0 || dong >= Rows.Count || Rows[dong].DataBoundItem is not DongPOS d) return;
+        CurrentCell = Rows[dong].Cells[0];
+        var cell = GetCellDisplayRectangle(0, dong, false);
+        VeGioPOS.VungDong v;
+        using (var g = CreateGraphics()) v = VeGioPOS.BoCuc(g, LogicalToDeviceUnits, cell, d.GiamGia > 0);
+        var o = new TextBox
+        {
+            Text = d.SoLuong.ToString(), MaxLength = 6, TextAlign = HorizontalAlignment.Center,
+            BorderStyle = BorderStyle.FixedSingle, Font = ShopTheme.Face("Segoe UI Semibold", 9.5f),
+            AccessibleName = "Số lượng"
+        };
+        o.SetBounds(v.So.X, v.So.Y + (v.So.Height - o.PreferredHeight) / 2, v.So.Width, o.PreferredHeight);
+        o.KeyPress += (_, e) => { if (!char.IsControl(e.KeyChar) && !char.IsAsciiDigit(e.KeyChar)) e.Handled = true; };
+        o.Tag = d;
+        o.LostFocus += (_, _) => DongONhap(true);
+        oSoLuong = o;
+        Controls.Add(o);
+        o.BringToFront();
+        o.Focus();
+        o.SelectAll();
+    }
+
+    // Đóng ô nhập; nhan=true thì báo số mới nếu hợp lệ và khác số cũ.
+    private void DongONhap(bool nhan)
+    {
+        if (oSoLuong is not { Tag: DongPOS d } o) return;
+        oSoLuong = null;
+        string chu = o.Text;
+        Controls.Remove(o);
+        o.Dispose();
+        if (nhan && int.TryParse(chu, out int so) && so >= 0 && so != d.SoLuong) NhapSoLuong?.Invoke(d, so);
+    }
+
+    // Lưới giành Enter/Esc trước ô nhập con nên phải bắt ở đây.
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    {
+        if (oSoLuong != null && keyData is Keys.Enter or Keys.Escape)
+        {
+            DongONhap(keyData == Keys.Enter);
+            Focus();
+            return true;
+        }
+        return base.ProcessCmdKey(ref msg, keyData);
+    }
+
+    // Cuộn giỏ thì ô nhập lệch dòng nên nhận số rồi đóng.
+    protected override void OnScroll(ScrollEventArgs e)
+    {
+        base.OnScroll(e);
+        DongONhap(true);
+    }
+
     // TV1: cập nhật màu giỏ khi áp dụng giao diện chung.
     internal void ToMau()
     {
@@ -230,7 +291,7 @@ internal static class VeGioPOS
         int x = anh.Right + s(10);
         var xoa = new Rectangle(phai - nut, y2, nut, nut);
         var cong = new Rectangle(xoa.X - s(4) - nut, y2, nut, nut);
-        var so = new Rectangle(cong.X - s(26), y2, s(26), nut);
+        var so = new Rectangle(cong.X - s(40), y2, s(40), nut);
         var tru = new Rectangle(so.X - nut, y2, nut, nut);
         int rongTong = Math.Min(chuTong == null ? s(96) : TextRenderer.MeasureText(g, chuTong, TongFont, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine).Width + s(4), Math.Max(0, phai - x));
         var tong = new Rectangle(phai - rongTong, y1, rongTong, caoTen);
